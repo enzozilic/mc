@@ -1,0 +1,239 @@
+import { z } from 'zod';
+import { PRIMARY_FRAMEWORK_KEY } from '@atalaya/catalog';
+import type { TenantDb, TenantTx } from '@atalaya/db';
+import type { RequestContext } from '../context';
+import { requirePermission } from '../context';
+import { audit, emitEvent } from '../audit';
+import { DomainError } from '../lib/errors';
+import {
+  complianceScore,
+  emptyFacts,
+  evaluateControl,
+  type ControlStatusValue,
+  type EvidenceRequirementInput,
+} from '../compliance/engine';
+
+export const COMPLIANCE_EVENTS = [
+  'activity.transitioned',
+  'document.approved',
+  'document.version_uploaded',
+  'document.maintained',
+  'document.status_changed',
+  'control.applicability_changed',
+] as const;
+
+/** Versión publicada de la norma principal (la NMX). */
+export async function primaryFrameworkVersionId(tx: TenantTx): Promise<string> {
+  const v = await tx.frameworkVersion.findFirst({
+    where: { framework: { key: PRIMARY_FRAMEWORK_KEY }, variant: '' },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true },
+  });
+  if (!v) throw new DomainError('not_found', 'Catálogo NMX no cargado (ejecuta pnpm db:setup)');
+  return v.id;
+}
+
+/**
+ * Recalcula evidencias y estado de controles/cláusulas de la organización.
+ * Idempotente: se usa tras cada evento relevante y en el recálculo nocturno.
+ */
+export async function recomputeCompliance(db: TenantDb, organizationId: string, now = new Date()) {
+  return db.run(async (tx) => {
+    const fvId = await primaryFrameworkVersionId(tx);
+    const [requirements, applicability, docLinks] = await Promise.all([
+      tx.requirement.findMany({
+        where: { frameworkVersionId: fvId, kind: { in: ['clause', 'control'] } },
+        select: {
+          id: true,
+          evidences: {
+            select: {
+              id: true,
+              code: true,
+              requirementId: true,
+              sourceType: true,
+              sourceKey: true,
+            },
+          },
+        },
+      }),
+      tx.controlApplicability.findMany({ select: { requirementId: true, applicable: true } }),
+      tx.documentRequirement.findMany({
+        where: { evidenceRequirementId: { not: null }, document: { deletedAt: null } },
+        select: {
+          evidenceRequirementId: true,
+          document: { select: { id: true, approvedAt: true, expiresAt: true } },
+        },
+      }),
+    ]);
+
+    const facts = emptyFacts();
+    for (const l of docLinks) {
+      const list = facts.documentsByEvidence.get(l.evidenceRequirementId!) ?? [];
+      list.push(l.document);
+      facts.documentsByEvidence.set(l.evidenceRequirementId!, list);
+    }
+    const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
+
+    const results = requirements.map((r) =>
+      evaluateControl(r.id, r.evidences as EvidenceRequirementInput[], facts, {
+        applicable: applicable.get(r.id) ?? true,
+        now,
+      }),
+    );
+
+    for (const r of results) {
+      await tx.controlStatus.upsert({
+        where: { organizationId_requirementId: { organizationId, requirementId: r.requirementId } },
+        update: { status: r.status, evidencesMet: r.met, evidencesTotal: r.total, computedAt: now },
+        create: {
+          organizationId,
+          requirementId: r.requirementId,
+          status: r.status,
+          evidencesMet: r.met,
+          evidencesTotal: r.total,
+          computedAt: now,
+        },
+      });
+      for (const e of r.evidences) {
+        // Un enlace por evidencia y fuente; sourceId null representa "sin fuente".
+        await tx.evidenceLink.deleteMany({
+          where: { evidenceRequirementId: e.evidenceRequirementId },
+        });
+        await tx.evidenceLink.create({
+          data: {
+            organizationId,
+            evidenceRequirementId: e.evidenceRequirementId,
+            sourceType: 'document',
+            sourceId: e.sourceId,
+            status: e.status,
+            validUntil: e.validUntil,
+            evaluatedAt: now,
+          },
+        });
+      }
+    }
+    return { evaluated: results.length };
+  });
+}
+
+type Node = {
+  id: string;
+  code: string;
+  title: string;
+  kind: string;
+  parentId: string | null;
+  status: ControlStatusValue;
+  evidencesMet: number;
+  evidencesTotal: number;
+  applicable: boolean;
+  justification: string | null;
+  implementationStatus: 'planned' | 'implemented';
+};
+
+/** Estado por norma, cláusula/tema y control para la pantalla de Cumplimiento. */
+export async function getComplianceOverview(ctx: RequestContext) {
+  requirePermission(ctx, 'sgsi:read');
+  return ctx.db.run(async (tx) => {
+    const fvId = await primaryFrameworkVersionId(tx);
+    const [reqs, statuses, soa] = await Promise.all([
+      tx.requirement.findMany({
+        where: { frameworkVersionId: fvId },
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, code: true, title: true, kind: true, parentId: true },
+      }),
+      tx.controlStatus.findMany(),
+      tx.controlApplicability.findMany(),
+    ]);
+    const st = new Map(statuses.map((s) => [s.requirementId, s]));
+    const ap = new Map(soa.map((a) => [a.requirementId, a]));
+    const nodes: Node[] = reqs.map((r) => {
+      const s = st.get(r.id);
+      const a = ap.get(r.id);
+      return {
+        ...r,
+        status: a && !a.applicable ? 'not_applicable' : (s?.status ?? 'non_compliant'),
+        evidencesMet: s?.evidencesMet ?? 0,
+        evidencesTotal: s?.evidencesTotal ?? 0,
+        applicable: a?.applicable ?? true,
+        justification: a?.justification ?? null,
+        implementationStatus: a?.implementationStatus ?? 'planned',
+      };
+    });
+    const children = (id: string) => nodes.filter((n) => n.parentId === id);
+    const descendants = (id: string): Node[] =>
+      children(id).flatMap((c) => [c, ...descendants(c.id)]);
+
+    const groups = nodes
+      .filter((n) => n.kind === 'section' || n.kind === 'theme')
+      .map((g) => {
+        const items = descendants(g.id).filter((n) => n.kind === 'clause' || n.kind === 'control');
+        // Cláusulas: solo hojas (los títulos intermedios no tienen evidencias propias).
+        const scored =
+          g.kind === 'section'
+            ? items.filter((n) => !nodes.some((o) => o.parentId === n.id))
+            : items;
+        return { ...g, items, score: complianceScore(scored.map((n) => n.status)) };
+      });
+    const controls = nodes.filter((n) => n.kind === 'control');
+    const clauseLeaves = nodes.filter(
+      (n) => n.kind === 'clause' && !nodes.some((o) => o.parentId === n.id),
+    );
+    return {
+      controlsScore: complianceScore(controls.map((n) => n.status)),
+      clausesScore: complianceScore(clauseLeaves.map((n) => n.status)),
+      sections: groups.filter((g) => g.kind === 'section'),
+      themes: groups.filter((g) => g.kind === 'theme'),
+    };
+  });
+}
+
+export const applicabilitySchema = z
+  .object({
+    applicable: z.boolean(),
+    justification: z.string().trim().max(2000).optional().nullable(),
+    implementationStatus: z.enum(['planned', 'implemented']).optional(),
+  })
+  .refine((v) => v.applicable || (v.justification?.length ?? 0) >= 10, {
+    message: 'Justifica la exclusión (mínimo 10 caracteres)',
+    path: ['justification'],
+  });
+
+/** Declaración de Aplicabilidad: marcar un control como aplicable o excluido. */
+export async function setControlApplicability(
+  ctx: RequestContext,
+  requirementId: string,
+  raw: unknown,
+) {
+  requirePermission(ctx, 'sgsi:write');
+  const input = applicabilitySchema.parse(raw);
+  return ctx.db.run(async (tx) => {
+    const req = await tx.requirement.findUnique({ where: { id: requirementId } });
+    if (!req || req.kind !== 'control') throw new DomainError('not_found');
+    const before = await tx.controlApplicability.findUnique({
+      where: {
+        organizationId_requirementId: { organizationId: ctx.organization.id, requirementId },
+      },
+    });
+    const data = {
+      applicable: input.applicable,
+      justification: input.justification ?? null,
+      implementationStatus: input.implementationStatus ?? before?.implementationStatus ?? 'planned',
+    };
+    const after = await tx.controlApplicability.upsert({
+      where: {
+        organizationId_requirementId: { organizationId: ctx.organization.id, requirementId },
+      },
+      update: data,
+      create: { organizationId: ctx.organization.id, requirementId, ...data },
+    });
+    await audit(tx, ctx, {
+      action: 'control.applicability_changed',
+      entityType: 'Requirement',
+      entityId: requirementId,
+      before,
+      after,
+    });
+    await emitEvent(tx, ctx, 'control.applicability_changed', { requirementId });
+    return after;
+  });
+}

@@ -13,6 +13,7 @@ const UNSAFE_ALLOWED = [
   'packages/db/**',
   'packages/core/src/services/organizations.ts',
   'packages/core/src/services/invitations.ts',
+  'packages/core/src/services/jobs.ts',
   'apps/worker/**',
   'apps/web/auth.ts',
   'apps/web/lib/context.ts',

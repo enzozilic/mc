@@ -3,8 +3,10 @@ import { getSystemPrisma } from '@atalaya/db/unsafe';
 import { createMailProvider } from '@atalaya/email';
 import { claimPendingEvents, type ClaimedEvent } from './relay';
 import { handleDomainEvent } from './handlers';
+import { runDailyJobs } from './jobs';
 
 const QUEUE = 'domain-events';
+const JOBS_QUEUE = 'scheduled-jobs';
 const POLL_MS = Number(process.env.OUTBOX_POLL_MS ?? 2000);
 
 function redisConnection() {
@@ -59,11 +61,23 @@ async function main() {
     setTimeout(tick, POLL_MS);
   };
   void tick();
+
+  // Jobs diarios (vencimiento de documentos + recálculo completo de cumplimiento).
+  // Programados con BullMQ para que solo un worker los ejecute aunque haya varios.
+  const jobs = new Queue(JOBS_QUEUE, { connection });
+  await jobs.upsertJobScheduler(
+    'daily',
+    { pattern: process.env.DAILY_JOBS_CRON ?? '0 6 * * *' },
+    { name: 'daily' },
+  );
+  const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), { connection });
   console.log(`[worker] escuchando outbox cada ${POLL_MS} ms (cola ${QUEUE})`);
 
   const shutdown = async () => {
     stopped = true;
     await worker.close();
+    await jobsWorker.close();
+    await jobs.close();
     await queue.close();
     await prisma.$disconnect();
     process.exit(0);

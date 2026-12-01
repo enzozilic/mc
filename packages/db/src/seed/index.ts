@@ -13,6 +13,10 @@ import {
   PLANS,
 } from '@atalaya/catalog';
 
+import { seedNmxCatalog } from './catalog';
+
+export { seedNmxCatalog };
+
 config({ path: resolve(import.meta.dirname, '../../../../.env') });
 
 export const DEMO_ORG_SLUG = 'demo-spa';
@@ -116,6 +120,7 @@ async function main() {
   const prisma = createPrismaClient();
   try {
     await seedPlatform(prisma);
+    await seedNmxCatalog(prisma);
     const org = await seedDemoOrganization(prisma);
     console.log(`✔ Seed aplicado. Organización demo: ${org.name} (${org.slug})`);
     console.log(`  Usuarios: ${DEMO_USERS.map((u) => `${u.email} [${u.role}]`).join(', ')}`);
