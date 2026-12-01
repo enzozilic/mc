@@ -866,7 +866,8 @@ API: `/api/v1/<recurso>` (sesión), `/api/v1/ingest/devices` y `/api/v1/ingest/i
 | 3. Registros del SGSI               | ✅        | Personal (CSV), Activos, Riesgos, Accesos y campañas de revisión, versiones de matrices y evidencias de matriz. Ver `docs/PLAN-FASE-3.md`.                                                                                                          |
 | 4. Operación del SGSI               | ✅        | Tareas manuales y automáticas, Primeros pasos, Centro de mando, Empresa (perfil, logo, comité) y Plan. Ver `docs/PLAN-FASE-4.md`.                                                                                                                   |
 | 5. Monitoreo                        | ✅        | Dominios (DNS/TLS/HTTP), dispositivos por API de ingesta, integraciones (GitHub; el resto pendiente, D-26), chequeos como evidencia y tareas. Ver `docs/PLAN-FASE-5.md`.                                                                            |
-| 6–8                                 | Pendiente | Reporte y Auditoría (6); Pentesting, Capacitaciones e Incidentes (7); pulido (8).                                                                                                                                                                   |
+| 6. Reporte y Auditoría              | ✅        | Editor del reporte, página pública `/trust/:slug`, enlaces compartidos con vencimiento y visitas, vista de auditoría y paquete ZIP. Ver `docs/PLAN-FASE-6.md`.                                                                                      |
+| 7–8                                 | Pendiente | Pentesting, Capacitaciones e Incidentes (7); pulido (8).                                                                                                                                                                                            |
 
 ### Flujo de una petición (Fase 1)
 

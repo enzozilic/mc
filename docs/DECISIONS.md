@@ -121,6 +121,14 @@ El servidor se conecta a dominios que escribe el cliente. Solo se aceptan nombre
 
 Cada chequeo respalda uno o más controles del Anexo A (`CHECKS[].controls`, derivado) y genera una evidencia `check:<clave>`: cumple si todos los objetivos (dominios, equipos, repositorios) pasan; sin objetivos queda «faltante». Por eso A.8.24 ya no se cumple solo con la política de criptografía: además exige TLS y HSTS correctos. Cada resultado en falla crea una tarea automática (prioridad según severidad) que se cierra sola al pasar. Un equipo sin reportar en 30 días deja sus chequeos «sin datos». Las credenciales de integraciones se guardan cifradas con AES-256-GCM (`ENCRYPTION_KEY`), nunca se devuelven por la API y se borran al desconectar.
 
+## D-29 · Reporte público y enlaces compartidos
+
+`/trust/:slug` no requiere sesión. La vista se arma en `core/services/trust-public.ts` con el cliente sin alcance, filtrando explícitamente por la organización del reporte, y devuelve un DTO campo por campo: perfil, normas incluidas con código, título y estado de cada control (nunca texto normativo, D-04), documentos aprobados según visibilidad, medidas y FAQ. Acceso: reporte publicado, o enlace compartido válido (no revocado ni vencido; vence en 24 h, 7 días o nunca). Un enlace da acceso aunque el reporte esté en borrador y permite descargar documentos «a solicitud» y «con NDA»; sin enlace solo los públicos. El token se guarda como hash, se muestra una sola vez y cada visita suma al contador con la IP hasheada (con `AUTH_SECRET` como sal). La página es `noindex` y `no-referrer` para no filtrar el token.
+
+## D-30 · Paquete de auditoría sin dependencias
+
+El ZIP se genera con un escritor propio (`core/lib/zip.ts`, sin compresión, nombres UTF-8, rutas saneadas contra `..`): `indice.csv` con una fila por evidencia, `LEEME.txt` y la versión vigente de cada documento aprobado bajo `documentos/<código>/`. Se genera en la petición (`POST /api/v1/audit/export`, límite 5 cada 5 min) y queda registrado en `AuditExport` y el audit log. Si un paquete llega a ser grande, se moverá a un job del worker.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.

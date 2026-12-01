@@ -285,7 +285,9 @@
       "domain_exists": "That domain is already monitored.",
       "provider_not_available": "This integration is not available yet.",
       "integration_credentials_invalid": "Could not connect with those credentials.",
-      "integration_limit_reached": "You reached your plan's integration limit."
+      "integration_limit_reached": "You reached your plan's integration limit.",
+      "framework_not_contracted": "That framework is not contracted.",
+      "document_not_approved": "Only approved documents can be published."
     },
     "docStatus": {
       "draft": "Draft",
@@ -714,5 +716,106 @@
     "noResults": "No results yet. Connect an integration in Settings → Integrations.",
     "goIntegrations": "Go to Integrations",
     "credentialsEncrypted": "Credentials are stored encrypted (AES-256-GCM)."
+  },
+  "trust": {
+    "status": {
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "viewPublic": "View public page",
+    "profile": "Company profile",
+    "name": "Name",
+    "description": "Description",
+    "website": "Website",
+    "contactEmail": "Contact email",
+    "save": "Save",
+    "frameworks": "Frameworks",
+    "include": "Show",
+    "exclude": "Hide",
+    "shown": "Visible",
+    "documents": "Documents",
+    "visibility": {
+      "private": "Don't publish",
+      "public": "Public",
+      "on_request": "On request",
+      "nda": "Under NDA"
+    },
+    "visibilityHelp": "Public: anyone can download. On request and Under NDA: only people with a share link.",
+    "noApproved": "No approved documents yet.",
+    "measures": "Security measures",
+    "category": "Category",
+    "title": "Title",
+    "body": "Detail",
+    "add": "Add",
+    "remove": "Remove",
+    "faqs": "FAQ",
+    "question": "Question",
+    "answer": "Answer",
+    "links": "Share links",
+    "linkName": "Name (customer or purpose)",
+    "expiresIn": "Expires in",
+    "expiry": {
+      "24h": "24 hours",
+      "7d": "7 days",
+      "never": "Never"
+    },
+    "recipients": "Recipients (emails, optional)",
+    "createLink": "Create link",
+    "linkOnce": "Copy the link now: it will not be shown again.",
+    "views": "{count} views",
+    "expires": "Expires",
+    "never": "Never",
+    "revoked": "Revoked",
+    "expired": "Expired",
+    "revoke": "Revoke",
+    "public": {
+      "compliance": "Compliance",
+      "controlsMet": "{compliant} of {applicable} controls met",
+      "certified": "Certified",
+      "inProgress": "In progress",
+      "documents": "Documents",
+      "download": "Download",
+      "onRequest": "Available on request",
+      "nda": "Available under NDA",
+      "contact": "Request access",
+      "measures": "Security measures",
+      "faqs": "FAQ",
+      "validUntil": "Valid until",
+      "notFound": "This report does not exist or is not available.",
+      "sharedNote": "You are viewing this report through a share link.",
+      "poweredBy": "Trust report generated with {app}",
+      "normNote": "Only control numbers and titles of the standard are shown."
+    }
+  },
+  "auditView": {
+    "intro": "Every clause and control with all the evidence supporting it.",
+    "export": "Export ZIP package",
+    "exporting": "Generating…",
+    "evidence": "Evidence",
+    "source": "Source",
+    "derived": "Derived",
+    "status": "Status",
+    "support": "Support",
+    "none": "No support",
+    "filter": "Show",
+    "all": "All",
+    "gaps": "Only with gaps",
+    "excluded": "Excluded",
+    "evStatus": {
+      "valid": "Current",
+      "expiring": "Expiring",
+      "invalid": "Not current",
+      "missing": "Missing"
+    },
+    "sourceType": {
+      "document": "Document",
+      "matrix": "Matrix",
+      "check": "Check",
+      "training": "Training",
+      "task": "Task",
+      "manual": "Manual"
+    }
   }
 }

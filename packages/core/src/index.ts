@@ -25,3 +25,7 @@ export * from './services/workspace';
 export * from './monitoring/domains';
 export * from './monitoring/checks';
 export * from './services/monitoring';
+export * from './lib/zip';
+export * from './services/trust';
+export * from './services/trust-public';
+export * from './services/audit-view';

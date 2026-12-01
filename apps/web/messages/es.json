@@ -285,7 +285,9 @@
       "domain_exists": "Ese dominio ya está monitoreado.",
       "provider_not_available": "Esta integración aún no está disponible.",
       "integration_credentials_invalid": "No se pudo conectar con esas credenciales.",
-      "integration_limit_reached": "Alcanzaste el límite de integraciones de tu plan."
+      "integration_limit_reached": "Alcanzaste el límite de integraciones de tu plan.",
+      "framework_not_contracted": "Esa norma no está contratada.",
+      "document_not_approved": "Solo se pueden publicar documentos aprobados."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -714,5 +716,106 @@
     "noResults": "Sin resultados todavía. Conecta una integración en Configuración → Integraciones.",
     "goIntegrations": "Ir a Integraciones",
     "credentialsEncrypted": "Las credenciales se guardan cifradas (AES-256-GCM)."
+  },
+  "trust": {
+    "status": {
+      "draft": "Borrador",
+      "published": "Publicado"
+    },
+    "publish": "Publicar",
+    "unpublish": "Despublicar",
+    "viewPublic": "Ver página pública",
+    "profile": "Perfil de la empresa",
+    "name": "Nombre",
+    "description": "Descripción",
+    "website": "Sitio web",
+    "contactEmail": "Correo de contacto",
+    "save": "Guardar",
+    "frameworks": "Normas",
+    "include": "Mostrar",
+    "exclude": "Ocultar",
+    "shown": "Visible",
+    "documents": "Documentos",
+    "visibility": {
+      "private": "No publicar",
+      "public": "Público",
+      "on_request": "A solicitud",
+      "nda": "Con NDA"
+    },
+    "visibilityHelp": "Público: cualquiera lo descarga. A solicitud y Con NDA: solo quien tenga un enlace compartido.",
+    "noApproved": "Aún no hay documentos aprobados.",
+    "measures": "Medidas de seguridad",
+    "category": "Categoría",
+    "title": "Título",
+    "body": "Detalle",
+    "add": "Agregar",
+    "remove": "Quitar",
+    "faqs": "Preguntas frecuentes",
+    "question": "Pregunta",
+    "answer": "Respuesta",
+    "links": "Enlaces compartidos",
+    "linkName": "Nombre (cliente o propósito)",
+    "expiresIn": "Vence en",
+    "expiry": {
+      "24h": "24 horas",
+      "7d": "7 días",
+      "never": "Nunca"
+    },
+    "recipients": "Destinatarios (correos, opcional)",
+    "createLink": "Crear enlace",
+    "linkOnce": "Copia el enlace ahora: no se volverá a mostrar.",
+    "views": "{count} visitas",
+    "expires": "Vence",
+    "never": "Nunca",
+    "revoked": "Revocado",
+    "expired": "Vencido",
+    "revoke": "Revocar",
+    "public": {
+      "compliance": "Cumplimiento",
+      "controlsMet": "{compliant} de {applicable} controles cumplidos",
+      "certified": "Certificada",
+      "inProgress": "En implementación",
+      "documents": "Documentos",
+      "download": "Descargar",
+      "onRequest": "Disponible a solicitud",
+      "nda": "Disponible bajo NDA",
+      "contact": "Solicitar acceso",
+      "measures": "Medidas de seguridad",
+      "faqs": "Preguntas frecuentes",
+      "validUntil": "Vigente hasta",
+      "notFound": "Este reporte no existe o no está disponible.",
+      "sharedNote": "Estás viendo este reporte mediante un enlace compartido.",
+      "poweredBy": "Reporte de cumplimiento generado con {app}",
+      "normNote": "Se muestran solo los números y títulos de los controles de la norma."
+    }
+  },
+  "auditView": {
+    "intro": "Cada cláusula y control con todas las evidencias que lo respaldan.",
+    "export": "Exportar paquete ZIP",
+    "exporting": "Generando…",
+    "evidence": "Evidencia",
+    "source": "Fuente",
+    "derived": "Derivada",
+    "status": "Estado",
+    "support": "Respaldo",
+    "none": "Sin respaldo",
+    "filter": "Mostrar",
+    "all": "Todos",
+    "gaps": "Solo con brechas",
+    "excluded": "Excluido",
+    "evStatus": {
+      "valid": "Vigente",
+      "expiring": "Por vencer",
+      "invalid": "No vigente",
+      "missing": "Faltante"
+    },
+    "sourceType": {
+      "document": "Documento",
+      "matrix": "Matriz",
+      "check": "Chequeo",
+      "training": "Capacitación",
+      "task": "Tarea",
+      "manual": "Manual"
+    }
   }
 }
