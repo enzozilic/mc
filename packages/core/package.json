@@ -16,10 +16,14 @@
   "dependencies": {
     "@atalaya/catalog": "workspace:*",
     "@atalaya/db": "workspace:*",
+    "@aws-sdk/client-cloudtrail": "^3.1183.0",
+    "@aws-sdk/client-iam": "^3.1183.0",
+    "@aws-sdk/client-s3-control": "^3.1183.0",
+    "@aws-sdk/client-sts": "^3.1183.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "vitest": "^4.0.0",
-    "dotenv": "^17.2.0"
+    "dotenv": "^17.2.0",
+    "vitest": "^4.0.0"
   }
 }

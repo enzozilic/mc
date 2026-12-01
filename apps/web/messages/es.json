@@ -307,7 +307,12 @@
       "evidence_not_of_control": "Esa evidencia requerida no pertenece a este control.",
       "suggestion_not_found": "Sugerencia no encontrada.",
       "evidence_empty": "Agrega al menos un archivo o una descripción antes de aprobar.",
-      "too_many_files": "Máximo 20 archivos por evidencia."
+      "too_many_files": "Máximo 20 archivos por evidencia.",
+      "oauth_not_configured": "La app de este proveedor no está registrada en la plataforma.",
+      "oauth_state_mismatch": "La sesión de conexión no es válida o venció. Intenta de nuevo.",
+      "oauth_denied": "Se canceló el inicio de sesión o no se aceptaron los permisos.",
+      "aws_invalid_role_arn": "ARN de rol inválido.",
+      "not_oauth": "Esta integración no usa inicio de sesión."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -747,7 +752,31 @@
     "altIngest": "Alternativa: API de ingesta",
     "syncing": "Sincronizando equipos… (puede tardar unos minutos)",
     "noOwner": "Sin asignar",
-    "device": "Equipo"
+    "device": "Equipo",
+    "authMode": {
+      "oauth": "Conexión con inicio de sesión",
+      "api_key": "Conexión con clave de API",
+      "iam_role": "Conexión con rol de IAM (sin claves)",
+      "none": ""
+    },
+    "connectWith": "Conectar con {name}",
+    "reconnect": "Volver a iniciar sesión",
+    "oauthConnected": "{name} conectado. Importando datos…",
+    "syncingGeneric": "Sincronizando… (puede tardar unos minutos)",
+    "appMissing": "Falta registrar la app de la plataforma con este proveedor (variables {env}_CLIENT_ID y {env}_CLIENT_SECRET).",
+    "setupGuide": "Ver guía de configuración",
+    "awsPlatformMissing": "Falta configurar la cuenta AWS de la plataforma (AWS_PLATFORM_ACCOUNT_ID y sus credenciales).",
+    "chooseOrg": "Elegir organización",
+    "chooseSite": "Elegir sitio",
+    "jiraSite": "ID del sitio (cloudId)",
+    "save": "Guardar",
+    "githubTokenAlt": "Alternativa: conectar con un token",
+    "awsStep1": "En la consola de AWS, ve a IAM → Roles → Crear rol → Política de confianza personalizada.",
+    "awsStep2": "Pega la política de abajo (incluye el ExternalId único de tu organización).",
+    "awsStep3": "Asigna la política administrada de solo lectura {policy}.",
+    "awsStep4": "Copia el ARN del rol creado y pégalo aquí.",
+    "awsTrustPolicy": "Política de confianza",
+    "awsRoleArn": "ARN del rol (arn:aws:iam::123456789012:role/…)"
   },
   "trust": {
     "status": {

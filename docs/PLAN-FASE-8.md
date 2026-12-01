@@ -14,6 +14,6 @@
 
 - D-18: títulos distintos entre la 27001 y la 27002 (lista de divergencias por revisar).
 - Evidencias derivadas: revisar la regla de cada control.
-- D-26: conectores de Google Workspace, Microsoft 365, Slack, Jira, AWS, Azure y GCP (necesitan apps registradas en cada proveedor).
+- D-39: registrar las apps OAuth de cada proveedor y la cuenta AWS de la plataforma, y probar cada conexión con cuentas reales (`docs/INTEGRACIONES.md`).
 - Imagen de MinIO en `docker-compose.yml`: ya no se descarga de Docker Hub.
 - Importación/exportación XLSX (D-23) y datos de mapeo de normas secundarias (PCI DSS, SOC 2, 27701, 42001).

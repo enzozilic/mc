@@ -36,3 +36,7 @@ export * from './services/operations';
 export * from './services/training-public';
 export * from './services/notifications';
 export * from './services/control-evidence';
+export * from './integrations/oauth';
+export * from './integrations/connectors';
+export * from './integrations/aws';
+export * from './services/integrations';

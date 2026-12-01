@@ -17,6 +17,9 @@ const sharedEnv = {
   OUTBOX_POLL_MS: '500',
   E2E: '1',
   STORAGE_DRIVER: 'fs',
+  // App OAuth de prueba (sin red: el E2E intercepta la redirección a Slack).
+  OAUTH_SLACK_CLIENT_ID: 'e2e-slack-client',
+  OAUTH_SLACK_CLIENT_SECRET: 'e2e-slack-secret',
   STORAGE_FS_DIR: resolve(import.meta.dirname, '.storage/e2e'),
 } as Record<string, string>;
 

@@ -1,11 +1,14 @@
-import { connectIntegration, disconnectIntegration } from '@atalaya/core';
+import { connectAws, connectIntegration, disconnectIntegration } from '@atalaya/core';
 import { readJson, withContext } from '@/lib/api';
 
 export const POST = withContext<{ provider: string }>(
   'integrations:manage',
-  // Los inventarios (GravityZone) se importan en el worker: la respuesta es inmediata.
+  // AWS: rol de IAM (se valida al instante). GravityZone y GitHub con token: clave de API,
+  // y los inventarios se importan en el worker (respuesta inmediata).
   async (req, ctx, { provider }) =>
-    connectIntegration(ctx, provider, await readJson(req), { background: true }),
+    provider === 'aws'
+      ? connectAws(ctx, await readJson(req))
+      : connectIntegration(ctx, provider, await readJson(req), { background: true }),
   { limit: 10 },
 );
 

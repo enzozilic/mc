@@ -325,6 +325,7 @@ describe('Personal, Activos, Riesgos y Accesos', () => {
     ).not.toBeNull();
     await closeAccessReview(owner, c.id);
     const st = await controlStatus('A.5.18');
+    // Los chequeos de proveedores no conectados no cuentan (D-40): documento + 2 de matriz.
     expect(st).toEqual(expect.objectContaining({ evidencesTotal: 3 }));
     expect(st!.evidencesMet).toBeGreaterThanOrEqual(2);
   });

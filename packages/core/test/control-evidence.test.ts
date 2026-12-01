@@ -76,7 +76,10 @@ describe('evidencias por control', () => {
       where: { requirement: { code: 'A.8.24' } },
     });
     await expect(
-      createControlEvidence(editor, a57.id, { title: 'Otra cosa', evidenceRequirementId: other.id }),
+      createControlEvidence(editor, a57.id, {
+        title: 'Otra cosa',
+        evidenceRequirementId: other.id,
+      }),
     ).rejects.toMatchObject({ message: 'evidence_not_of_control' });
 
     const ev = await createControlEvidence(editor, a57.id, {

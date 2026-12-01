@@ -81,24 +81,49 @@ test.describe.serial('Fase 5: Monitoreo e Integraciones', () => {
     expect(after.status()).toBe(401);
   });
 
-  test('integraciones: GitHub conectable, el resto «Próximamente»; falla crea tarea', async () => {
+  test('integraciones: inicio de sesión donde se puede, AWS por rol y GravityZone por API key', async () => {
     await page.goto('/settings/integrations');
-    await expect(page.getByRole('heading', { name: 'GitHub' })).toBeVisible();
-    // Dispositivos se conecta con Bitdefender GravityZone (URL de consola + API key).
-    const gz = page
-      .locator('div', { has: page.getByRole('heading', { name: 'Bitdefender GravityZone' }) })
-      .last();
+    const card = (name: string) =>
+      page
+        .locator('h2', { hasText: name })
+        .locator('xpath=ancestor::div[contains(@class,"rounded-lg")][1]');
+
+    // Slack tiene app configurada en el entorno E2E: el botón lleva al inicio de sesión de Slack.
+    const slack = card('Slack');
+    await expect(slack.getByText('Conexión con inicio de sesión')).toBeVisible();
+    let authorize = '';
+    await page.route('https://slack.com/**', async (route) => {
+      authorize = route.request().url();
+      await route.abort();
+    });
+    await slack
+      .getByRole('link', { name: 'Conectar con Slack' })
+      .click()
+      .catch(() => undefined);
+    await expect.poll(() => authorize).toContain('https://slack.com/oauth/v2/authorize');
+    const q = new URL(authorize).searchParams;
+    expect(q.get('client_id')).toBe('e2e-slack-client');
+    expect(q.get('user_scope')).toBe('users:read,team:read');
+    expect(q.get('redirect_uri')).toMatch(/\/api\/v1\/integrations\/slack\/oauth\/callback$/);
+    expect(q.get('state')).toMatch(/^[\w-]+\.[\w-]+$/);
+    await page.unroute('https://slack.com/**');
+
+    // Un callback con state falso se rechaza y vuelve a Integraciones con el error.
+    await page.goto('/api/v1/integrations/slack/oauth/callback?code=x&state=falso');
+    await expect(page).toHaveURL(/\/settings\/integrations\?error=oauth_state_mismatch/);
+    await expect(page.getByText(/Slack: La sesión de conexión no es válida/)).toBeVisible();
+
+    // Sin app registrada (Microsoft en E2E): la tarjeta explica qué falta.
+    await expect(card('Microsoft 365').getByText(/Falta registrar la app/)).toBeVisible();
+    // AWS: rol de IAM; sin cuenta de plataforma configurada lo indica.
+    await expect(
+      card('Amazon Web Services').getByText('Conexión con rol de IAM (sin claves)'),
+    ).toBeVisible();
+    // GravityZone: API key.
+    const gz = card('Bitdefender GravityZone');
     await expect(gz.getByText('Desconectada')).toBeVisible();
-    await page
-      .locator('details', { has: page.getByLabel('URL de la consola GravityZone') })
-      .locator('summary')
-      .click();
-    await expect(page.getByLabel('URL de la consola GravityZone')).toBeVisible();
-    await expect(page.getByLabel('API key (Network API)')).toHaveAttribute('type', 'password');
-    const aws = page
-      .locator('div', { has: page.getByRole('heading', { name: 'Amazon Web Services' }) })
-      .last(); // el contenedor más interno: encabezado + estado de esa tarjeta
-    await expect(aws.getByText('Próximamente')).toBeVisible();
+    await gz.locator('summary', { hasText: 'Conectar' }).click();
+    await expect(gz.getByLabel('API key (Network API)')).toHaveAttribute('type', 'password');
 
     // El equipo desactualizado genera una tarea automática de Dispositivos.
     await page.goto('/tasks?category=devices');

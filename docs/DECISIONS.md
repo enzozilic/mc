@@ -109,7 +109,7 @@ Las tareas automáticas se calculan a partir del estado actual de los módulos d
 - **Límite por ruta:** `withContext({ limit })` compartía el bucket general del usuario, así que tras 5 llamadas cualesquiera una ruta con `limit: 5` respondía 429. Ahora el límite general (60/min) aplica a toda la API y `limit` usa un bucket propio por ruta con ids normalizados.
 - **`REDIS_URL` con índice:** el worker ignoraba `/N` (y usuario/TLS) al conectar BullMQ. Ahora respeta índice, credenciales y `rediss://`.
 
-## D-26 · Conectores: GitHub real; el resto «Próximamente» ⚠ requiere tu confirmación
+## D-26 · Conectores: GitHub real; el resto «Próximamente» (reemplazada por D-39)
 
 Google Workspace, Microsoft 365, Slack, Jira, AWS, Azure y GCP necesitan OAuth o SDK y, sobre todo, una app registrada en cada proveedor (client id/secret, URLs de retorno, revisión de permisos) que debe crear el propietario del producto. Para no fingir chequeos, esos conectores se muestran como «Próximamente» y no se pueden conectar. GitHub y Bitdefender GravityZone (D-31) funcionan de verdad; GitHub con un token de solo lectura: 2FA obligatorio en la organización, como máximo 3 owners y protección de la rama por defecto en los 30 repositorios con push más reciente. El catálogo (`packages/catalog/src/checks.ts`) y la interfaz de conectores ya admiten agregar los demás. Dime por cuál seguir y con qué cuentas de prueba.
 
@@ -165,6 +165,14 @@ El job diario reenvía el enlace a quienes no aprobaron, cada 3 días y como má
 ## D-38 · Evidencias por control (capturas y archivos)
 
 Cada control (y cláusula) tiene una página de evidencias (`/compliance/controls/:id`, enlazada desde Cumplimiento y Auditoría) donde se cargan capturas (PNG/JPG), PDF u otros archivos con título, descripción y vigencia opcional. Hay **evidencias sugeridas para los 93 controles** (`packages/catalog/src/evidence-suggestions.ts`, contenido propio) y se pueden crear evidencias libres. Owner/admin las aprueban; al aprobarse y asociarse a una evidencia requerida del control, la **cumplen** mientras estén vigentes, sea cual sea su tipo (documento, matriz, chequeo…), lo que permite respaldar con capturas lo que aún no se automatiza. Cambiar el contenido o agregar archivos las devuelve a borrador. Sin asociar, quedan como respaldo. Aparecen en Auditoría y en el ZIP (`evidencias/<código>/`). Tablas nuevas `ControlEvidence` y `ControlEvidenceFile`, con RLS.
+
+## D-39 · Todas las integraciones activas, con inicio de sesión donde se puede ✅ decidido
+
+Decisión del propietario: todas las integraciones quedan activas y se conectan con **inicio de sesión (OAuth 2.0)** cuando el proveedor lo permite: GitHub, Google Workspace, Google Cloud, Microsoft 365, Azure, Slack y Jira. Flujo authorization code con PKCE (donde se admite), `state` firmado con HMAC y vencimiento, verificado contra una cookie httpOnly y contra la sesión (organización y usuario); tokens cifrados con AES-256-GCM y renovados con el refresh token (se guardan los rotados). La primera sincronización corre en el worker. **AWS** no tiene OAuth: se conecta con un rol de IAM de solo lectura (`SecurityAudit`) que confía en la cuenta de la plataforma con un ExternalId único por organización; sin claves del cliente. **GravityZone** solo admite API key. Cada proveedor necesita una app registrada por el dueño del producto (`docs/INTEGRACIONES.md`); mientras falten sus variables, la tarjeta explica qué falta. Chequeos nuevos (19) en `packages/catalog/src/checks.ts`. **Pendiente:** probar cada proveedor con cuentas reales.
+
+## D-40 · Chequeos de fuentes no conectadas no cuentan
+
+Las evidencias de chequeos automáticos solo cuentan para un control si esa fuente está en uso (hay resultados del chequeo). Así no se exige conectar herramientas que la organización no usa (p. ej. A.8.5 no queda incumplido por no tener Slack). Una evidencia cargada y aprobada para ese chequeo sí cuenta. Consecuencia: conectar una herramienta puede bajar el porcentaje si revela fallas (es el comportamiento buscado).
 
 ## Evidencias derivadas ⚠ requiere tu revisión
 

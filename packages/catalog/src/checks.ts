@@ -178,25 +178,236 @@ export const CHECKS: CheckDef[] = [
     remediation: 'Activa la protección de rama (revisiones obligatorias) en la rama por defecto.',
     controls: ['A.8.4', 'A.8.32', 'A.8.25'],
   },
+  // ── Google Workspace ──
+  {
+    key: 'gws.users_2sv',
+    provider: 'google_workspace',
+    title: 'Google Workspace: verificación en 2 pasos en todos los usuarios',
+    description: 'Todos los usuarios activos tienen la verificación en 2 pasos (2SV) inscrita.',
+    severity: 'critical',
+    remediation: 'En la Consola de administración: Seguridad → Verificación en 2 pasos → Aplicar.',
+    controls: ['A.8.5', 'A.5.17'],
+  },
+  {
+    key: 'gws.super_admins',
+    provider: 'google_workspace',
+    title: 'Google Workspace: pocos superadministradores',
+    description: 'Como máximo 3 cuentas con rol de superadministrador.',
+    severity: 'medium',
+    remediation: 'Reduce los superadministradores y usa roles de administración delegados.',
+    controls: ['A.8.2', 'A.5.15'],
+  },
+  {
+    key: 'gws.inactive_users',
+    provider: 'google_workspace',
+    title: 'Google Workspace: sin cuentas activas inactivas por más de 90 días',
+    description: 'No hay usuarios activos que no inicien sesión hace más de 90 días.',
+    severity: 'medium',
+    remediation: 'Suspende o elimina las cuentas que ya no se usan.',
+    controls: ['A.5.18', 'A.5.16'],
+  },
+  // ── Microsoft 365 ──
+  {
+    key: 'm365.users_mfa',
+    provider: 'microsoft_365',
+    title: 'Microsoft 365: MFA registrado en todos los usuarios',
+    description: 'Todos los usuarios tienen un método de autenticación multifactor registrado.',
+    severity: 'critical',
+    remediation:
+      'Exige el registro de MFA con valores predeterminados de seguridad o acceso condicional.',
+    controls: ['A.8.5', 'A.5.17'],
+  },
+  {
+    key: 'm365.global_admins',
+    provider: 'microsoft_365',
+    title: 'Microsoft 365: pocos administradores globales',
+    description: 'Entre 2 y 4 cuentas con rol de administrador global.',
+    severity: 'medium',
+    remediation: 'Usa roles con menos privilegios y deja 2 a 4 administradores globales.',
+    controls: ['A.8.2', 'A.5.15'],
+  },
+  {
+    key: 'm365.mfa_enforced',
+    provider: 'microsoft_365',
+    title: 'Microsoft 365: MFA exigido por política',
+    description:
+      'Están activos los valores predeterminados de seguridad o una política de acceso condicional que exige MFA.',
+    severity: 'high',
+    remediation:
+      'Activa los valores predeterminados de seguridad o crea una política de acceso condicional que exija MFA.',
+    controls: ['A.8.5'],
+  },
+  // ── Slack ──
+  {
+    key: 'slack.users_2fa',
+    provider: 'slack',
+    title: 'Slack: autenticación en 2 pasos en todos los miembros',
+    description: 'Todos los miembros activos (no bots) tienen 2FA habilitado.',
+    severity: 'high',
+    remediation: 'En la configuración del espacio de trabajo, exige la autenticación en dos pasos.',
+    controls: ['A.8.5'],
+  },
+  {
+    key: 'slack.admins',
+    provider: 'slack',
+    title: 'Slack: pocos administradores',
+    description: 'Como máximo 5 administradores o propietarios del espacio de trabajo.',
+    severity: 'low',
+    remediation: 'Reduce los administradores al mínimo necesario.',
+    controls: ['A.8.2'],
+  },
+  // ── Jira ──
+  {
+    key: 'jira.no_anonymous_browse',
+    provider: 'jira',
+    title: 'Jira: sin acceso anónimo a proyectos',
+    description:
+      'Ningún esquema de permisos concede «Examinar proyectos» a cualquiera (acceso anónimo).',
+    severity: 'high',
+    remediation:
+      'Quita el permiso «Examinar proyectos» de «Cualquiera» en los esquemas de permisos.',
+    controls: ['A.5.15', 'A.8.3'],
+  },
+  {
+    key: 'jira.admins',
+    provider: 'jira',
+    title: 'Jira: pocos administradores',
+    description: 'Como máximo 5 usuarios con permiso global de administración de Jira.',
+    severity: 'low',
+    remediation: 'Reduce los miembros de los grupos de administración.',
+    controls: ['A.8.2'],
+  },
+  // ── AWS ──
+  {
+    key: 'aws.root_mfa',
+    provider: 'aws',
+    title: 'AWS: MFA en la cuenta raíz',
+    description: 'La cuenta raíz tiene MFA habilitado.',
+    severity: 'critical',
+    remediation: 'Habilita MFA en el usuario raíz (preferentemente con llave de seguridad).',
+    controls: ['A.8.5', 'A.8.2'],
+  },
+  {
+    key: 'aws.password_policy',
+    provider: 'aws',
+    title: 'AWS: política de contraseñas de IAM',
+    description: 'Existe una política de contraseñas con al menos 14 caracteres.',
+    severity: 'medium',
+    remediation: 'Configura la política de contraseñas de IAM (mínimo 14 caracteres).',
+    controls: ['A.5.17'],
+  },
+  {
+    key: 'aws.cloudtrail',
+    provider: 'aws',
+    title: 'AWS: CloudTrail multirregión activo',
+    description: 'Hay al menos un trail multirregión registrando.',
+    severity: 'high',
+    remediation: 'Crea un trail multirregión en CloudTrail y verifica que esté registrando.',
+    controls: ['A.8.15', 'A.8.16'],
+  },
+  {
+    key: 'aws.s3_public_block',
+    provider: 'aws',
+    title: 'AWS: bloqueo de acceso público de S3 a nivel de cuenta',
+    description: 'Las cuatro opciones de bloqueo de acceso público están activas en la cuenta.',
+    severity: 'high',
+    remediation:
+      'En S3 → Bloquear acceso público (configuración de la cuenta), activa las cuatro opciones.',
+    controls: ['A.8.3', 'A.5.15'],
+  },
+  // ── Azure ──
+  {
+    key: 'azure.defender',
+    provider: 'azure',
+    title: 'Azure: Microsoft Defender for Cloud habilitado',
+    description:
+      'En cada suscripción, al menos un plan de Defender for Cloud está en el nivel estándar.',
+    severity: 'high',
+    remediation: 'Activa los planes de Defender for Cloud en las suscripciones.',
+    controls: ['A.8.7', 'A.8.16'],
+  },
+  {
+    key: 'azure.storage_public',
+    provider: 'azure',
+    title: 'Azure: almacenamiento sin acceso público a blobs',
+    description: 'Ninguna cuenta de almacenamiento permite acceso público anónimo a blobs.',
+    severity: 'high',
+    remediation: 'Desactiva «Permitir acceso anónimo a blobs» en las cuentas de almacenamiento.',
+    controls: ['A.8.3', 'A.5.15'],
+  },
+  {
+    key: 'azure.storage_tls',
+    provider: 'azure',
+    title: 'Azure: TLS 1.2 mínimo en almacenamiento',
+    description: 'Todas las cuentas de almacenamiento exigen TLS 1.2 o superior.',
+    severity: 'medium',
+    remediation: 'Configura la versión mínima de TLS en 1.2 en cada cuenta de almacenamiento.',
+    controls: ['A.8.24'],
+  },
+  // ── Google Cloud ──
+  {
+    key: 'gcp.no_public_iam',
+    provider: 'gcp',
+    title: 'Google Cloud: sin acceso público en IAM de proyectos',
+    description: 'Ningún proyecto concede roles a allUsers o allAuthenticatedUsers.',
+    severity: 'critical',
+    remediation: 'Quita los miembros allUsers y allAuthenticatedUsers de las políticas de IAM.',
+    controls: ['A.5.15', 'A.8.3'],
+  },
+  {
+    key: 'gcp.owners',
+    provider: 'gcp',
+    title: 'Google Cloud: pocos propietarios por proyecto',
+    description: 'Cada proyecto tiene como máximo 3 miembros con rol de propietario.',
+    severity: 'medium',
+    remediation: 'Usa roles predefinidos con menos privilegios en lugar de Owner.',
+    controls: ['A.8.2'],
+  },
 ];
 
 export interface ProviderInfo {
   provider: CheckProvider;
   name: string;
   area: 'apps' | 'cloud' | 'devices' | 'domains';
-  /** Conector implementado. Los demás se muestran como «próximamente» (D-26). */
+  /** Conector implementado. */
   available: boolean;
+  /** Cómo se conecta: inicio de sesión OAuth, clave de API o rol de IAM (D-39). */
+  auth: 'oauth' | 'api_key' | 'iam_role' | 'none';
 }
 
 export const PROVIDERS: ProviderInfo[] = [
-  { provider: 'github', name: 'GitHub', area: 'apps', available: true },
-  { provider: 'google_workspace', name: 'Google Workspace', area: 'apps', available: false },
-  { provider: 'microsoft_365', name: 'Microsoft 365', area: 'apps', available: false },
-  { provider: 'slack', name: 'Slack', area: 'apps', available: false },
-  { provider: 'jira', name: 'Jira', area: 'apps', available: false },
-  { provider: 'aws', name: 'Amazon Web Services', area: 'cloud', available: false },
-  { provider: 'azure', name: 'Microsoft Azure', area: 'cloud', available: false },
-  { provider: 'gcp', name: 'Google Cloud', area: 'cloud', available: false },
-  { provider: 'mdm', name: 'Bitdefender GravityZone', area: 'devices', available: true },
-  { provider: 'domains', name: 'Dominios', area: 'domains', available: true },
+  { provider: 'github', name: 'GitHub', area: 'apps', available: true, auth: 'oauth' },
+  {
+    provider: 'google_workspace',
+    name: 'Google Workspace',
+    area: 'apps',
+    available: true,
+    auth: 'oauth',
+  },
+  {
+    provider: 'microsoft_365',
+    name: 'Microsoft 365',
+    area: 'apps',
+    available: true,
+    auth: 'oauth',
+  },
+  { provider: 'slack', name: 'Slack', area: 'apps', available: true, auth: 'oauth' },
+  { provider: 'jira', name: 'Jira', area: 'apps', available: true, auth: 'oauth' },
+  {
+    provider: 'aws',
+    name: 'Amazon Web Services',
+    area: 'cloud',
+    available: true,
+    auth: 'iam_role',
+  },
+  { provider: 'azure', name: 'Microsoft Azure', area: 'cloud', available: true, auth: 'oauth' },
+  { provider: 'gcp', name: 'Google Cloud', area: 'cloud', available: true, auth: 'oauth' },
+  {
+    provider: 'mdm',
+    name: 'Bitdefender GravityZone',
+    area: 'devices',
+    available: true,
+    auth: 'api_key',
+  },
+  { provider: 'domains', name: 'Dominios', area: 'domains', available: true, auth: 'none' },
 ];

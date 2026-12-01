@@ -89,10 +89,15 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
 
     const results = requirements.map((r) =>
-      evaluateControl(r.id, r.evidences as EvidenceRequirementInput[], facts, {
-        applicable: applicable.get(r.id) ?? true,
-        now,
-      }),
+      evaluateControl(
+        r.id,
+        applicableEvidences(r.evidences as EvidenceRequirementInput[], facts),
+        facts,
+        {
+          applicable: applicable.get(r.id) ?? true,
+          now,
+        },
+      ),
     );
 
     const sourceTypes = new Map(
@@ -190,6 +195,24 @@ async function loadOperationalFacts(tx: TenantTx, facts: ReturnType<typeof empty
 }
 
 /** Evidencias cargadas por control, aprobadas y asociadas a una evidencia requerida (D-38). */
+/**
+ * Las evidencias de chequeos automáticos solo cuentan si esa fuente está en uso
+ * (hay al menos un resultado del chequeo): no se exige conectar proveedores que la
+ * organización no usa (D-40). Una evidencia cargada y aprobada para el chequeo sí
+ * cuenta aunque la fuente no esté conectada.
+ */
+export function applicableEvidences(
+  evidences: readonly EvidenceRequirementInput[],
+  facts: ReturnType<typeof emptyFacts>,
+): EvidenceRequirementInput[] {
+  return evidences.filter(
+    (e) =>
+      e.sourceType !== 'check' ||
+      (e.sourceKey !== null && facts.checks.has(e.sourceKey)) ||
+      facts.manual.has(e.id),
+  );
+}
+
 async function loadUploadedEvidenceFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>) {
   const rows = await tx.controlEvidence.findMany({
     where: {

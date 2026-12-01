@@ -373,7 +373,9 @@ describe('Monitoreo de punta a punta (sin red)', () => {
     const gh = list.find((i) => i.provider === 'github')!;
     expect(gh).toEqual(expect.objectContaining({ status: 'connected', account: 'acme' }));
     expect(JSON.stringify(list)).not.toContain('ghp_');
-    expect(list.find((i) => i.provider === 'aws')?.available).toBe(false);
+    expect(list.find((i) => i.provider === 'aws')).toEqual(
+      expect.objectContaining({ available: true, auth: 'iam_role' }),
+    );
 
     await disconnectIntegration(owner, 'github');
     expect(await prisma.checkResult.count({ where: { checkKey: { startsWith: 'github.' } } })).toBe(

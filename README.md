@@ -98,14 +98,15 @@ Normas: NMX-I-27001-NYCE-2022 (catálogo extraído de los PDF, ver `docs/normas/
 
 ## Variables importantes
 
-| Variable                | Para qué                                                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SECRET`           | Firma de sesiones (obligatoria)                                                                                                                  |
-| `ENCRYPTION_KEY`        | 32 bytes en base64 (`openssl rand -base64 32`): cifra las credenciales de integraciones (GitHub, GravityZone). Si cambia, hay que reconectarlas. |
-| `STORAGE_DRIVER`        | `s3` (por defecto, MinIO/S3) o `fs` (disco en `STORAGE_FS_DIR`; solo desarrollo y E2E)                                                           |
-| `MAIL_PROVIDER`         | `smtp`, `resend` o `file`                                                                                                                        |
-| `DAILY_JOBS_CRON`       | Job diario del worker (vencimientos, recordatorios, reescaneo, sincronizaciones). Por defecto `0 6 * * *`                                        |
-| `RECOMPUTE_DEBOUNCE_MS` | Espera antes de recalcular cumplimiento tras una ráfaga de eventos (1500)                                                                        |
+| Variable                                     | Para qué                                                                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_SECRET`                                | Firma de sesiones (obligatoria)                                                                                                                  |
+| `ENCRYPTION_KEY`                             | 32 bytes en base64 (`openssl rand -base64 32`): cifra las credenciales de integraciones (GitHub, GravityZone). Si cambia, hay que reconectarlas. |
+| `STORAGE_DRIVER`                             | `s3` (por defecto, MinIO/S3) o `fs` (disco en `STORAGE_FS_DIR`; solo desarrollo y E2E)                                                           |
+| `MAIL_PROVIDER`                              | `smtp`, `resend` o `file`                                                                                                                        |
+| `DAILY_JOBS_CRON`                            | Job diario del worker (vencimientos, recordatorios, reescaneo, sincronizaciones). Por defecto `0 6 * * *`                                        |
+| `OAUTH_*_CLIENT_ID/SECRET`, `AWS_PLATFORM_*` | Apps de cada proveedor para conectar integraciones con inicio de sesión; ver `docs/INTEGRACIONES.md`                                             |
+| `RECOMPUTE_DEBOUNCE_MS`                      | Espera antes de recalcular cumplimiento tras una ráfaga de eventos (1500)                                                                        |
 
 > Tras cambiar código de `packages/*` o `.env`, reinicia `pnpm dev`: Next no recarga siempre los paquetes del monorepo.
 

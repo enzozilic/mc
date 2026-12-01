@@ -307,7 +307,12 @@
       "evidence_not_of_control": "That required evidence does not belong to this control.",
       "suggestion_not_found": "Suggestion not found.",
       "evidence_empty": "Add at least one file or a description before approving.",
-      "too_many_files": "Up to 20 files per evidence."
+      "too_many_files": "Up to 20 files per evidence.",
+      "oauth_not_configured": "This provider's app is not registered on the platform.",
+      "oauth_state_mismatch": "The connection session is invalid or expired. Try again.",
+      "oauth_denied": "Sign-in was cancelled or permissions were not granted.",
+      "aws_invalid_role_arn": "Invalid role ARN.",
+      "not_oauth": "This integration does not use sign-in."
     },
     "docStatus": {
       "draft": "Draft",
@@ -747,7 +752,31 @@
     "altIngest": "Alternative: ingest API",
     "syncing": "Syncing devices… (may take a few minutes)",
     "noOwner": "Unassigned",
-    "device": "Device"
+    "device": "Device",
+    "authMode": {
+      "oauth": "Sign-in connection",
+      "api_key": "API key connection",
+      "iam_role": "IAM role connection (no keys)",
+      "none": ""
+    },
+    "connectWith": "Connect with {name}",
+    "reconnect": "Sign in again",
+    "oauthConnected": "{name} connected. Importing data…",
+    "syncingGeneric": "Syncing… (may take a few minutes)",
+    "appMissing": "The platform app is not registered with this provider yet ({env}_CLIENT_ID and {env}_CLIENT_SECRET variables).",
+    "setupGuide": "See setup guide",
+    "awsPlatformMissing": "The platform AWS account is not configured (AWS_PLATFORM_ACCOUNT_ID and its credentials).",
+    "chooseOrg": "Choose organization",
+    "chooseSite": "Choose site",
+    "jiraSite": "Site ID (cloudId)",
+    "save": "Save",
+    "githubTokenAlt": "Alternative: connect with a token",
+    "awsStep1": "In the AWS console, go to IAM → Roles → Create role → Custom trust policy.",
+    "awsStep2": "Paste the policy below (it includes your organization's unique ExternalId).",
+    "awsStep3": "Attach the read-only managed policy {policy}.",
+    "awsStep4": "Copy the created role ARN and paste it here.",
+    "awsTrustPolicy": "Trust policy",
+    "awsRoleArn": "Role ARN (arn:aws:iam::123456789012:role/…)"
   },
   "trust": {
     "status": {

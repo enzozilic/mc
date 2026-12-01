@@ -1,43 +1,78 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { can, formatDateTime, listIntegrations } from '@atalaya/core';
-import { Card } from '@atalaya/ui';
+import { can, formatDateTime, listIntegrations, prepareAws } from '@atalaya/core';
+import { buttonVariants, Card } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
+import { AutoRefresh } from '@/components/monitoring/auto-refresh';
 import { Disclosure, EntityForm, RowAction } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
-import { AutoRefresh } from '@/components/monitoring/auto-refresh';
 
 export const metadata = { title: 'Integraciones' };
 
 const STATUS_TONE = { connected: 'success', error: 'danger', disconnected: 'neutral' } as const;
+/** Variables de entorno de la app de cada proveedor (D-39). */
+const APP_ENV: Record<string, string> = {
+  github: 'OAUTH_GITHUB',
+  google_workspace: 'OAUTH_GOOGLE',
+  gcp: 'OAUTH_GOOGLE',
+  microsoft_365: 'OAUTH_MICROSOFT',
+  azure: 'OAUTH_MICROSOFT',
+  slack: 'OAUTH_SLACK',
+  jira: 'OAUTH_ATLASSIAN',
+};
 
-export default async function IntegrationsPage() {
+export default async function IntegrationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ connected?: string; error?: string; cause?: string; provider?: string }>;
+}) {
   const ctx = await getPageContext();
   if (!can(ctx.membership.role, 'monitoring:read')) return <ModulePage moduleKey="integrations" />;
-  const [list, t, reason] = await Promise.all([
+  const sp = await searchParams;
+  const canManage = can(ctx.membership.role, 'integrations:manage');
+  const [list, aws, t, terr, reason] = await Promise.all([
     listIntegrations(ctx),
+    canManage ? prepareAws(ctx) : Promise.resolve(null),
     getTranslations('monitoring'),
+    getTranslations('sgsi.errors'),
     reasonResolver(ctx),
   ]);
   const manage = reason('integrations:manage');
   const tz = ctx.organization.timezone;
+  const nameOf = (p?: string) => list.find((i) => i.provider === p)?.name ?? p ?? '';
+  const errText = sp.error
+    ? terr.has(sp.error as 'forbidden')
+      ? terr(sp.error as 'forbidden')
+      : sp.error
+    : null;
   return (
     <ModulePage moduleKey="integrations">
       <AutoRefresh active={list.some((i) => i.syncing)} />
+      {sp.connected ? (
+        <p role="status" className="rounded-md bg-success/10 px-3 py-2 text-sm text-success">
+          {t('oauthConnected', { name: nameOf(sp.connected) })}
+        </p>
+      ) : null}
+      {errText ? (
+        <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
+          {nameOf(sp.provider)}: {errText}
+          {sp.cause ? ` (${sp.cause})` : ''}
+        </p>
+      ) : null}
       <p className="text-xs text-muted">{t('credentialsEncrypted')}</p>
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((i) => (
           <Card key={i.provider} className="space-y-3" aria-labelledby={`int-${i.provider}`}>
             <div className="flex items-start justify-between gap-2">
-              <h2 id={`int-${i.provider}`} className="font-semibold">
-                {i.name}
-              </h2>
-              {i.available ? (
-                <ToneBadge tone={STATUS_TONE[i.status]}>{t(`status.${i.status}`)}</ToneBadge>
-              ) : (
-                <ToneBadge tone="neutral">{t('comingSoon')}</ToneBadge>
-              )}
+              <div>
+                <h2 id={`int-${i.provider}`} className="font-semibold">
+                  {i.name}
+                </h2>
+                <p className="text-xs text-muted">{t(`authMode.${i.auth}`)}</p>
+              </div>
+              <ToneBadge tone={STATUS_TONE[i.status]}>{t(`status.${i.status}`)}</ToneBadge>
             </div>
             {i.checks.length > 0 ? (
               <ul className="list-disc pl-5 text-xs text-muted">
@@ -46,27 +81,38 @@ export default async function IntegrationsPage() {
                 ))}
               </ul>
             ) : null}
+
             {i.status !== 'disconnected' ? (
               <div className="space-y-2 text-sm">
-                <p>
-                  {t('account')}: <span className="font-medium">{i.account}</span> · {t('lastSync')}
-                  : {formatDateTime(i.lastSyncAt, tz)}
-                </p>
                 {i.syncing ? (
                   <p className="text-xs text-primary" role="status">
-                    {t('syncing')}
+                    {t('syncingGeneric')}
+                  </p>
+                ) : null}
+                {i.account ? (
+                  <p>
+                    {t('account')}: <span className="font-medium">{i.account}</span> ·{' '}
+                    {t('lastSync')}: {formatDateTime(i.lastSyncAt, tz)}
                   </p>
                 ) : null}
                 {i.devices !== null ? (
                   <p className="text-xs text-muted">{t('gzDevices', { count: i.devices })}</p>
                 ) : null}
                 {i.lastError ? <p className="text-xs text-danger">{i.lastError}</p> : null}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <RowAction
                     url={`/api/v1/integrations/${i.provider}/sync`}
                     label={t('sync')}
                     disabledReason={manage}
                   />
+                  {i.auth === 'oauth' && i.configured ? (
+                    <a
+                      href={`/api/v1/integrations/${i.provider}/oauth/start`}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                      {t('reconnect')}
+                    </a>
+                  ) : null}
                   <RowAction
                     url={`/api/v1/integrations/${i.provider}`}
                     method="DELETE"
@@ -76,7 +122,78 @@ export default async function IntegrationsPage() {
                     disabledReason={manage}
                   />
                 </div>
+                {i.provider === 'github' || i.provider === 'jira' ? (
+                  <Disclosure summary={i.provider === 'github' ? t('chooseOrg') : t('chooseSite')}>
+                    <EntityForm
+                      fields={[
+                        {
+                          name: i.provider === 'github' ? 'org' : 'site',
+                          label: i.provider === 'github' ? t('githubOrg') : t('jiraSite'),
+                          type: 'text',
+                          required: true,
+                        },
+                      ]}
+                      url={`/api/v1/integrations/${i.provider}/target`}
+                      method="PATCH"
+                      submitLabel={t('save')}
+                      disabledReason={manage}
+                    />
+                  </Disclosure>
+                ) : null}
               </div>
+            ) : i.auth === 'oauth' ? (
+              i.configured ? (
+                manage ? (
+                  <p className="text-xs text-muted">{manage}</p>
+                ) : (
+                  <a
+                    href={`/api/v1/integrations/${i.provider}/oauth/start`}
+                    className={buttonVariants({ size: 'sm' })}
+                  >
+                    {t('connectWith', { name: i.name })}
+                  </a>
+                )
+              ) : (
+                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
+                  {t('appMissing', { env: APP_ENV[i.provider] ?? '' })}{' '}
+                  <Link href="/help/integraciones" className="underline">
+                    {t('setupGuide')}
+                  </Link>
+                </p>
+              )
+            ) : i.auth === 'iam_role' ? (
+              !i.configured ? (
+                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
+                  {t('awsPlatformMissing')}{' '}
+                  <Link href="/help/integraciones" className="underline">
+                    {t('setupGuide')}
+                  </Link>
+                </p>
+              ) : aws?.trustPolicy ? (
+                <Disclosure summary={t('connect')}>
+                  <ol className="mb-3 list-decimal space-y-1 pl-5 text-xs text-muted">
+                    <li>{t('awsStep1')}</li>
+                    <li>{t('awsStep2')}</li>
+                    <li>{t('awsStep3', { policy: aws.managedPolicyArn })}</li>
+                    <li>{t('awsStep4')}</li>
+                  </ol>
+                  <pre
+                    tabIndex={0}
+                    aria-label={t('awsTrustPolicy')}
+                    className="mb-3 overflow-x-auto rounded bg-surface-2 p-2 text-xs"
+                  >
+                    {JSON.stringify(aws.trustPolicy, null, 2)}
+                  </pre>
+                  <EntityForm
+                    fields={[
+                      { name: 'roleArn', label: t('awsRoleArn'), type: 'text', required: true },
+                    ]}
+                    url="/api/v1/integrations/aws"
+                    submitLabel={t('connect')}
+                    disabledReason={manage}
+                  />
+                </Disclosure>
+              ) : null
             ) : i.provider === 'mdm' ? (
               <Disclosure summary={t('connect')}>
                 <p className="mb-2 text-xs text-muted">{t('gzHelp')}</p>
@@ -90,8 +207,10 @@ export default async function IntegrationsPage() {
                   disabledReason={manage}
                 />
               </Disclosure>
-            ) : i.provider === 'github' ? (
-              <Disclosure summary={t('connect')}>
+            ) : null}
+
+            {i.provider === 'github' && i.status === 'disconnected' ? (
+              <Disclosure summary={t('githubTokenAlt')}>
                 <p className="mb-2 text-xs text-muted">{t('githubHelp')}</p>
                 <EntityForm
                   fields={[

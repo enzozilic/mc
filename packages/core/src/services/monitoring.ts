@@ -26,6 +26,24 @@ import {
   type GithubCredentials,
 } from '../monitoring/checks';
 import {
+  freshAccessToken,
+  isOAuthProvider,
+  type FetchLike,
+  type OAuthTokens,
+} from '../integrations/oauth';
+import { OAUTH_RUNNERS } from '../integrations/connectors';
+import { oauthConfigured as oauthConfiguredFor } from '../integrations/oauth';
+import { platformAwsAccount } from '../integrations/aws';
+
+const awsPlatformConfigured = () => platformAwsAccount() !== null;
+import {
+  nodeAwsReader,
+  parseRoleArn,
+  runAwsChecks,
+  type AwsReader,
+  type AwsRoleCredentials,
+} from '../integrations/aws';
+import {
   fetchGravityZoneDevices,
   gravityZoneHost,
   nodeGravityZoneRpc,
@@ -508,24 +526,76 @@ export async function listIntegrations(ctx: RequestContext) {
       account: typeof config.account === 'string' ? config.account : null,
       devices: typeof config.devices === 'number' ? config.devices : null,
       syncing: config.syncing === true,
+      configured:
+        p.auth === 'oauth'
+          ? isOAuthProvider(p.provider) && oauthConfiguredFor(p.provider)
+          : p.auth === 'iam_role'
+            ? awsPlatformConfigured()
+            : true,
       checks: CHECKS.filter((c) => c.provider === p.provider).map((c) => c.title),
     };
   });
 }
 
 /** Ejecuta el conector: chequeos (GitHub) o inventario de equipos (GravityZone). */
+interface ConnectorResult {
+  results: CheckOutcomeResult[];
+  devices: GravityZoneDevice[] | null;
+  /** Cuenta detectada por el conector (OAuth/AWS). */
+  account?: string;
+  /** Credenciales actualizadas (p. ej. tokens renovados) para volver a cifrar. */
+  updatedCreds?: Record<string, unknown>;
+}
+
+export interface ConnectorInject {
+  runner?: CheckRunner;
+  fetchDevices?: DeviceFetcher;
+  /** Tests: fetch falso para conectores OAuth (sin red). */
+  fetch?: FetchLike;
+  /** Tests: lector AWS falso. */
+  awsReader?: AwsReader;
+}
+
 async function runConnector(
-  p: ConnectableProvider,
+  p: string,
   creds: Record<string, unknown>,
-  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher },
-): Promise<{ results: CheckOutcomeResult[]; devices: GravityZoneDevice[] | null }> {
+  inject: ConnectorInject,
+): Promise<ConnectorResult> {
+  if (creds.kind === 'oauth' && isOAuthProvider(p)) {
+    let tokens = creds.tokens as OAuthTokens;
+    let updated: Record<string, unknown> | undefined;
+    const fetchImpl = inject.fetch ?? (fetch as unknown as FetchLike);
+    const token = await freshAccessToken(
+      p,
+      tokens,
+      async (t) => {
+        tokens = t;
+        updated = { ...creds, tokens: t };
+      },
+      fetchImpl,
+    );
+    const run = await OAUTH_RUNNERS[p](
+      token,
+      fetchImpl,
+      (creds.config ?? {}) as Record<string, unknown>,
+    );
+    return { results: run.results, devices: null, account: run.account, updatedCreds: updated };
+  }
+  if (creds.kind === 'aws') {
+    const c = creds as unknown as AwsRoleCredentials;
+    const { reader, accountId } = inject.awsReader
+      ? { reader: inject.awsReader, accountId: parseRoleArn(c.roleArn)?.accountId ?? '' }
+      : await nodeAwsReader(c);
+    const run = await runAwsChecks(reader, accountId);
+    return { results: run.results, devices: null, account: run.account };
+  }
   if (p === 'mdm') {
     const devices = await (inject.fetchDevices ?? defaultDeviceFetcher)(
       creds as unknown as GravityZoneCredentials,
     );
     return { results: [], devices };
   }
-  const runner = inject.runner ?? CHECK_RUNNERS[p];
+  const runner = inject.runner ?? CHECK_RUNNERS[p as ConnectableProvider];
   if (!runner) throw new Error('provider_not_available');
   return { results: await runner(creds as never), devices: null };
 }
@@ -534,19 +604,23 @@ async function persistRun(
   db: TenantDb,
   organizationId: string,
   integrationId: string,
-  p: ConnectableProvider,
+  p: string,
   creds: Record<string, unknown>,
-  run: { results: CheckOutcomeResult[]; devices: GravityZoneDevice[] | null },
+  run: ConnectorResult,
 ) {
   const now = new Date();
+  const account = run.account ?? accountOf(p as ConnectableProvider, creds);
   if (run.devices) {
     await saveDevices(db, organizationId, run.devices, GRAVITYZONE_SOURCE, now, { prune: true });
   }
   await db.run(async (tx) => {
+    const prev = await tx.integration.findUniqueOrThrow({ where: { id: integrationId } });
+    const prevConfig = (prev.config ?? {}) as Record<string, unknown>;
     if (!run.devices) {
-      await recordCheckResults(tx, organizationId, `${p}:${accountOf(p, creds)}`, run.results, {
-        integrationId,
-      });
+      const target = `${p}:${account}`;
+      // Si cambió la cuenta (otra organización, otro tenant), se borran los resultados anteriores.
+      await tx.checkResult.deleteMany({ where: { integrationId, targetRef: { not: target } } });
+      await recordCheckResults(tx, organizationId, target, run.results, { integrationId });
     }
     await tx.integration.update({
       where: { id: integrationId },
@@ -554,8 +628,12 @@ async function persistRun(
         status: 'connected',
         lastSyncAt: now,
         lastError: null,
+        ...(run.updatedCreds
+          ? { encryptedCredentials: new Uint8Array(encryptJson(run.updatedCreds)) }
+          : {}),
         config: {
-          account: accountOf(p, creds),
+          ...(prevConfig.externalId ? { externalId: prevConfig.externalId } : {}),
+          account,
           ...(run.devices ? { devices: run.devices.length } : {}),
         },
       },
@@ -672,15 +750,16 @@ export async function disconnectIntegration(ctx: RequestContext, provider: strin
 export async function syncIntegration(
   db: TenantDb,
   integrationId: string,
-  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher } | CheckRunner = {},
+  inject: ConnectorInject | CheckRunner = {},
 ) {
   const opts = typeof inject === 'function' ? { runner: inject } : inject;
   const integ = await db.run((tx) => tx.integration.findUnique({ where: { id: integrationId } }));
   if (!integ || integ.status === 'disconnected' || !integ.encryptedCredentials)
     return { skipped: true };
-  const p = integ.provider as ConnectableProvider;
-  if (!(p in credentialSchemas)) return { skipped: true };
+  const p = integ.provider as string;
   const creds = decryptJson<Record<string, unknown>>(integ.encryptedCredentials);
+  if (!(p in credentialSchemas) && creds.kind !== 'oauth' && creds.kind !== 'aws')
+    return { skipped: true };
   try {
     const run = await runConnector(p, creds, opts);
     await persistRun(db, integ.organizationId, integ.id, p, creds, run);
@@ -712,14 +791,15 @@ export async function syncIntegration(
   }
 }
 
-/** Botón «Sincronizar»: los inventarios van al worker; los chequeos corren en línea. */
+/** Botón «Sincronizar»: encola la sincronización en el worker. */
 export async function syncIntegrationNow(ctx: RequestContext, provider: string) {
   requirePermission(ctx, 'integrations:manage');
   const integ = await ctx.db.run((tx) =>
     tx.integration.findFirst({ where: { provider: provider as never } }),
   );
   if (!integ) throw new DomainError('not_found');
-  if (integ.provider === 'mdm') {
+  // Todas las sincronizaciones van al worker: las APIs externas pueden tardar.
+  {
     await ctx.db.run(async (tx) => {
       const config = (integ.config ?? {}) as Record<string, unknown>;
       await tx.integration.update({
@@ -730,5 +810,4 @@ export async function syncIntegrationNow(ctx: RequestContext, provider: string) 
     });
     return { skipped: false, queued: true };
   }
-  return syncIntegration(ctx.db, integ.id);
 }
