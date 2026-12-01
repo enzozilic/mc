@@ -34,6 +34,92 @@ export function platformAwsAccount(env: NodeJS.ProcessEnv = process.env) {
     : null;
 }
 
+/** Nombre fijo del rol que crea la plantilla: así basta con el número de cuenta. */
+export const AWS_ROLE_NAME = 'AtalayaSecurityAudit';
+
+export function roleArnFor(accountId: string) {
+  return `arn:aws:iam::${accountId}:role/${AWS_ROLE_NAME}`;
+}
+
+/** Acepta el número de cuenta (12 dígitos) o el ARN completo del rol. */
+export function normalizeRoleInput(input: string): string | null {
+  const v = input.trim().replace(/[\s-]/g, '');
+  if (/^\d{12}$/.test(v)) return roleArnFor(v);
+  return parseRoleArn(input.trim()) ? input.trim() : null;
+}
+
+/**
+ * Plantilla de CloudFormation: crea el rol de solo lectura (SecurityAudit) que
+ * confía en la cuenta de la plataforma con el ExternalId de la organización.
+ * Con `defaults` queda prellenada para descargarla y subirla a mano.
+ */
+export function awsCloudFormationTemplate(defaults?: {
+  platformAccountId: string;
+  externalId: string;
+}) {
+  const def = (v?: string) => (v ? `\n    Default: '${v}'` : '');
+  return `AWSTemplateFormatVersion: '2010-09-09'
+Description: Rol de solo lectura para la auditoría de seguridad de Atalaya (SecurityAudit).
+Parameters:
+  PlatformAccountId:
+    Type: String
+    AllowedPattern: '^[0-9]{12}$'
+    Description: Cuenta AWS de la plataforma que asumirá el rol.${def(defaults?.platformAccountId)}
+  ExternalId:
+    Type: String
+    MinLength: 8
+    Description: Identificador externo único de tu organización (no lo cambies).${def(defaults?.externalId)}
+Resources:
+  AuditRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ${AWS_ROLE_NAME}
+      Description: Solo lectura para Atalaya (auditoría de configuración de seguridad).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::\${PlatformAccountId}:root'
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/SecurityAudit
+Outputs:
+  RoleArn:
+    Description: ARN del rol (también basta con el número de cuenta).
+    Value: !GetAtt AuditRole.Arn
+`;
+}
+
+/**
+ * Enlace «quick-create» de la consola: abre CloudFormation con la plantilla y los
+ * parámetros prellenados. La plantilla debe estar publicada en S3 (requisito de AWS).
+ */
+export function awsQuickCreateUrl(
+  templateUrl: string,
+  platformAccountId: string,
+  externalId: string,
+  region = 'us-east-1',
+) {
+  const q = new URLSearchParams({
+    templateURL: templateUrl,
+    stackName: 'AtalayaSecurityAudit',
+    param_PlatformAccountId: platformAccountId,
+    param_ExternalId: externalId,
+  });
+  return `https://console.aws.amazon.com/cloudformation/home?region=${encodeURIComponent(region)}#/stacks/quickcreate?${q.toString()}`;
+}
+
+/** URL pública de la plantilla en S3 (AWS solo acepta S3 para quick-create). */
+export function awsTemplateUrl(env: NodeJS.ProcessEnv = process.env) {
+  const u = env.AWS_CFN_TEMPLATE_URL;
+  return u && /^https:\/\/[a-z0-9.-]+\.s3[a-z0-9.-]*\.amazonaws\.com\/\S+$/i.test(u) ? u : null;
+}
+
 /** Política de confianza que el cliente pega al crear el rol. */
 export function awsTrustPolicy(platformAccountId: string, externalId: string) {
   return {

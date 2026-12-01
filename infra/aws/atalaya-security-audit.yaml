@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Rol de solo lectura para la auditoría de seguridad de Atalaya (SecurityAudit).
+Parameters:
+  PlatformAccountId:
+    Type: String
+    AllowedPattern: '^[0-9]{12}$'
+    Description: Cuenta AWS de la plataforma que asumirá el rol.
+  ExternalId:
+    Type: String
+    MinLength: 8
+    Description: Identificador externo único de tu organización (no lo cambies).
+Resources:
+  AuditRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AtalayaSecurityAudit
+      Description: Solo lectura para Atalaya (auditoría de configuración de seguridad).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${PlatformAccountId}:root'
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                sts:ExternalId: !Ref ExternalId
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/SecurityAudit
+Outputs:
+  RoleArn:
+    Description: ARN del rol (también basta con el número de cuenta).
+    Value: !GetAtt AuditRole.Arn

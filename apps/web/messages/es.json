@@ -776,7 +776,16 @@
     "awsStep3": "Asigna la política administrada de solo lectura {policy}.",
     "awsStep4": "Copia el ARN del rol creado y pégalo aquí.",
     "awsTrustPolicy": "Política de confianza",
-    "awsRoleArn": "ARN del rol (arn:aws:iam::123456789012:role/…)"
+    "awsRoleArn": "ARN del rol (arn:aws:iam::123456789012:role/…)",
+    "awsQuick1": "Haz clic en «Crear rol en AWS» e inicia sesión en tu cuenta AWS.",
+    "awsQuick2": "En CloudFormation, marca la casilla de reconocimiento de IAM y pulsa «Crear pila» (todo viene prellenado).",
+    "awsQuick3": "Cuando termine, escribe aquí tu número de cuenta AWS.",
+    "awsQuickButton": "Crear rol en AWS (1 clic)",
+    "awsDownload": "Descarga la plantilla",
+    "awsManual1": "y créala en CloudFormation → Crear pila → Cargar un archivo de plantilla.",
+    "awsManual2": "Cuando termine, escribe aquí tu número de cuenta AWS.",
+    "awsAccountOrArn": "Número de cuenta AWS (12 dígitos) o ARN del rol",
+    "awsAdvanced": "Crear el rol a mano (avanzado)"
   },
   "trust": {
     "status": {

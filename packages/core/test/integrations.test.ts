@@ -5,6 +5,10 @@ import { createOrgWithOwner, createTestPrisma, resetDatabase } from '@atalaya/db
 import { seedNmxCatalog, seedPlatform } from '@atalaya/db/seed';
 import {
   authorizeUrl,
+  awsCloudFormationTemplate,
+  awsQuickCreateUrl,
+  awsTemplateUrl,
+  normalizeRoleInput,
   completeOAuth,
   connectAws,
   createPkce,
@@ -292,6 +296,42 @@ describe('conectores (respuestas con la forma de cada API)', () => {
     );
     expect(jira.account).toBe('acme');
     expect(jira.results.map((x) => x.status)).toEqual(['fail', 'pass']);
+  });
+
+  it('AWS en un clic: plantilla, enlace quick-create y número de cuenta', () => {
+    const tpl = awsCloudFormationTemplate({
+      platformAccountId: '111122223333',
+      externalId: 'atl-abc',
+    });
+    expect(tpl).toContain('RoleName: AtalayaSecurityAudit');
+    expect(tpl).toContain("Default: '111122223333'");
+    expect(tpl).toContain('sts:ExternalId: !Ref ExternalId');
+    expect(tpl).toContain('arn:aws:iam::aws:policy/SecurityAudit');
+    expect(tpl).toContain("AWS: !Sub 'arn:aws:iam::${PlatformAccountId}:root'");
+    const url = new URL(
+      awsQuickCreateUrl(
+        'https://bucket.s3.amazonaws.com/atalaya.yaml',
+        '111122223333',
+        'atl-abc',
+        'sa-east-1',
+      ),
+    );
+    expect(url.hostname).toBe('console.aws.amazon.com');
+    const q = new URLSearchParams(url.hash.split('?')[1]);
+    expect(q.get('param_ExternalId')).toBe('atl-abc');
+    expect(q.get('templateURL')).toBe('https://bucket.s3.amazonaws.com/atalaya.yaml');
+    // AWS solo acepta plantillas en S3.
+    expect(awsTemplateUrl({ AWS_CFN_TEMPLATE_URL: 'https://evil.example.com/x.yaml' })).toBeNull();
+    expect(
+      awsTemplateUrl({ AWS_CFN_TEMPLATE_URL: 'https://b.s3.us-east-1.amazonaws.com/t.yaml' }),
+    ).not.toBeNull();
+    expect(normalizeRoleInput('1234-5678-9012')).toBe(
+      'arn:aws:iam::123456789012:role/AtalayaSecurityAudit',
+    );
+    expect(normalizeRoleInput('arn:aws:iam::123456789012:role/Otro')).toBe(
+      'arn:aws:iam::123456789012:role/Otro',
+    );
+    expect(normalizeRoleInput('12345')).toBeNull();
   });
 
   it('AWS: rol con ExternalId y chequeos', async () => {

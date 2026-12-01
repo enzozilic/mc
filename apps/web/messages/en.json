@@ -776,7 +776,16 @@
     "awsStep3": "Attach the read-only managed policy {policy}.",
     "awsStep4": "Copy the created role ARN and paste it here.",
     "awsTrustPolicy": "Trust policy",
-    "awsRoleArn": "Role ARN (arn:aws:iam::123456789012:role/…)"
+    "awsRoleArn": "Role ARN (arn:aws:iam::123456789012:role/…)",
+    "awsQuick1": "Click «Create role in AWS» and sign in to your AWS account.",
+    "awsQuick2": "In CloudFormation, tick the IAM acknowledgement and click «Create stack» (everything is pre-filled).",
+    "awsQuick3": "When it finishes, enter your AWS account number here.",
+    "awsQuickButton": "Create role in AWS (1 click)",
+    "awsDownload": "Download the template",
+    "awsManual1": "and create it in CloudFormation → Create stack → Upload a template file.",
+    "awsManual2": "When it finishes, enter your AWS account number here.",
+    "awsAccountOrArn": "AWS account number (12 digits) or role ARN",
+    "awsAdvanced": "Create the role manually (advanced)"
   },
   "trust": {
     "status": {

@@ -170,29 +170,67 @@ export default async function IntegrationsPage({
                   </Link>
                 </p>
               ) : aws?.trustPolicy ? (
-                <Disclosure summary={t('connect')}>
-                  <ol className="mb-3 list-decimal space-y-1 pl-5 text-xs text-muted">
-                    <li>{t('awsStep1')}</li>
-                    <li>{t('awsStep2')}</li>
-                    <li>{t('awsStep3', { policy: aws.managedPolicyArn })}</li>
-                    <li>{t('awsStep4')}</li>
-                  </ol>
-                  <pre
-                    tabIndex={0}
-                    aria-label={t('awsTrustPolicy')}
-                    className="mb-3 overflow-x-auto rounded bg-surface-2 p-2 text-xs"
-                  >
-                    {JSON.stringify(aws.trustPolicy, null, 2)}
-                  </pre>
+                <div className="space-y-3">
+                  {aws.quickCreateUrl ? (
+                    <>
+                      <ol className="list-decimal space-y-1 pl-5 text-xs text-muted">
+                        <li>{t('awsQuick1')}</li>
+                        <li>{t('awsQuick2')}</li>
+                        <li>{t('awsQuick3')}</li>
+                      </ol>
+                      {manage ? (
+                        <p className="text-xs text-muted">{manage}</p>
+                      ) : (
+                        <a
+                          href={aws.quickCreateUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={buttonVariants({ size: 'sm' })}
+                        >
+                          {t('awsQuickButton')}
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <ol className="list-decimal space-y-1 pl-5 text-xs text-muted">
+                      <li>
+                        <a
+                          href="/api/v1/integrations/aws/template"
+                          className="text-primary underline"
+                        >
+                          {t('awsDownload')}
+                        </a>{' '}
+                        {t('awsManual1')}
+                      </li>
+                      <li>{t('awsManual2')}</li>
+                    </ol>
+                  )}
                   <EntityForm
                     fields={[
-                      { name: 'roleArn', label: t('awsRoleArn'), type: 'text', required: true },
+                      {
+                        name: 'roleArn',
+                        label: t('awsAccountOrArn'),
+                        type: 'text',
+                        required: true,
+                      },
                     ]}
                     url="/api/v1/integrations/aws"
                     submitLabel={t('connect')}
                     disabledReason={manage}
                   />
-                </Disclosure>
+                  <Disclosure summary={t('awsAdvanced')}>
+                    <p className="mb-2 text-xs text-muted">
+                      {t('awsStep3', { policy: aws.managedPolicyArn })}
+                    </p>
+                    <pre
+                      tabIndex={0}
+                      aria-label={t('awsTrustPolicy')}
+                      className="overflow-x-auto rounded bg-surface-2 p-2 text-xs"
+                    >
+                      {JSON.stringify(aws.trustPolicy, null, 2)}
+                    </pre>
+                  </Disclosure>
+                </div>
               ) : null
             ) : i.provider === 'mdm' ? (
               <Disclosure summary={t('connect')}>

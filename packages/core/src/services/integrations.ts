@@ -21,9 +21,13 @@ import {
   type FetchLike,
 } from '../integrations/oauth';
 import {
+  AWS_ROLE_NAME,
+  awsCloudFormationTemplate,
+  awsQuickCreateUrl,
+  awsTemplateUrl,
   awsTrustPolicy,
   newExternalId,
-  parseRoleArn,
+  normalizeRoleInput,
   platformAwsAccount,
 } from '../integrations/aws';
 import { INTEGRATION_SYNC_EVENT, syncIntegration, type ConnectorInject } from './monitoring';
@@ -205,19 +209,33 @@ export async function prepareAws(ctx: RequestContext) {
         },
       });
     }
+    const templateUrl = awsTemplateUrl();
     return {
       platformAccountId: platform,
       externalId,
+      roleName: AWS_ROLE_NAME,
       trustPolicy: platform ? awsTrustPolicy(platform, externalId) : null,
       managedPolicyArn: 'arn:aws:iam::aws:policy/SecurityAudit',
+      /** Un clic: abre CloudFormation con todo prellenado (si la plantilla está en S3). */
+      quickCreateUrl:
+        platform && templateUrl
+          ? awsQuickCreateUrl(
+              templateUrl,
+              platform,
+              externalId,
+              process.env.AWS_PLATFORM_REGION ?? 'us-east-1',
+            )
+          : null,
     };
   });
 }
 
 export async function connectAws(ctx: RequestContext, raw: unknown, inject: ConnectorInject = {}) {
   requirePermission(ctx, 'integrations:manage');
-  const { roleArn } = z.object({ roleArn: z.string().trim().max(600) }).parse(raw);
-  if (!parseRoleArn(roleArn)) throw new DomainError('validation', 'aws_invalid_role_arn');
+  // Basta con el número de cuenta (el rol de la plantilla tiene nombre fijo) o el ARN.
+  const { roleArn: input } = z.object({ roleArn: z.string().trim().max(600) }).parse(raw);
+  const roleArn = normalizeRoleInput(input);
+  if (!roleArn) throw new DomainError('validation', 'aws_invalid_role_arn');
   await assertIntegrationLimit(ctx, 'aws');
   const { externalId } = await prepareAws(ctx);
   const integ = await ctx.db.run(async (tx) => {
@@ -257,4 +275,14 @@ export function integrationSetupStatus() {
     ) as Record<keyof typeof OAUTH_PROVIDERS, boolean>,
     aws: platformAwsAccount() !== null,
   };
+}
+
+/** Plantilla prellenada con el ExternalId de la organización (descarga manual). */
+export async function awsTemplateForOrganization(ctx: RequestContext) {
+  const p = await prepareAws(ctx);
+  if (!p.platformAccountId) throw new DomainError('conflict', 'aws_platform_not_configured');
+  return awsCloudFormationTemplate({
+    platformAccountId: p.platformAccountId,
+    externalId: p.externalId,
+  });
 }
