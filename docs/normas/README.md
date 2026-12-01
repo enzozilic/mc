@@ -7,5 +7,5 @@ Coloca aquí los documentos fuente del catálogo normativo:
 
 La Fase 2 los procesa con `scripts/extract-normas.py` para generar `packages/catalog/data/`.
 
-**Derechos de autor:** el texto de las normas es material protegido. Mientras el repositorio sea
-público, los PDF y los JSON con texto completo están en `.gitignore` (ver `docs/DECISIONS.md` D-04).
+**Derechos de autor:** el texto de las normas es material protegido. Los PDF nunca se versionan, y
+los JSON con texto completo tampoco mientras el repositorio sea público (ver `docs/DECISIONS.md` D-04).

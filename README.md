@@ -101,5 +101,5 @@ Los tests `tenant-models` y `rls` fallan si te saltas alguno de estos pasos.
 
 ## Normas de referencia
 
-Los PDF de la NMX van en `docs/normas/` (ver `docs/normas/README.md`). Mientras el repositorio
-sea público no se versionan (ver `docs/DECISIONS.md` D-04).
+Los PDF de la NMX van en `docs/normas/` (ver `docs/normas/README.md`). No se versionan nunca
+(ver `docs/DECISIONS.md` D-04).

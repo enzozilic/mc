@@ -13,6 +13,6 @@ packages/db/src/generated
 playwright-report
 test-results
 .DS_Store
-# Texto normativo protegido: no se versiona mientras el repositorio sea público (DECISIONS D-04)
-docs/normas/*.pdf
+# Texto normativo protegido: los PDF de las normas nunca se versionan (DECISIONS D-04)
+docs/normas/**/*.pdf
 packages/catalog/data/*.full.json

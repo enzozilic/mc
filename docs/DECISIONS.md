@@ -14,12 +14,10 @@ Ambas capas desde la Fase 1 (opción recomendada; aprobada con "avanza"). RLS ob
 
 `pdfplumber` da coordenadas por línea, lo que permite descartar encabezados y pies de página por posición en vez de por regex frágiles. La salida es JSON, y los tests de validación (93 controles, numeración continua, títulos iguales entre 27001 y 27002) corren en Vitest sobre el JSON, así CI no necesita Python. El script registra el SHA-256 del PDF de origen en cada JSON.
 
-## D-04 · Derechos de autor del texto normativo con repositorio público ⚠ pendiente de tu decisión
+## D-04 · Los PDF de las normas no se versionan ✅ decidido
+Decisión del propietario: los PDF (`docs/normas/*.pdf`) **nunca** se suben al repositorio, esté público o privado; están en `.gitignore`. Cada persona los coloca localmente en `docs/normas/` y ejecuta la extracción.
 
-`enzozilic/mc` es **público**. Versionar los PDF (`docs/normas/`) o los JSON con texto completo (`packages/catalog/data/`) los publicaría, contra la regla 6 de la especificación. Opciones:
-
-- **A (recomendada):** hacer el repositorio privado antes de la Fase 2 y versionar todo como pide la especificación.
-- **B (aplicada mientras tanto):** mantenerlo público; los PDF y los JSON con texto completo quedan en `.gitignore` y se generan localmente con `pnpm catalog:extract`; solo se versiona `nmx-27001-anexo-a.index.json` (números y títulos). El seed falla con un mensaje claro si faltan los JSON completos.
+Como el repositorio es público, los JSON con el **texto completo** extraído (`packages/catalog/data/*.full.json`) también quedan fuera de git. Solo se versiona el índice con números y títulos de control. El seed falla con un mensaje claro si faltan los JSON completos, e indica cómo generarlos. CI valida la extracción solo cuando los PDF están disponibles (por ejemplo, como secreto o artefacto privado); si no, valida el índice versionado.
 
 ## D-05 · Rol `auditor` añadido
 
