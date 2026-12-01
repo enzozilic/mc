@@ -15,6 +15,7 @@ Ambas capas desde la Fase 1 (opción recomendada; aprobada con "avanza"). RLS ob
 `pdfplumber` da coordenadas por línea, lo que permite descartar encabezados y pies de página por posición en vez de por regex frágiles. La salida es JSON, y los tests de validación (93 controles, numeración continua, títulos iguales entre 27001 y 27002) corren en Vitest sobre el JSON, así CI no necesita Python. El script registra el SHA-256 del PDF de origen en cada JSON.
 
 ## D-04 · Los PDF de las normas no se versionan ✅ decidido
+
 Decisión del propietario: los PDF (`docs/normas/*.pdf`) **nunca** se suben al repositorio, esté público o privado; están en `.gitignore`. Cada persona los coloca localmente en `docs/normas/` y ejecuta la extracción.
 
 Como el repositorio es público, los JSON con el **texto completo** extraído (`packages/catalog/data/*.full.json`) también quedan fuera de git. Solo se versiona el índice con números y títulos de control. El seed falla con un mensaje claro si faltan los JSON completos, e indica cómo generarlos. CI valida la extracción solo cuando los PDF están disponibles (por ejemplo, como secreto o artefacto privado); si no, valida el índice versionado.
@@ -70,6 +71,12 @@ Prisma 7 bloquea `migrate reset` cuando lo ejecuta un agente de IA sin consentim
 ## D-17 · Campos de fecha nativos
 
 Los formularios usan `<input type="date">`, que el navegador muestra según su idioma (p. ej. `mm/dd/yyyy` en un navegador en inglés). Todas las fechas **mostradas** por la app usan `dd-mm-aaaa` en la zona de la organización. Un selector de fecha propio con formato fijo queda para la Fase 8 (pulido/accesibilidad).
+
+## D-18 · Títulos distintos entre la 27001 y la 27002 ⚠ requiere tu confirmación
+
+La extracción muestra que la traducción NYCE **no usa los mismos títulos** en el Anexo A de la PROY-NMX-I-27001 y en la PROY-NMX-I-27002: 56 de los 93 controles difieren (p. ej. 6.1 «Investigación» vs «Chequeo», 8.15 «Inicios de sesión» vs «Bitácoras», 8.13 «Respaldos de la información» vs «Copia de seguridad de la información»). No es un error de extracción: el texto del PDF dice eso.
+
+Decisión propuesta: el catálogo usa el título de la **27001** (Anexo A, normativo) y guarda el de la 27002 solo como referencia. El test «títulos iguales» compara títulos normalizados (sin mayúsculas, tildes ni puntuación) y solo admite las diferencias listadas una por una en `packages/catalog/data/nmx-title-divergences.json`; cualquier otra diferencia hace fallar CI. Esa lista está marcada «pendiente de revisión del propietario». Alternativa: usar el título de la 27002, más descriptivo en algunos casos.
 
 ## Evidencias derivadas (pendiente, Fase 2)
 

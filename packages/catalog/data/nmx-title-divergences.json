@@ -1,0 +1,286 @@
+{
+  "note": "Diferencias de traducción entre el Anexo A de la PROY-NMX-I-27001-NYCE-2022 y los títulos de la PROY-NMX-I-27002-NYCE-2022, revisadas una por una. El catálogo usa el título de la 27001 (normativo). Un título distinto que no esté en esta lista hace fallar los tests: es un error de extracción o un PDF distinto (DECISIONS D-18).",
+  "status": "pendiente de revisión del propietario",
+  "divergences": [
+    {
+      "code": "5.1",
+      "title27001": "Políticas para la seguridad de la información",
+      "title27002": "políticas de seguridad de la información"
+    },
+    {
+      "code": "5.2",
+      "title27001": "Roles y responsabilidades para la seguridad de la información",
+      "title27002": "Funciones y responsabilidades de seguridad de la información"
+    },
+    {
+      "code": "5.3",
+      "title27001": "Segregación de tareas",
+      "title27002": "Segregación de funciones"
+    },
+    {
+      "code": "5.4",
+      "title27001": "Responsabilidades de administración",
+      "title27002": "Responsabilidades de gestión"
+    },
+    {
+      "code": "5.5",
+      "title27001": "Contacto con autoridades",
+      "title27002": "Contacto con las autoridades"
+    },
+    {
+      "code": "5.8",
+      "title27001": "Seguridad de la información en la administración de proyectos",
+      "title27002": "Seguridad de la información en la gestión de proyectos"
+    },
+    {
+      "code": "5.12",
+      "title27001": "Clasificación de información",
+      "title27002": "Clasificación de la información"
+    },
+    {
+      "code": "5.13",
+      "title27001": "Etiquetado de información",
+      "title27002": "Etiquetado de a información"
+    },
+    {
+      "code": "5.16",
+      "title27001": "Gestión de la identidad",
+      "title27002": "Gestión de identidades"
+    },
+    {
+      "code": "5.19",
+      "title27001": "Seguridad de la información para la relación con proveedores",
+      "title27002": "Seguridad de la información en las relaciones con los proveedores"
+    },
+    {
+      "code": "5.20",
+      "title27001": "Abordar la seguridad dentro los acuerdos con proveedores",
+      "title27002": "Abordar la seguridad de la información dentro de los acuerdos con proveedores"
+    },
+    {
+      "code": "5.22",
+      "title27001": "Gestión de monitoreo, revisión y cambios a los servicios de proveedores",
+      "title27002": "Seguimiento, revisión y gestión del cambio de los servicios de los proveedores"
+    },
+    {
+      "code": "5.23",
+      "title27001": "Seguridad de la información para uso de servicios de la nube",
+      "title27002": "Seguridad de la información para el uso de servicios en la nube"
+    },
+    {
+      "code": "5.24",
+      "title27001": "Gestión, previsión y preparación contra incidentes de seguridad de la información",
+      "title27002": "Planificación y preparación de la gestión de incidentes de seguridad de la información"
+    },
+    {
+      "code": "5.27",
+      "title27001": "Aprendizaje de incidentes de seguridad de la información",
+      "title27002": "Aprender de los incidentes de seguridad de la información"
+    },
+    {
+      "code": "5.28",
+      "title27001": "Recopilación de evidencia",
+      "title27002": "Recopilación de pruebas"
+    },
+    {
+      "code": "5.29",
+      "title27001": "Seguridad de la información durante interrupciones",
+      "title27002": "Seguridad de la información"
+    },
+    {
+      "code": "5.30",
+      "title27001": "Disponibilidad de las Tecnologías de Información y Comunicación (TIC)",
+      "title27002": "Preparación de las TIC para la continuidad de las actividades"
+    },
+    {
+      "code": "5.31",
+      "title27001": "Requisitos legales, estatutarios, regulatorios y contractuales",
+      "title27002": "Requisitos legales, reglamentarios y contractuales"
+    },
+    {
+      "code": "5.34",
+      "title27001": "Privacidad y protección de información de identificación personal",
+      "title27002": "Privacidad y protección de la PII"
+    },
+    {
+      "code": "5.36",
+      "title27001": "Cumplimiento con políticas, reglas y estándares para la seguridad de la información",
+      "title27002": "Cumplimiento de políticas, reglas y estándares de seguridad de la información"
+    },
+    {
+      "code": "5.37",
+      "title27001": "Procedimientos operacionales documentados",
+      "title27002": "Procedimientos operativos documentados"
+    },
+    {
+      "code": "6.1",
+      "title27001": "Investigación",
+      "title27002": "Chequeo"
+    },
+    {
+      "code": "6.2",
+      "title27001": "Términos y condiciones del empleo",
+      "title27002": "Términos y condiciones de empleo"
+    },
+    {
+      "code": "6.3",
+      "title27001": "Concientización, educación y capacitación en seguridad de la información",
+      "title27002": "Sensibilización, educación y formación en materia de seguridad de la información"
+    },
+    {
+      "code": "6.5",
+      "title27001": "Responsabilidades en la terminación o cambio de empleo",
+      "title27002": "Responsabilidades después de la terminación o cambio de empleo"
+    },
+    {
+      "code": "6.8",
+      "title27001": "Reporte de eventos de seguridad de la información",
+      "title27002": "Informe de eventos de seguridad de la información"
+    },
+    {
+      "code": "7.3",
+      "title27001": "Aseguramiento de oficinas, salas e instalaciones",
+      "title27002": "Asegurar oficinas, habitaciones e instalaciones"
+    },
+    {
+      "code": "7.4",
+      "title27001": "Monitoreo de seguridad física",
+      "title27002": "Supervisión de la seguridad física"
+    },
+    {
+      "code": "7.5",
+      "title27001": "Protección contra amenazas externas y ambientales",
+      "title27002": "Protección contra amenazas físicas y ambientales"
+    },
+    {
+      "code": "7.6",
+      "title27001": "Trabajo en áreas seguras",
+      "title27002": "Trabajar en áreas seguras"
+    },
+    {
+      "code": "7.7",
+      "title27001": "Pantalla y escritorio limpio",
+      "title27002": "Escritorio limpio y pantalla limpia"
+    },
+    {
+      "code": "7.8",
+      "title27001": "Ubicación y protección de equipo",
+      "title27002": "Emplazamiento y protección de equipos"
+    },
+    {
+      "code": "7.9",
+      "title27001": "Seguridad de los equipos y activos fuera de las instalaciones",
+      "title27002": "Seguridad de los bienes fuera de las instalaciones"
+    },
+    {
+      "code": "7.11",
+      "title27001": "Servicios públicos",
+      "title27002": "Servicios públicos de apoyo"
+    },
+    {
+      "code": "7.13",
+      "title27001": "Mantenimiento del equipo",
+      "title27002": "Mantenimiento de equipos"
+    },
+    {
+      "code": "7.14",
+      "title27001": "Disposición o reutilización segura del equipo",
+      "title27002": "Eliminación o reutilización segura del equipo"
+    },
+    {
+      "code": "8.4",
+      "title27001": "Acceso al código fuente del programa",
+      "title27002": "Acceso al código fuente"
+    },
+    {
+      "code": "8.6",
+      "title27001": "Gestión de capacidad",
+      "title27002": "Gestión de la capacidad"
+    },
+    {
+      "code": "8.7",
+      "title27001": "Protección contra malware",
+      "title27002": "Protección contra el malware"
+    },
+    {
+      "code": "8.13",
+      "title27001": "Respaldos de la información",
+      "title27002": "Copia de seguridad de la información"
+    },
+    {
+      "code": "8.15",
+      "title27001": "Inicios de sesión",
+      "title27002": "Bitácoras"
+    },
+    {
+      "code": "8.16",
+      "title27001": "Monitoreo de actividades",
+      "title27002": "Actividades de seguimiento"
+    },
+    {
+      "code": "8.18",
+      "title27001": "Uso de privilegios de los programas de utilidades",
+      "title27002": "Uso de programas de utilerías privilegiadas"
+    },
+    {
+      "code": "8.19",
+      "title27001": "Instalación de software en sistemas operacionales",
+      "title27002": "Instalación de software en sistemas operativos"
+    },
+    {
+      "code": "8.20",
+      "title27001": "Seguridad de las redes",
+      "title27002": "Seguridad de redes"
+    },
+    {
+      "code": "8.21",
+      "title27001": "Seguridad en los servicios de red",
+      "title27002": "Seguridad de los servicios de red"
+    },
+    {
+      "code": "8.22",
+      "title27001": "Segregación en redes",
+      "title27002": "Segregación de redes"
+    },
+    {
+      "code": "8.24",
+      "title27001": "Uso de criptografía",
+      "title27002": "Uso de la criptografía"
+    },
+    {
+      "code": "8.25",
+      "title27001": "Desarrollo seguro del ciclo de vida",
+      "title27002": "Ciclo de vida de desarrollo seguro"
+    },
+    {
+      "code": "8.26",
+      "title27001": "Aplicación de requisitos de seguridad",
+      "title27002": "Requisitos de seguridad de las aplicaciones"
+    },
+    {
+      "code": "8.27",
+      "title27001": "Principios de arquitectura e ingeniería en sistemas seguros",
+      "title27002": "Arquitectura de sistemas seguros y principios de ingeniería"
+    },
+    {
+      "code": "8.29",
+      "title27001": "Pruebas de seguridad para el desarrollo y aceptación",
+      "title27002": "Pruebas de seguridad en desarrollo y aceptación"
+    },
+    {
+      "code": "8.30",
+      "title27001": "Desarrollo de subcontratación (outsourcing)",
+      "title27002": "Desarrollo externalizado"
+    },
+    {
+      "code": "8.33",
+      "title27001": "Información de pruebas",
+      "title27002": "Información de la prueba"
+    },
+    {
+      "code": "8.34",
+      "title27001": "Protección de sistemas de información durante auditoría",
+      "title27002": "Protección de los sistemas de información durante las pruebas de auditoría"
+    }
+  ]
+}

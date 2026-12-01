@@ -16,3 +16,6 @@ test-results
 # Texto normativo protegido: los PDF de las normas nunca se versionan (DECISIONS D-04)
 docs/normas/**/*.pdf
 packages/catalog/data/*.full.json
+
+# Entorno local de la extracción de normas
+.venv-normas

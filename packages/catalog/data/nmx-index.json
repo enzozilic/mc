@@ -1,0 +1,841 @@
+{
+  "generator": "scripts/extract-normas.py",
+  "version": "PROY-2022",
+  "note": "Índice público: solo códigos y títulos (D-04). El texto completo está en *.full.json, fuera de git.",
+  "sources": {
+    "27001": {
+      "file": "PROY-NMX-I-27001-NYCE-2022_MCS.pdf",
+      "sha256": "c5cc024805e7f0ef412cb8672837cb6c7ab9bdd71885063105cae6ed290ae8e4"
+    },
+    "27002": {
+      "file": "PROY-NMX-I-27002-NYCE-2022_MCS.pdf",
+      "sha256": "57bf7d85e91024fe342a3a9c6159b5a2352b637937b3339eed5e725146a5f6ca"
+    }
+  },
+  "clauses": [
+    {
+      "code": "4",
+      "title": "Contexto de la organización",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "4.1",
+      "title": "Comprender la organización y su contexto",
+      "kind": "clause",
+      "parentCode": "4"
+    },
+    {
+      "code": "4.2",
+      "title": "Entendimiento de las necesidades y expectativas de las partes interesadas",
+      "kind": "clause",
+      "parentCode": "4"
+    },
+    {
+      "code": "4.3",
+      "title": "Determinación del alcance del Sistema de Gestión de Seguridad de la Información",
+      "kind": "clause",
+      "parentCode": "4"
+    },
+    {
+      "code": "4.4",
+      "title": "Sistema de Gestión de Seguridad de la Información",
+      "kind": "clause",
+      "parentCode": "4"
+    },
+    {
+      "code": "5",
+      "title": "Liderazgo",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "5.1",
+      "title": "Compromiso y liderazgo",
+      "kind": "clause",
+      "parentCode": "5"
+    },
+    {
+      "code": "5.2",
+      "title": "Política",
+      "kind": "clause",
+      "parentCode": "5"
+    },
+    {
+      "code": "5.3",
+      "title": "Roles organizacionales, responsabilidades y autoridades",
+      "kind": "clause",
+      "parentCode": "5"
+    },
+    {
+      "code": "6",
+      "title": "Planeación",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "6.1",
+      "title": "Acciones para dirigir los riesgos y las oportunidades",
+      "kind": "clause",
+      "parentCode": "6"
+    },
+    {
+      "code": "6.1.1",
+      "title": "Generalidades",
+      "kind": "clause",
+      "parentCode": "6.1"
+    },
+    {
+      "code": "6.1.2",
+      "title": "Valoración de riesgos de seguridad de la información",
+      "kind": "clause",
+      "parentCode": "6.1"
+    },
+    {
+      "code": "6.1.3",
+      "title": "Tratamiento de riesgos de seguridad de la información",
+      "kind": "clause",
+      "parentCode": "6.1"
+    },
+    {
+      "code": "6.2",
+      "title": "Alcanzando los objetivos y planes de seguridad de la información",
+      "kind": "clause",
+      "parentCode": "6"
+    },
+    {
+      "code": "6.3",
+      "title": "Planificación de cambios",
+      "kind": "clause",
+      "parentCode": "6"
+    },
+    {
+      "code": "7",
+      "title": "Soporte",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "7.1",
+      "title": "Recursos",
+      "kind": "clause",
+      "parentCode": "7"
+    },
+    {
+      "code": "7.2",
+      "title": "Competencia",
+      "kind": "clause",
+      "parentCode": "7"
+    },
+    {
+      "code": "7.3",
+      "title": "Concientización",
+      "kind": "clause",
+      "parentCode": "7"
+    },
+    {
+      "code": "7.4",
+      "title": "Comunicación",
+      "kind": "clause",
+      "parentCode": "7"
+    },
+    {
+      "code": "7.5",
+      "title": "Información documentada",
+      "kind": "clause",
+      "parentCode": "7"
+    },
+    {
+      "code": "7.5.1",
+      "title": "Generalidades",
+      "kind": "clause",
+      "parentCode": "7.5"
+    },
+    {
+      "code": "7.5.2",
+      "title": "Creación y actualización",
+      "kind": "clause",
+      "parentCode": "7.5"
+    },
+    {
+      "code": "7.5.3",
+      "title": "Control de información documentada",
+      "kind": "clause",
+      "parentCode": "7.5"
+    },
+    {
+      "code": "8",
+      "title": "Operación",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "8.1",
+      "title": "Control y planeación operacional",
+      "kind": "clause",
+      "parentCode": "8"
+    },
+    {
+      "code": "8.2",
+      "title": "Evaluación de riesgos de seguridad de la información",
+      "kind": "clause",
+      "parentCode": "8"
+    },
+    {
+      "code": "8.3",
+      "title": "Tratamiento de riesgos de seguridad de la información",
+      "kind": "clause",
+      "parentCode": "8"
+    },
+    {
+      "code": "9",
+      "title": "Evaluación del desempeño",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "9.1",
+      "title": "Monitoreo, medición, análisis y evaluación",
+      "kind": "clause",
+      "parentCode": "9"
+    },
+    {
+      "code": "9.2",
+      "title": "Auditoría interna",
+      "kind": "clause",
+      "parentCode": "9"
+    },
+    {
+      "code": "9.2.1",
+      "title": "General",
+      "kind": "clause",
+      "parentCode": "9.2"
+    },
+    {
+      "code": "9.2.2",
+      "title": "Programa de auditoría interna",
+      "kind": "clause",
+      "parentCode": "9.2"
+    },
+    {
+      "code": "9.3",
+      "title": "Revisión por la dirección",
+      "kind": "clause",
+      "parentCode": "9"
+    },
+    {
+      "code": "9.3.1",
+      "title": "General",
+      "kind": "clause",
+      "parentCode": "9.3"
+    },
+    {
+      "code": "9.3.2",
+      "title": "Insumos para la revisión por la dirección",
+      "kind": "clause",
+      "parentCode": "9.3"
+    },
+    {
+      "code": "9.3.3",
+      "title": "Resultados de la revisión por la dirección",
+      "kind": "clause",
+      "parentCode": "9.3"
+    },
+    {
+      "code": "10",
+      "title": "Mejora",
+      "kind": "section",
+      "parentCode": null
+    },
+    {
+      "code": "10.1",
+      "title": "Mejora continua",
+      "kind": "clause",
+      "parentCode": "10"
+    },
+    {
+      "code": "10.2",
+      "title": "No conformidad y acción correctiva",
+      "kind": "clause",
+      "parentCode": "10"
+    }
+  ],
+  "themes": [
+    {
+      "code": "5",
+      "title": "Controles organizacionales"
+    },
+    {
+      "code": "6",
+      "title": "Controles de personas"
+    },
+    {
+      "code": "7",
+      "title": "Controles físicos"
+    },
+    {
+      "code": "8",
+      "title": "Controles tecnológicos"
+    }
+  ],
+  "controls": [
+    {
+      "code": "5.1",
+      "theme": "5",
+      "title": "Políticas para la seguridad de la información",
+      "title27002": "políticas de seguridad de la información"
+    },
+    {
+      "code": "5.2",
+      "theme": "5",
+      "title": "Roles y responsabilidades para la seguridad de la información",
+      "title27002": "Funciones y responsabilidades de seguridad de la información"
+    },
+    {
+      "code": "5.3",
+      "theme": "5",
+      "title": "Segregación de tareas",
+      "title27002": "Segregación de funciones"
+    },
+    {
+      "code": "5.4",
+      "theme": "5",
+      "title": "Responsabilidades de administración",
+      "title27002": "Responsabilidades de gestión"
+    },
+    {
+      "code": "5.5",
+      "theme": "5",
+      "title": "Contacto con autoridades",
+      "title27002": "Contacto con las autoridades"
+    },
+    {
+      "code": "5.6",
+      "theme": "5",
+      "title": "Contacto con grupos de interés especial",
+      "title27002": "Contacto con grupos de interés especial"
+    },
+    {
+      "code": "5.7",
+      "theme": "5",
+      "title": "Inteligencia de amenazas",
+      "title27002": "Inteligencia de amenazas"
+    },
+    {
+      "code": "5.8",
+      "theme": "5",
+      "title": "Seguridad de la información en la administración de proyectos",
+      "title27002": "Seguridad de la información en la gestión de proyectos"
+    },
+    {
+      "code": "5.9",
+      "theme": "5",
+      "title": "Inventario de información y otros activos asociados",
+      "title27002": "Inventario de información y otros activos asociados"
+    },
+    {
+      "code": "5.10",
+      "theme": "5",
+      "title": "Uso aceptable de la información y otros activos asociados",
+      "title27002": "Uso aceptable de la información y otros activos asociados"
+    },
+    {
+      "code": "5.11",
+      "theme": "5",
+      "title": "Devolución de activos",
+      "title27002": "Devolución de activos"
+    },
+    {
+      "code": "5.12",
+      "theme": "5",
+      "title": "Clasificación de información",
+      "title27002": "Clasificación de la información"
+    },
+    {
+      "code": "5.13",
+      "theme": "5",
+      "title": "Etiquetado de información",
+      "title27002": "Etiquetado de a información"
+    },
+    {
+      "code": "5.14",
+      "theme": "5",
+      "title": "Transferencia de información",
+      "title27002": "Transferencia de información"
+    },
+    {
+      "code": "5.15",
+      "theme": "5",
+      "title": "Control de acceso",
+      "title27002": "Control de acceso"
+    },
+    {
+      "code": "5.16",
+      "theme": "5",
+      "title": "Gestión de la identidad",
+      "title27002": "Gestión de identidades"
+    },
+    {
+      "code": "5.17",
+      "theme": "5",
+      "title": "Información de autenticación",
+      "title27002": "Información de autenticación"
+    },
+    {
+      "code": "5.18",
+      "theme": "5",
+      "title": "Derechos de acceso",
+      "title27002": "Derechos de acceso"
+    },
+    {
+      "code": "5.19",
+      "theme": "5",
+      "title": "Seguridad de la información para la relación con proveedores",
+      "title27002": "Seguridad de la información en las relaciones con los proveedores"
+    },
+    {
+      "code": "5.20",
+      "theme": "5",
+      "title": "Abordar la seguridad dentro los acuerdos con proveedores",
+      "title27002": "Abordar la seguridad de la información dentro de los acuerdos con proveedores"
+    },
+    {
+      "code": "5.21",
+      "theme": "5",
+      "title": "Gestión de la seguridad de la información en la cadena de suministro de las TIC",
+      "title27002": "Gestión de la seguridad de la información en la cadena de suministro de las TIC"
+    },
+    {
+      "code": "5.22",
+      "theme": "5",
+      "title": "Gestión de monitoreo, revisión y cambios a los servicios de proveedores",
+      "title27002": "Seguimiento, revisión y gestión del cambio de los servicios de los proveedores"
+    },
+    {
+      "code": "5.23",
+      "theme": "5",
+      "title": "Seguridad de la información para uso de servicios de la nube",
+      "title27002": "Seguridad de la información para el uso de servicios en la nube"
+    },
+    {
+      "code": "5.24",
+      "theme": "5",
+      "title": "Gestión, previsión y preparación contra incidentes de seguridad de la información",
+      "title27002": "Planificación y preparación de la gestión de incidentes de seguridad de la información"
+    },
+    {
+      "code": "5.25",
+      "theme": "5",
+      "title": "Evaluación y decisión sobre eventos de seguridad de la información",
+      "title27002": "Evaluación y decisión sobre eventos de seguridad de la información"
+    },
+    {
+      "code": "5.26",
+      "theme": "5",
+      "title": "Respuesta a incidentes de seguridad de la información",
+      "title27002": "Respuesta a incidentes de seguridad de la información"
+    },
+    {
+      "code": "5.27",
+      "theme": "5",
+      "title": "Aprendizaje de incidentes de seguridad de la información",
+      "title27002": "Aprender de los incidentes de seguridad de la información"
+    },
+    {
+      "code": "5.28",
+      "theme": "5",
+      "title": "Recopilación de evidencia",
+      "title27002": "Recopilación de pruebas"
+    },
+    {
+      "code": "5.29",
+      "theme": "5",
+      "title": "Seguridad de la información durante interrupciones",
+      "title27002": "Seguridad de la información"
+    },
+    {
+      "code": "5.30",
+      "theme": "5",
+      "title": "Disponibilidad de las Tecnologías de Información y Comunicación (TIC)",
+      "title27002": "Preparación de las TIC para la continuidad de las actividades"
+    },
+    {
+      "code": "5.31",
+      "theme": "5",
+      "title": "Requisitos legales, estatutarios, regulatorios y contractuales",
+      "title27002": "Requisitos legales, reglamentarios y contractuales"
+    },
+    {
+      "code": "5.32",
+      "theme": "5",
+      "title": "Derechos de propiedad intelectual",
+      "title27002": "Derechos de propiedad intelectual"
+    },
+    {
+      "code": "5.33",
+      "theme": "5",
+      "title": "Protección de registros",
+      "title27002": "Protección de registros"
+    },
+    {
+      "code": "5.34",
+      "theme": "5",
+      "title": "Privacidad y protección de información de identificación personal",
+      "title27002": "Privacidad y protección de la PII"
+    },
+    {
+      "code": "5.35",
+      "theme": "5",
+      "title": "Revisión independiente de la seguridad de la información",
+      "title27002": "Revisión independiente de la seguridad de la información"
+    },
+    {
+      "code": "5.36",
+      "theme": "5",
+      "title": "Cumplimiento con políticas, reglas y estándares para la seguridad de la información",
+      "title27002": "Cumplimiento de políticas, reglas y estándares de seguridad de la información"
+    },
+    {
+      "code": "5.37",
+      "theme": "5",
+      "title": "Procedimientos operacionales documentados",
+      "title27002": "Procedimientos operativos documentados"
+    },
+    {
+      "code": "6.1",
+      "theme": "6",
+      "title": "Investigación",
+      "title27002": "Chequeo"
+    },
+    {
+      "code": "6.2",
+      "theme": "6",
+      "title": "Términos y condiciones del empleo",
+      "title27002": "Términos y condiciones de empleo"
+    },
+    {
+      "code": "6.3",
+      "theme": "6",
+      "title": "Concientización, educación y capacitación en seguridad de la información",
+      "title27002": "Sensibilización, educación y formación en materia de seguridad de la información"
+    },
+    {
+      "code": "6.4",
+      "theme": "6",
+      "title": "Proceso disciplinario",
+      "title27002": "Proceso disciplinario"
+    },
+    {
+      "code": "6.5",
+      "theme": "6",
+      "title": "Responsabilidades en la terminación o cambio de empleo",
+      "title27002": "Responsabilidades después de la terminación o cambio de empleo"
+    },
+    {
+      "code": "6.6",
+      "theme": "6",
+      "title": "Acuerdos de confidencialidad o no divulgación",
+      "title27002": "Acuerdos de confidencialidad o no divulgación"
+    },
+    {
+      "code": "6.7",
+      "theme": "6",
+      "title": "Trabajo remoto",
+      "title27002": "Trabajo remoto"
+    },
+    {
+      "code": "6.8",
+      "theme": "6",
+      "title": "Reporte de eventos de seguridad de la información",
+      "title27002": "Informe de eventos de seguridad de la información"
+    },
+    {
+      "code": "7.1",
+      "theme": "7",
+      "title": "Perímetros de seguridad física",
+      "title27002": "Perímetros de seguridad física"
+    },
+    {
+      "code": "7.2",
+      "theme": "7",
+      "title": "Entrada física",
+      "title27002": "Entrada física"
+    },
+    {
+      "code": "7.3",
+      "theme": "7",
+      "title": "Aseguramiento de oficinas, salas e instalaciones",
+      "title27002": "Asegurar oficinas, habitaciones e instalaciones"
+    },
+    {
+      "code": "7.4",
+      "theme": "7",
+      "title": "Monitoreo de seguridad física",
+      "title27002": "Supervisión de la seguridad física"
+    },
+    {
+      "code": "7.5",
+      "theme": "7",
+      "title": "Protección contra amenazas externas y ambientales",
+      "title27002": "Protección contra amenazas físicas y ambientales"
+    },
+    {
+      "code": "7.6",
+      "theme": "7",
+      "title": "Trabajo en áreas seguras",
+      "title27002": "Trabajar en áreas seguras"
+    },
+    {
+      "code": "7.7",
+      "theme": "7",
+      "title": "Pantalla y escritorio limpio",
+      "title27002": "Escritorio limpio y pantalla limpia"
+    },
+    {
+      "code": "7.8",
+      "theme": "7",
+      "title": "Ubicación y protección de equipo",
+      "title27002": "Emplazamiento y protección de equipos"
+    },
+    {
+      "code": "7.9",
+      "theme": "7",
+      "title": "Seguridad de los equipos y activos fuera de las instalaciones",
+      "title27002": "Seguridad de los bienes fuera de las instalaciones"
+    },
+    {
+      "code": "7.10",
+      "theme": "7",
+      "title": "Medios de almacenamiento",
+      "title27002": "Medios de almacenamiento"
+    },
+    {
+      "code": "7.11",
+      "theme": "7",
+      "title": "Servicios públicos",
+      "title27002": "Servicios públicos de apoyo"
+    },
+    {
+      "code": "7.12",
+      "theme": "7",
+      "title": "Seguridad del cableado",
+      "title27002": "Seguridad del cableado"
+    },
+    {
+      "code": "7.13",
+      "theme": "7",
+      "title": "Mantenimiento del equipo",
+      "title27002": "Mantenimiento de equipos"
+    },
+    {
+      "code": "7.14",
+      "theme": "7",
+      "title": "Disposición o reutilización segura del equipo",
+      "title27002": "Eliminación o reutilización segura del equipo"
+    },
+    {
+      "code": "8.1",
+      "theme": "8",
+      "title": "Dispositivos de punto final de usuario",
+      "title27002": "Dispositivos de punto final de usuario"
+    },
+    {
+      "code": "8.2",
+      "theme": "8",
+      "title": "Derechos de acceso privilegiado",
+      "title27002": "Derechos de acceso privilegiado"
+    },
+    {
+      "code": "8.3",
+      "theme": "8",
+      "title": "Restricción de acceso a la información",
+      "title27002": "Restricción de acceso a la información"
+    },
+    {
+      "code": "8.4",
+      "theme": "8",
+      "title": "Acceso al código fuente del programa",
+      "title27002": "Acceso al código fuente"
+    },
+    {
+      "code": "8.5",
+      "theme": "8",
+      "title": "Autenticación segura",
+      "title27002": "Autenticación segura"
+    },
+    {
+      "code": "8.6",
+      "theme": "8",
+      "title": "Gestión de capacidad",
+      "title27002": "Gestión de la capacidad"
+    },
+    {
+      "code": "8.7",
+      "theme": "8",
+      "title": "Protección contra malware",
+      "title27002": "Protección contra el malware"
+    },
+    {
+      "code": "8.8",
+      "theme": "8",
+      "title": "Gestión de vulnerabilidades técnicas",
+      "title27002": "Gestión de vulnerabilidades técnicas"
+    },
+    {
+      "code": "8.9",
+      "theme": "8",
+      "title": "Gestión de la configuración",
+      "title27002": "Gestión de la configuración"
+    },
+    {
+      "code": "8.10",
+      "theme": "8",
+      "title": "Eliminación de información",
+      "title27002": "Eliminación de información"
+    },
+    {
+      "code": "8.11",
+      "theme": "8",
+      "title": "Enmascaramiento de datos",
+      "title27002": "Enmascaramiento de datos"
+    },
+    {
+      "code": "8.12",
+      "theme": "8",
+      "title": "Prevención de fuga de datos",
+      "title27002": "Prevención de fuga de datos"
+    },
+    {
+      "code": "8.13",
+      "theme": "8",
+      "title": "Respaldos de la información",
+      "title27002": "Copia de seguridad de la información"
+    },
+    {
+      "code": "8.14",
+      "theme": "8",
+      "title": "Redundancia de las instalaciones de procesamiento de información",
+      "title27002": "Redundancia de las instalaciones de procesamiento de información"
+    },
+    {
+      "code": "8.15",
+      "theme": "8",
+      "title": "Inicios de sesión",
+      "title27002": "Bitácoras"
+    },
+    {
+      "code": "8.16",
+      "theme": "8",
+      "title": "Monitoreo de actividades",
+      "title27002": "Actividades de seguimiento"
+    },
+    {
+      "code": "8.17",
+      "theme": "8",
+      "title": "Sincronización del reloj",
+      "title27002": "Sincronización del reloj"
+    },
+    {
+      "code": "8.18",
+      "theme": "8",
+      "title": "Uso de privilegios de los programas de utilidades",
+      "title27002": "Uso de programas de utilerías privilegiadas"
+    },
+    {
+      "code": "8.19",
+      "theme": "8",
+      "title": "Instalación de software en sistemas operacionales",
+      "title27002": "Instalación de software en sistemas operativos"
+    },
+    {
+      "code": "8.20",
+      "theme": "8",
+      "title": "Seguridad de las redes",
+      "title27002": "Seguridad de redes"
+    },
+    {
+      "code": "8.21",
+      "theme": "8",
+      "title": "Seguridad en los servicios de red",
+      "title27002": "Seguridad de los servicios de red"
+    },
+    {
+      "code": "8.22",
+      "theme": "8",
+      "title": "Segregación en redes",
+      "title27002": "Segregación de redes"
+    },
+    {
+      "code": "8.23",
+      "theme": "8",
+      "title": "Filtrado web",
+      "title27002": "Filtrado web"
+    },
+    {
+      "code": "8.24",
+      "theme": "8",
+      "title": "Uso de criptografía",
+      "title27002": "Uso de la criptografía"
+    },
+    {
+      "code": "8.25",
+      "theme": "8",
+      "title": "Desarrollo seguro del ciclo de vida",
+      "title27002": "Ciclo de vida de desarrollo seguro"
+    },
+    {
+      "code": "8.26",
+      "theme": "8",
+      "title": "Aplicación de requisitos de seguridad",
+      "title27002": "Requisitos de seguridad de las aplicaciones"
+    },
+    {
+      "code": "8.27",
+      "theme": "8",
+      "title": "Principios de arquitectura e ingeniería en sistemas seguros",
+      "title27002": "Arquitectura de sistemas seguros y principios de ingeniería"
+    },
+    {
+      "code": "8.28",
+      "theme": "8",
+      "title": "Codificación segura",
+      "title27002": "Codificación segura"
+    },
+    {
+      "code": "8.29",
+      "theme": "8",
+      "title": "Pruebas de seguridad para el desarrollo y aceptación",
+      "title27002": "Pruebas de seguridad en desarrollo y aceptación"
+    },
+    {
+      "code": "8.30",
+      "theme": "8",
+      "title": "Desarrollo de subcontratación (outsourcing)",
+      "title27002": "Desarrollo externalizado"
+    },
+    {
+      "code": "8.31",
+      "theme": "8",
+      "title": "Separación de entornos de desarrollo, prueba y producción",
+      "title27002": "Separación de entornos de desarrollo, prueba y producción"
+    },
+    {
+      "code": "8.32",
+      "theme": "8",
+      "title": "Gestión del cambio",
+      "title27002": "Gestión del cambio"
+    },
+    {
+      "code": "8.33",
+      "theme": "8",
+      "title": "Información de pruebas",
+      "title27002": "Información de la prueba"
+    },
+    {
+      "code": "8.34",
+      "theme": "8",
+      "title": "Protección de sistemas de información durante auditoría",
+      "title27002": "Protección de los sistemas de información durante las pruebas de auditoría"
+    }
+  ]
+}
