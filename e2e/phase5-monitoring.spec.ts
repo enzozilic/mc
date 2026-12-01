@@ -39,6 +39,7 @@ test.describe.serial('Fase 5: Monitoreo e Integraciones', () => {
 
   test('dispositivos: token de ingesta visible una vez y API de ingesta', async ({ request }) => {
     await page.goto('/monitoring/devices');
+    await expect(page.getByText(/Conecta Bitdefender GravityZone/)).toBeVisible();
     await page.getByLabel('Nombre del token').fill('Agente E2E');
     await page.getByRole('button', { name: 'Crear token' }).click();
     const token = (await page.getByTestId('ingest-token').textContent())!.trim();
@@ -83,6 +84,17 @@ test.describe.serial('Fase 5: Monitoreo e Integraciones', () => {
   test('integraciones: GitHub conectable, el resto «Próximamente»; falla crea tarea', async () => {
     await page.goto('/settings/integrations');
     await expect(page.getByRole('heading', { name: 'GitHub' })).toBeVisible();
+    // Dispositivos se conecta con Bitdefender GravityZone (URL de consola + API key).
+    const gz = page
+      .locator('div', { has: page.getByRole('heading', { name: 'Bitdefender GravityZone' }) })
+      .last();
+    await expect(gz.getByText('Desconectada')).toBeVisible();
+    await page
+      .locator('details', { has: page.getByLabel('URL de la consola GravityZone') })
+      .locator('summary')
+      .click();
+    await expect(page.getByLabel('URL de la consola GravityZone')).toBeVisible();
+    await expect(page.getByLabel('API key (Network API)')).toHaveAttribute('type', 'password');
     const aws = page
       .locator('div', { has: page.getByRole('heading', { name: 'Amazon Web Services' }) })
       .last(); // el contenedor más interno: encabezado + estado de esa tarjeta

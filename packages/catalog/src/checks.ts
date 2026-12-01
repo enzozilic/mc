@@ -197,6 +197,6 @@ export const PROVIDERS: ProviderInfo[] = [
   { provider: 'aws', name: 'Amazon Web Services', area: 'cloud', available: false },
   { provider: 'azure', name: 'Microsoft Azure', area: 'cloud', available: false },
   { provider: 'gcp', name: 'Google Cloud', area: 'cloud', available: false },
-  { provider: 'mdm', name: 'Agente / MDM (API de ingesta)', area: 'devices', available: true },
+  { provider: 'mdm', name: 'Bitdefender GravityZone', area: 'devices', available: true },
   { provider: 'domains', name: 'Dominios', area: 'domains', available: true },
 ];

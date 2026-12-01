@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { Laptop } from 'lucide-react';
-import { can, formatDateTime, listDevices } from '@atalaya/core';
+import { can, formatDateTime, listDevices, listIntegrations } from '@atalaya/core';
+import Link from 'next/link';
 import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { CreateTokenForm } from '@/components/monitoring/client';
@@ -22,19 +23,44 @@ const COLUMNS = [
 export default async function DevicesPage() {
   const ctx = await getPageContext();
   if (!can(ctx.membership.role, 'monitoring:read')) return <ModulePage moduleKey="devices" />;
-  const [{ devices, tokens }, t, reason] = await Promise.all([
+  const [{ devices, tokens }, integrations, t, reason] = await Promise.all([
     listDevices(ctx),
+    listIntegrations(ctx),
     getTranslations('monitoring'),
     reasonResolver(ctx),
   ]);
   const manage = reason('monitoring:manage');
   const tz = ctx.organization.timezone;
+  const gz = integrations.find((i) => i.provider === 'mdm');
   const tri = ['true', 'false'].map((v) => ({
     value: v,
     label: v === 'true' ? t('yes') : t('no'),
   }));
   return (
     <ModulePage moduleKey="devices">
+      <Card className="space-y-1">
+        <h2 className="font-semibold">{t('gzPanel')}</h2>
+        {gz && gz.status !== 'disconnected' ? (
+          <>
+            <p className="text-sm">
+              {t('gzConnected', {
+                account: gz.account ?? '',
+                date: formatDateTime(gz.lastSyncAt, tz),
+              })}
+              {gz.devices !== null ? ` · ${t('gzDevices', { count: gz.devices })}` : ''}
+            </p>
+            {gz.lastError ? <p className="text-xs text-danger">{gz.lastError}</p> : null}
+            <p className="text-xs text-muted">{t('gzScreenLock')}</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted">
+            {t('gzNotConnected')}{' '}
+            <Link href="/settings/integrations" className="text-primary hover:underline">
+              {t('goIntegrations')}
+            </Link>
+          </p>
+        )}
+      </Card>
       {devices.length === 0 ? (
         <EmptyState icon={<Laptop />} title={t('noDevices')} />
       ) : (
@@ -106,7 +132,9 @@ export default async function DevicesPage() {
         />
       </Disclosure>
       <Card className="space-y-3">
-        <h2 className="font-semibold">{t('tokens')}</h2>
+        <h2 className="font-semibold">
+          {t('altIngest')} · {t('tokens')}
+        </h2>
         <p className="text-xs text-muted">{t('ingestHelp')}</p>
         <CreateTokenForm disabledReason={manage} />
         <ul className="space-y-1 text-sm">

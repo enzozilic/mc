@@ -111,7 +111,7 @@ Las tareas automáticas se calculan a partir del estado actual de los módulos d
 
 ## D-26 · Conectores: GitHub real; el resto «Próximamente» ⚠ requiere tu confirmación
 
-Google Workspace, Microsoft 365, Slack, Jira, AWS, Azure y GCP necesitan OAuth o SDK y, sobre todo, una app registrada en cada proveedor (client id/secret, URLs de retorno, revisión de permisos) que debe crear el propietario del producto. Para no fingir chequeos, esos conectores se muestran como «Próximamente» y no se pueden conectar. GitHub funciona de verdad con un token de solo lectura: 2FA obligatorio en la organización, como máximo 3 owners y protección de la rama por defecto en los 30 repositorios con push más reciente. El catálogo (`packages/catalog/src/checks.ts`) y la interfaz de conectores ya admiten agregar los demás. Dime por cuál seguir y con qué cuentas de prueba.
+Google Workspace, Microsoft 365, Slack, Jira, AWS, Azure y GCP necesitan OAuth o SDK y, sobre todo, una app registrada en cada proveedor (client id/secret, URLs de retorno, revisión de permisos) que debe crear el propietario del producto. Para no fingir chequeos, esos conectores se muestran como «Próximamente» y no se pueden conectar. GitHub y Bitdefender GravityZone (D-31) funcionan de verdad; GitHub con un token de solo lectura: 2FA obligatorio en la organización, como máximo 3 owners y protección de la rama por defecto en los 30 repositorios con push más reciente. El catálogo (`packages/catalog/src/checks.ts`) y la interfaz de conectores ya admiten agregar los demás. Dime por cuál seguir y con qué cuentas de prueba.
 
 ## D-27 · Escaneo de dominios y SSRF
 
@@ -128,6 +128,12 @@ Cada chequeo respalda uno o más controles del Anexo A (`CHECKS[].controls`, der
 ## D-30 · Paquete de auditoría sin dependencias
 
 El ZIP se genera con un escritor propio (`core/lib/zip.ts`, sin compresión, nombres UTF-8, rutas saneadas contra `..`): `indice.csv` con una fila por evidencia, `LEEME.txt` y la versión vigente de cada documento aprobado bajo `documentos/<código>/`. Se genera en la petición (`POST /api/v1/audit/export`, límite 5 cada 5 min) y queda registrado en `AuditExport` y el audit log. Si un paquete llega a ser grande, se moverá a un job del worker.
+
+## D-31 · Dispositivos conectados a Bitdefender GravityZone ✅ decidido
+
+Decisión del propietario: el módulo Dispositivos se alimenta de **Bitdefender GravityZone** (proveedor `mdm`). Se conecta con la URL de la consola y una API key con acceso a la Network API (HTTP Basic, la clave como usuario; JSON-RPC 2.0 en `/api/v1.0/jsonrpc/network/computers`, según la documentación pública de GravityZone). Se usan `getEndpointsList` (solo administrados, 100 por página, hasta 1000 equipos) y `getManagedEndpointDetails` por equipo, espaciando las llamadas (~8 por segundo, por debajo del límite de 10/s) y reintentando una vez ante HTTP 429. El host se valida como público y la conexión se fija a la IP validada con TLS verificado contra el hostname (mismo criterio que D-27).
+
+Mapeo a los chequeos: **antimalware** = módulo antimalware activo y equipo no infectado; **actualizado** = ni producto ni firmas desactualizados; **cifrado** = módulo de cifrado de GravityZone activo (aproximación: ese método no informa el estado del volumen); **bloqueo de pantalla**: GravityZone no lo informa, queda «Sin datos». Se sincroniza al conectar, con «Sincronizar» y en el job diario; los equipos que desaparecen de la consola se quitan del inventario y, al desconectar, se quitan todos los importados. La API de ingesta queda como alternativa para equipos fuera de GravityZone. **Pendiente:** probar contra una consola real (no tengo credenciales).
 
 ## Evidencias derivadas ⚠ requiere tu revisión
 

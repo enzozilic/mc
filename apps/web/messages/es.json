@@ -715,7 +715,16 @@
     "githubHelp": "Usa un token fine-grained con permisos de lectura sobre la organización (Members, Administration) y los repositorios. Se guarda cifrado y nunca se muestra.",
     "noResults": "Sin resultados todavía. Conecta una integración en Configuración → Integraciones.",
     "goIntegrations": "Ir a Integraciones",
-    "credentialsEncrypted": "Las credenciales se guardan cifradas (AES-256-GCM)."
+    "credentialsEncrypted": "Las credenciales se guardan cifradas (AES-256-GCM).",
+    "gzHost": "URL de la consola GravityZone",
+    "gzKey": "API key (Network API)",
+    "gzHelp": "En GravityZone: Mi cuenta → Claves de API → Agregar, con acceso a la Network API. Copia la URL de acceso que muestra la consola. La clave se guarda cifrada y nunca se muestra.",
+    "gzDevices": "{count} equipos sincronizados",
+    "gzPanel": "Equipos desde Bitdefender GravityZone",
+    "gzNotConnected": "Conecta Bitdefender GravityZone para traer los equipos automáticamente (sincronización diaria).",
+    "gzConnected": "Conectado a {account} · última sincronización {date}",
+    "gzScreenLock": "GravityZone no informa el bloqueo de pantalla: ese chequeo queda «Sin datos» para sus equipos.",
+    "altIngest": "Alternativa: API de ingesta"
   },
   "trust": {
     "status": {

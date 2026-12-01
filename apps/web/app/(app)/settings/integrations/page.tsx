@@ -50,6 +50,9 @@ export default async function IntegrationsPage() {
                   {t('account')}: <span className="font-medium">{i.account}</span> · {t('lastSync')}
                   : {formatDateTime(i.lastSyncAt, tz)}
                 </p>
+                {i.devices !== null ? (
+                  <p className="text-xs text-muted">{t('gzDevices', { count: i.devices })}</p>
+                ) : null}
                 {i.lastError ? <p className="text-xs text-danger">{i.lastError}</p> : null}
                 <div className="flex gap-2">
                   <RowAction
@@ -67,6 +70,19 @@ export default async function IntegrationsPage() {
                   />
                 </div>
               </div>
+            ) : i.provider === 'mdm' ? (
+              <Disclosure summary={t('connect')}>
+                <p className="mb-2 text-xs text-muted">{t('gzHelp')}</p>
+                <EntityForm
+                  fields={[
+                    { name: 'host', label: t('gzHost'), type: 'text', required: true },
+                    { name: 'apiKey', label: t('gzKey'), type: 'password', required: true },
+                  ]}
+                  url="/api/v1/integrations/mdm"
+                  submitLabel={t('connect')}
+                  disabledReason={manage}
+                />
+              </Disclosure>
             ) : i.provider === 'github' ? (
               <Disclosure summary={t('connect')}>
                 <p className="mb-2 text-xs text-muted">{t('githubHelp')}</p>

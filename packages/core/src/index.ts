@@ -29,3 +29,4 @@ export * from './lib/zip';
 export * from './services/trust';
 export * from './services/trust-public';
 export * from './services/audit-view';
+export * from './monitoring/gravityzone';

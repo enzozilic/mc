@@ -715,7 +715,16 @@
     "githubHelp": "Use a fine-grained token with read access to the organization (Members, Administration) and repositories. Stored encrypted and never shown.",
     "noResults": "No results yet. Connect an integration in Settings → Integrations.",
     "goIntegrations": "Go to Integrations",
-    "credentialsEncrypted": "Credentials are stored encrypted (AES-256-GCM)."
+    "credentialsEncrypted": "Credentials are stored encrypted (AES-256-GCM).",
+    "gzHost": "GravityZone console URL",
+    "gzKey": "API key (Network API)",
+    "gzHelp": "In GravityZone: My account → API keys → Add, with access to the Network API. Copy the access URL shown in the console. The key is stored encrypted and never shown.",
+    "gzDevices": "{count} devices synced",
+    "gzPanel": "Devices from Bitdefender GravityZone",
+    "gzNotConnected": "Connect Bitdefender GravityZone to import devices automatically (daily sync).",
+    "gzConnected": "Connected to {account} · last sync {date}",
+    "gzScreenLock": "GravityZone does not report screen lock: that check shows \"No data\" for its devices.",
+    "altIngest": "Alternative: ingest API"
   },
   "trust": {
     "status": {

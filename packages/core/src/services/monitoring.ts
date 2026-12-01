@@ -25,6 +25,13 @@ import {
   runGithubChecks,
   type GithubCredentials,
 } from '../monitoring/checks';
+import {
+  fetchGravityZoneDevices,
+  gravityZoneHost,
+  nodeGravityZoneRpc,
+  type GravityZoneCredentials,
+  type GravityZoneDevice,
+} from '../monitoring/gravityzone';
 
 export const MONITORING_EVENT = 'monitoring.checked';
 
@@ -265,7 +272,34 @@ export async function upsertDevices(
   now = new Date(),
 ) {
   const { devices } = deviceBatchSchema.parse(raw);
+  return saveDevices(db, organizationId, devices, source, now);
+}
+
+type DeviceInput = z.infer<typeof devicePayloadSchema> & { lastSeenAt?: Date | null };
+
+/**
+ * Guarda equipos y sus chequeos. `prune` borra los equipos de esa misma fuente que
+ * ya no vienen (p. ej. dados de baja en la consola de GravityZone).
+ */
+async function saveDevices(
+  db: TenantDb,
+  organizationId: string,
+  devices: readonly DeviceInput[],
+  source: string,
+  now: Date,
+  opts: { prune?: boolean } = {},
+) {
   return db.run(async (tx) => {
+    if (opts.prune) {
+      const keep = new Set(devices.map((d) => d.hostname));
+      const gone = (await tx.device.findMany({ where: { source } })).filter(
+        (d) => !keep.has(d.hostname),
+      );
+      for (const d of gone) {
+        await tx.checkResult.deleteMany({ where: { targetRef: `device:${d.hostname}` } });
+        await tx.device.delete({ where: { id: d.id } });
+      }
+    }
     let upserted = 0;
     for (const d of devices) {
       const person = d.ownerEmail
@@ -278,7 +312,7 @@ export async function upsertDevices(
         antivirus: d.antivirus ?? null,
         upToDate: d.upToDate ?? null,
         screenLock: d.screenLock ?? null,
-        lastSeenAt: now,
+        lastSeenAt: d.lastSeenAt === undefined ? now : d.lastSeenAt,
         source,
         ...(person ? { personId: person.id } : {}),
       };
@@ -384,18 +418,39 @@ const credentialSchemas = {
       .regex(/^[A-Za-z0-9-]{1,39}$/, 'Organización inválida'),
     token: z.string().trim().min(20).max(255),
   }),
+  /** Bitdefender GravityZone (proveedor `mdm`): alimenta el inventario de Dispositivos. */
+  mdm: z.object({
+    host: z
+      .string()
+      .trim()
+      .transform((h) => gravityZoneHost(h) ?? '')
+      .refine((h) => h !== '', 'URL de consola inválida'),
+    apiKey: z.string().trim().min(16).max(512),
+  }),
 } as const;
 
 type ConnectableProvider = keyof typeof credentialSchemas;
+type CheckRunner = (creds: never) => Promise<CheckOutcomeResult[]>;
+type DeviceFetcher = (creds: GravityZoneCredentials) => Promise<GravityZoneDevice[]>;
 
-const RUNNERS: Record<ConnectableProvider, (creds: never) => Promise<CheckOutcomeResult[]>> = {
+const CHECK_RUNNERS: Partial<Record<ConnectableProvider, CheckRunner>> = {
   github: (c: GithubCredentials) => runGithubChecks(c),
 };
+
+/** Conector por defecto de GravityZone (red real). Los tests inyectan uno falso. */
+const defaultDeviceFetcher: DeviceFetcher = async (c) =>
+  fetchGravityZoneDevices(await nodeGravityZoneRpc(c));
+
+export const GRAVITYZONE_SOURCE = 'gravityzone';
+
+function accountOf(p: ConnectableProvider, creds: Record<string, unknown>): string {
+  return p === 'mdm' ? String(creds.host) : String(creds.org ?? '');
+}
 
 export async function listIntegrations(ctx: RequestContext) {
   requirePermission(ctx, 'monitoring:read');
   const rows = await ctx.db.run((tx) => tx.integration.findMany());
-  return PROVIDERS.filter((p) => p.provider !== 'domains' && p.provider !== 'mdm').map((p) => {
+  return PROVIDERS.filter((p) => p.provider !== 'domains').map((p) => {
     const row = rows.find((r) => r.provider === p.provider);
     const config = (row?.config ?? {}) as Record<string, unknown>;
     return {
@@ -405,27 +460,81 @@ export async function listIntegrations(ctx: RequestContext) {
       lastSyncAt: row?.lastSyncAt ?? null,
       lastError: row?.lastError ?? null,
       account: typeof config.account === 'string' ? config.account : null,
+      devices: typeof config.devices === 'number' ? config.devices : null,
       checks: CHECKS.filter((c) => c.provider === p.provider).map((c) => c.title),
     };
   });
 }
 
+/** Ejecuta el conector: chequeos (GitHub) o inventario de equipos (GravityZone). */
+async function runConnector(
+  p: ConnectableProvider,
+  creds: Record<string, unknown>,
+  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher },
+): Promise<{ results: CheckOutcomeResult[]; devices: GravityZoneDevice[] | null }> {
+  if (p === 'mdm') {
+    const devices = await (inject.fetchDevices ?? defaultDeviceFetcher)(
+      creds as unknown as GravityZoneCredentials,
+    );
+    return { results: [], devices };
+  }
+  const runner = inject.runner ?? CHECK_RUNNERS[p];
+  if (!runner) throw new Error('provider_not_available');
+  return { results: await runner(creds as never), devices: null };
+}
+
+async function persistRun(
+  db: TenantDb,
+  organizationId: string,
+  integrationId: string,
+  p: ConnectableProvider,
+  creds: Record<string, unknown>,
+  run: { results: CheckOutcomeResult[]; devices: GravityZoneDevice[] | null },
+) {
+  const now = new Date();
+  if (run.devices) {
+    await saveDevices(db, organizationId, run.devices, GRAVITYZONE_SOURCE, now, { prune: true });
+  }
+  await db.run(async (tx) => {
+    if (!run.devices) {
+      await recordCheckResults(tx, organizationId, `${p}:${accountOf(p, creds)}`, run.results, {
+        integrationId,
+      });
+    }
+    await tx.integration.update({
+      where: { id: integrationId },
+      data: {
+        status: 'connected',
+        lastSyncAt: now,
+        lastError: null,
+        config: {
+          account: accountOf(p, creds),
+          ...(run.devices ? { devices: run.devices.length } : {}),
+        },
+      },
+    });
+    await checked(tx, organizationId, `integration.${p}`);
+  });
+}
+
 /**
- * Conecta un proveedor: valida las credenciales ejecutando sus chequeos, las guarda
- * cifradas (nunca se devuelven) y registra los resultados.
+ * Conecta un proveedor: valida las credenciales ejecutando el conector, las guarda
+ * cifradas (nunca se devuelven) y registra resultados o equipos.
  */
 export async function connectIntegration(
   ctx: RequestContext,
   provider: string,
   raw: unknown,
-  runner?: (creds: never) => Promise<CheckOutcomeResult[]>,
+  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher } | CheckRunner = {},
 ) {
   requirePermission(ctx, 'integrations:manage');
+  const opts = typeof inject === 'function' ? { runner: inject } : inject;
   const info = PROVIDERS.find((p) => p.provider === provider);
   if (!info) throw new DomainError('not_found');
-  if (!(provider in credentialSchemas)) throw new DomainError('conflict', 'provider_not_available');
+  if (!info.available || !(provider in credentialSchemas))
+    throw new DomainError('conflict', 'provider_not_available');
   const p = provider as ConnectableProvider;
-  const creds = credentialSchemas[p].parse(raw);
+  const creds = credentialSchemas[p].parse(raw) as Record<string, unknown>;
   await ctx.db.run(async (tx) => {
     const org = await tx.organization.findFirst({ include: { plan: true } });
     const used = await tx.integration.count({
@@ -434,43 +543,37 @@ export async function connectIntegration(
     if (used >= (org?.plan?.maxIntegrations ?? 3))
       throw new DomainError('conflict', 'integration_limit_reached');
   });
-  let results: CheckOutcomeResult[];
+  let run: Awaited<ReturnType<typeof runConnector>>;
   try {
-    results = await (runner ?? RUNNERS[p])(creds as never);
+    run = await runConnector(p, creds, opts);
   } catch (e) {
     throw new DomainError('validation', 'integration_credentials_invalid', {
       cause: (e as Error).message.slice(0, 120),
     });
   }
-  return ctx.db.run(async (tx) => {
+  const integ = await ctx.db.run(async (tx) => {
     const data = {
       status: 'connected' as const,
       encryptedCredentials: new Uint8Array(encryptJson(creds)),
-      config: { account: 'org' in creds ? creds.org : null },
+      config: { account: accountOf(p, creds) },
       lastSyncAt: new Date(),
       lastError: null,
     };
-    const integ = await tx.integration.upsert({
+    const row = await tx.integration.upsert({
       where: { organizationId_provider: { organizationId: ctx.organization.id, provider: p } },
       update: data,
       create: { organizationId: ctx.organization.id, provider: p, ...data },
     });
-    await recordCheckResults(
-      tx,
-      ctx.organization.id,
-      `${p}:${'org' in creds ? creds.org : ''}`,
-      results,
-      { integrationId: integ.id },
-    );
     await audit(tx, ctx, {
       action: 'integration.connected',
       entityType: 'Integration',
-      entityId: integ.id,
-      after: { provider: p },
+      entityId: row.id,
+      after: { provider: p, account: accountOf(p, creds) },
     });
-    await checked(tx, ctx.organization.id, `integration.${p}`);
-    return { id: integ.id, results: results.length };
+    return row;
   });
+  await persistRun(ctx.db, ctx.organization.id, integ.id, p, creds, run);
+  return { id: integ.id, results: run.results.length, devices: run.devices?.length ?? null };
 }
 
 export async function disconnectIntegration(ctx: RequestContext, provider: string) {
@@ -479,6 +582,13 @@ export async function disconnectIntegration(ctx: RequestContext, provider: strin
     const integ = await tx.integration.findFirst({ where: { provider: provider as never } });
     if (!integ) throw new DomainError('not_found');
     await tx.checkResult.deleteMany({ where: { integrationId: integ.id } });
+    if (provider === 'mdm') {
+      // Los equipos importados desde GravityZone dejan de recibir datos: se quitan.
+      const devs = await tx.device.findMany({ where: { source: GRAVITYZONE_SOURCE } });
+      for (const d of devs)
+        await tx.checkResult.deleteMany({ where: { targetRef: `device:${d.hostname}` } });
+      await tx.device.deleteMany({ where: { source: GRAVITYZONE_SOURCE } });
+    }
     await tx.integration.update({
       where: { id: integ.id },
       data: { status: 'disconnected', encryptedCredentials: null, lastError: null },
@@ -493,31 +603,23 @@ export async function disconnectIntegration(ctx: RequestContext, provider: strin
   });
 }
 
-/** Vuelve a ejecutar los chequeos de una integración conectada (job diario o botón). */
+/** Vuelve a ejecutar una integración conectada (job diario o botón). */
 export async function syncIntegration(
   db: TenantDb,
   integrationId: string,
-  runner?: (creds: never) => Promise<CheckOutcomeResult[]>,
+  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher } | CheckRunner = {},
 ) {
+  const opts = typeof inject === 'function' ? { runner: inject } : inject;
   const integ = await db.run((tx) => tx.integration.findUnique({ where: { id: integrationId } }));
   if (!integ || integ.status === 'disconnected' || !integ.encryptedCredentials)
     return { skipped: true };
   const p = integ.provider as ConnectableProvider;
-  if (!(p in RUNNERS)) return { skipped: true };
-  const creds = decryptJson<GithubCredentials>(integ.encryptedCredentials);
+  if (!(p in credentialSchemas)) return { skipped: true };
+  const creds = decryptJson<Record<string, unknown>>(integ.encryptedCredentials);
   try {
-    const results = await (runner ?? RUNNERS[p])(creds as never);
-    await db.run(async (tx) => {
-      await recordCheckResults(tx, integ.organizationId, `${p}:${creds.org}`, results, {
-        integrationId: integ.id,
-      });
-      await tx.integration.update({
-        where: { id: integ.id },
-        data: { status: 'connected', lastSyncAt: new Date(), lastError: null },
-      });
-      await checked(tx, integ.organizationId, `integration.${p}`);
-    });
-    return { skipped: false, results: results.length };
+    const run = await runConnector(p, creds, opts);
+    await persistRun(db, integ.organizationId, integ.id, p, creds, run);
+    return { skipped: false, results: run.results.length, devices: run.devices?.length ?? null };
   } catch (e) {
     await db.run((tx) =>
       tx.integration.update({

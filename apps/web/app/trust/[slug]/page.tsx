@@ -96,7 +96,12 @@ export default async function PublicTrustPage({ params, searchParams }: Props) {
               {f.score ? (
                 <div className="space-y-1">
                   <ProgressBar percent={f.score.percent} label={f.name} />
-                  <p className="text-sm text-muted">{t('controlsMet', { compliant: f.score.compliant, applicable: f.score.applicable })}</p>
+                  <p className="text-sm text-muted">
+                    {t('controlsMet', {
+                      compliant: f.score.compliant,
+                      applicable: f.score.applicable,
+                    })}
+                  </p>
                 </div>
               ) : null}
               {f.themes.map((th) => (
