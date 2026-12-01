@@ -1,5 +1,9 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve, sep } from 'node:path';
+import { Readable } from 'node:stream';
 import {
   CreateBucketCommand,
   GetObjectCommand,
@@ -31,6 +35,19 @@ export function detectMimeType(bytes: Uint8Array, fileName: string): string | nu
     return ZIP_TYPES[ext] ?? null; // OOXML es un zip; la extensión solo distingue entre ellos
   }
   return null;
+}
+
+/**
+ * `STORAGE_DRIVER=fs` guarda en disco (`STORAGE_FS_DIR`): solo para desarrollo y
+ * E2E, cuando no hay un servicio S3. En producción se usa S3.
+ */
+const isFsDriver = () => process.env.STORAGE_DRIVER === 'fs';
+
+function fsPath(storageKey: string) {
+  const root = resolve(process.env.STORAGE_FS_DIR ?? '.storage');
+  const full = resolve(root, storageKey);
+  if (!full.startsWith(root + sep)) throw new DomainError('validation', 'invalid_storage_key');
+  return full;
 }
 
 let client: S3Client | null = null;
@@ -78,6 +95,12 @@ export async function storeUpload(organizationId: string, file: File): Promise<S
   if (!mimeType) throw new DomainError('validation', 'unsupported_file_type');
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   const storageKey = `org/${organizationId}/documents/${randomUUID()}`;
+  if (isFsDriver()) {
+    const path = fsPath(storageKey);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, bytes);
+    return { storageKey, fileName, mimeType, sizeBytes: bytes.byteLength, sha256 };
+  }
   await ensureBucket();
   await s3().send(
     new PutObjectCommand({
@@ -91,7 +114,8 @@ export async function storeUpload(organizationId: string, file: File): Promise<S
   return { storageKey, fileName, mimeType, sizeBytes: bytes.byteLength, sha256 };
 }
 
-export async function readStoredFile(storageKey: string) {
+export async function readStoredFile(storageKey: string): Promise<ReadableStream> {
+  if (isFsDriver()) return Readable.toWeb(createReadStream(fsPath(storageKey))) as ReadableStream;
   const res = await s3().send(new GetObjectCommand({ Bucket: bucket(), Key: storageKey }));
   if (!res.Body) throw new DomainError('not_found');
   return res.Body.transformToWebStream();

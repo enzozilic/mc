@@ -161,6 +161,7 @@ export function UploadForm({
   label: string;
   disabledReason: string | null;
 }) {
+  const t = useTranslations('sgsi.ui');
   const { call, pending, error } = useApi();
   const [file, setFile] = useState<File | null>(null);
   return (
@@ -176,7 +177,7 @@ export function UploadForm({
     >
       <input
         type="file"
-        aria-label={label}
+        aria-label={t('file')}
         accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg"
         className="text-sm"
         disabled={!!disabledReason}

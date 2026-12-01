@@ -315,7 +315,8 @@
       "back": "Back",
       "noLinks": "No links",
       "noHistory": "No activity",
-      "code": "Code"
+      "code": "Code",
+      "file": "File"
     }
   }
 }

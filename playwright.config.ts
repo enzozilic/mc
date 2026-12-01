@@ -16,6 +16,8 @@ const sharedEnv = {
   AUTH_URL: BASE_URL,
   OUTBOX_POLL_MS: '500',
   E2E: '1',
+  STORAGE_DRIVER: 'fs',
+  STORAGE_FS_DIR: resolve(import.meta.dirname, '.storage/e2e'),
 } as Record<string, string>;
 
 export default defineConfig({

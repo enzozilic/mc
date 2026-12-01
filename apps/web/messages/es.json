@@ -315,7 +315,8 @@
       "back": "Volver",
       "noLinks": "Sin enlaces",
       "noHistory": "Sin movimientos",
-      "code": "Código"
+      "code": "Código",
+      "file": "Archivo"
     }
   }
 }

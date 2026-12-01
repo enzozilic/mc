@@ -19,3 +19,5 @@ packages/catalog/data/*.full.json
 
 # Entorno local de la extracción de normas
 .venv-normas
+# Almacenamiento local (STORAGE_DRIVER=fs)
+.storage
