@@ -3,11 +3,12 @@ import {
   MEMBER_INVITED_EVENT,
   recomputeCompliance,
   scanDomain,
+  syncIntegration,
   syncAutomatedTasks,
 } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
-import { invitationEmail, type MailProvider } from '@atalaya/email';
+import { invitationEmail, trainingEmail, type MailProvider } from '@atalaya/email';
 import type { ClaimedEvent } from './relay';
 
 export interface HandlerDeps {
@@ -73,9 +74,56 @@ async function onDomainAdded(event: ClaimedEvent, deps: HandlerDeps) {
   ).catch(() => undefined);
 }
 
+interface TrainingAssignedPayload {
+  assignmentId: string;
+  email: string;
+  personName: string;
+  trainingTitle: string;
+  organizationName: string;
+  dueAt: string | null;
+  token?: string;
+}
+
+async function onTrainingAssigned(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as TrainingAssignedPayload;
+  if (!p.token) return; // ya enviado y depurado
+  await deps.mail.send(
+    trainingEmail({
+      appName: deps.appName,
+      to: p.email,
+      url: `${deps.appUrl.replace(/\/$/, '')}/t/${p.token}`,
+      personName: p.personName,
+      trainingTitle: p.trainingTitle,
+      organizationName: p.organizationName,
+      dueAt: p.dueAt,
+    }),
+  );
+  await deps.prisma.trainingAssignment.updateMany({
+    where: { id: p.assignmentId, status: 'pending' },
+    data: { status: 'sent' },
+  });
+  // Igual que las invitaciones (D-13): el token en claro no queda en el outbox.
+  const { token: _omit, ...scrubbed } = p;
+  await deps.prisma.domainEvent.update({
+    where: { id: event.id },
+    data: { payload: { ...scrubbed } },
+  });
+}
+
+/** Importación de inventario (GravityZone) fuera de la petición web. */
+async function onIntegrationSync(event: ClaimedEvent, deps: HandlerDeps) {
+  const { integrationId } = event.payload as { integrationId: string };
+  await syncIntegration(
+    forTenant({ organizationId: event.organizationId }, deps.prisma),
+    integrationId,
+  );
+}
+
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
   [MEMBER_INVITED_EVENT]: onMemberInvited,
   'domain.added': onDomainAdded,
+  'training.assigned': onTrainingAssigned,
+  'integration.sync_requested': onIntegrationSync,
   ...Object.fromEntries(COMPLIANCE_EVENTS.map((t) => [t, onComplianceRelevant])),
 };
 

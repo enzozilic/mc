@@ -135,6 +135,18 @@ Decisión del propietario: el módulo Dispositivos se alimenta de **Bitdefender 
 
 Mapeo a los chequeos: **antimalware** = módulo antimalware activo y equipo no infectado; **actualizado** = ni producto ni firmas desactualizados; **cifrado** = módulo de cifrado de GravityZone activo (aproximación: ese método no informa el estado del volumen); **bloqueo de pantalla**: GravityZone no lo informa, queda «Sin datos». Se sincroniza al conectar, con «Sincronizar» y en el job diario; los equipos que desaparecen de la consola se quitan del inventario y, al desconectar, se quitan todos los importados. La API de ingesta queda como alternativa para equipos fuera de GravityZone. **Pendiente:** probar contra una consola real (no tengo credenciales).
 
+## D-32 · GravityZone: importación en segundo plano y cifrado sin dato
+
+Con datos reales (27 equipos) la conexión tardaba ~33 s porque importaba dentro de la petición. Ahora «Conectar» solo valida la API key con una llamada (`getEndpointsList`, 1 equipo), guarda la integración y el worker importa (`integration.sync_requested`); «Sincronizar» también va al worker, y las pantallas muestran «Sincronizando…» y se refrescan solas. Además, todos los equipos marcaban «Disco cifrado: falla» porque el módulo de cifrado de GravityZone estaba apagado: eso significa que GravityZone no administra el cifrado, no que el disco esté sin cifrar (puede haber FileVault o BitLocker). Ahora solo el módulo activo cuenta como «sí» y apagado queda «sin dato», sin generar tareas falsas. El usuario de cada equipo se asigna a mano en Dispositivos y las sincronizaciones no lo pisan.
+
+## D-33 · Capacitaciones por enlace único y certificado propio
+
+Cada asignación tiene un token (solo se guarda el hash) que llega por correo; `/t/:token` no requiere cuenta, es `noindex`/`no-referrer` y tiene límite de intentos. Las preguntas se envían sin la respuesta correcta y la corrección es del servidor; se puede reintentar hasta aprobar. Al aprobar se genera un certificado PDF (escritor propio, `core/lib/pdf.ts`) que queda como archivo de la organización. Reenviar el enlace genera un token nuevo e invalida el anterior. El cuestionario de capacitaciones propias se escribe como texto plano (`*` correcta, `-` incorrecta). La capacitación base del catálogo es contenido propio.
+
+## D-34 · Incidentes y pentesting
+
+Incidentes: código `INC{n}-{año}`, etapas solo hacia adelante (se pueden saltar) y cierre con lecciones aprendidas obligatorias; ingesta desde SIEM/EDR con token `incidents`. Pentesting: el puntaje CVSS manda sobre la severidad declarada (rangos de CVSS v3/v4) y el vector se valida. Tareas automáticas: capacitación vencida con personas pendientes, hallazgo abierto (prioridad por severidad) e incidente sin responsable.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.
@@ -148,4 +160,4 @@ Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir de
 | A.5.15, A.5.18, A.6.5  | Matriz de accesos              | todo acceso tiene evidencia de alta, las personas dadas de baja no tienen accesos activos y toda revocación tiene evidencia |
 | A.5.18                 | Revisión de accesos            | hay una campaña cerrada en los últimos 120 días                                                                             |
 
-**Evidencias de chequeo (Fase 5, 28 más):** una por chequeo y control según `CHECKS` en `packages/catalog/src/checks.ts` (D-28). Todavía no hay evidencias de capacitación o tarea: llegan con sus módulos.
+**Evidencias de chequeo (Fase 5, 28 más):** una por chequeo y control según `CHECKS` en `packages/catalog/src/checks.ts` (D-28). **Evidencias de la Fase 7 (6 más, `OPERATIONAL_EVIDENCES`):** A.6.3 y 7.3 (90 % del personal activo con una capacitación aprobada en 12 meses), A.5.26 (incidentes con responsable), A.5.27 (lecciones en los incidentes cerrados), A.8.8 (sin hallazgos críticos o altos abiertos) y A.8.29 (pentest informado en 12 meses).

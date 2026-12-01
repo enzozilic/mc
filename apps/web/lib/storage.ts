@@ -127,3 +127,30 @@ export async function readUploadForm(req: Request): Promise<File> {
   if (!(file instanceof File)) throw new DomainError('validation', 'file_required');
   return file;
 }
+
+/** Guarda bytes generados por el servidor (p. ej. certificados PDF). */
+export async function storeGenerated(
+  organizationId: string,
+  folder: string,
+  data: Uint8Array,
+  contentType: string,
+) {
+  const sha256 = createHash('sha256').update(data).digest('hex');
+  const storageKey = `org/${organizationId}/${folder}/${randomUUID()}`;
+  if (isFsDriver()) {
+    const path = fsPath(storageKey);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, data);
+  } else {
+    await ensureBucket();
+    await s3().send(
+      new PutObjectCommand({
+        Bucket: bucket(),
+        Key: storageKey,
+        Body: data,
+        ContentType: contentType,
+      }),
+    );
+  }
+  return { storageKey, sizeBytes: data.byteLength, sha256 };
+}

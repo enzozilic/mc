@@ -8,6 +8,7 @@ import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
 import { accessIssues, assetGaps, matrixComplete, riskGaps } from '../registers/rules';
 import { aggregateCheck } from '../monitoring/checks';
+import { isFindingOpen, TRAINING_REQUIRED_RATIO, TRAINING_VALID_MONTHS } from '../operations/rules';
 import {
   complianceScore,
   emptyFacts,
@@ -83,6 +84,7 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     }
     await loadMatrixFacts(tx, facts, now);
     await loadCheckFacts(tx, facts);
+    await loadOperationalFacts(tx, facts, now);
     const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
 
     const results = requirements.map((r) =>
@@ -128,6 +130,62 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     }
     return { evaluated: results.length };
   });
+}
+
+/** Capacitaciones (90 % del personal activo con una aprobada en 12 meses), incidentes y pentesting. */
+async function loadOperationalFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>, now: Date) {
+  const since = new Date(now.getTime() - TRAINING_VALID_MONTHS * 30.44 * 86_400_000);
+  const [active, trained, incidents, findings, pentests] = await inSequence([
+    tx.person.count({ where: { status: 'active' } }),
+    tx.trainingAssignment.findMany({
+      where: { status: 'passed', completedAt: { gte: since }, person: { status: 'active' } },
+      select: { personId: true },
+      distinct: ['personId'],
+    }),
+    tx.incident.findMany({
+      select: { status: true, ownerMembershipId: true, lessonsLearned: true },
+    }),
+    tx.pentestFinding.findMany({ select: { severity: true, remediationStatus: true } }),
+    tx.pentestProject.findMany({ select: { status: true, endDate: true, updatedAt: true } }),
+  ]);
+  if (active > 0) {
+    facts.trainings.set('training:awareness', {
+      completed: trained.length,
+      inScope: active,
+      requiredRatio: TRAINING_REQUIRED_RATIO,
+    });
+  }
+  if (incidents.length > 0) {
+    facts.matrices.set(
+      'matrix:incidents.managed',
+      incidents.every((i) => i.ownerMembershipId !== null),
+    );
+    const closed = incidents.filter((i) => i.status === 'closed');
+    if (closed.length > 0) {
+      facts.matrices.set(
+        'matrix:incidents.lessons',
+        closed.every((i) => (i.lessonsLearned?.trim().length ?? 0) >= 10),
+      );
+    }
+  }
+  if (pentests.length > 0) {
+    facts.matrices.set(
+      'matrix:pentest.no_critical_open',
+      !findings.some(
+        (f) =>
+          (f.severity === 'critical' || f.severity === 'high') &&
+          isFindingOpen(f.remediationStatus),
+      ),
+    );
+    facts.matrices.set(
+      'matrix:pentest.recent',
+      pentests.some(
+        (p) =>
+          (p.status === 'reported' || p.status === 'closed') &&
+          (p.endDate ?? p.updatedAt).getTime() >= since.getTime(),
+      ),
+    );
+  }
 }
 
 async function loadCheckFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>) {

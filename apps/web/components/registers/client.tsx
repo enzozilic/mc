@@ -13,6 +13,8 @@ export type FieldSpec =
       required?: boolean;
       min?: number;
       max?: number;
+      /** Para decimales (p. ej. 0.1); por defecto el navegador exige enteros. */
+      step?: number;
     }
   | { name: string; label: string; type: 'textarea'; required?: boolean }
   | {
@@ -60,7 +62,10 @@ export function EntityForm({
   initial = {},
   disabledReason,
   resetOnSuccess = true,
+  extraBody,
 }: {
+  /** Campos fijos que se envían además de los del formulario. */
+  extraBody?: Record<string, unknown>;
   fields: FieldSpec[];
   url: string;
   method?: 'POST' | 'PATCH';
@@ -78,7 +83,12 @@ export function EntityForm({
       className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
       onSubmit={(e) => {
         e.preventDefault();
-        call(method, url, toBody(fields, values), () => resetOnSuccess && setValues(initial));
+        call(
+          method,
+          url,
+          { ...extraBody, ...toBody(fields, values) },
+          () => resetOnSuccess && setValues(initial),
+        );
       }}
     >
       {fields.map((f) => (
@@ -147,6 +157,7 @@ export function EntityForm({
               placeholder={f.type === 'list' ? f.placeholder : undefined}
               min={'min' in f ? f.min : undefined}
               max={'max' in f ? f.max : undefined}
+              step={'step' in f ? f.step : undefined}
               required={'required' in f ? f.required : undefined}
               value={String(values[f.name] ?? '')}
               onChange={(e) => set(f.name, e.target.value)}
@@ -446,5 +457,46 @@ export function Disclosure({ summary, children }: { summary: string; children: R
       <summary className="text-sm font-medium text-primary">{summary}</summary>
       <div className="mt-3">{children}</div>
     </details>
+  );
+}
+
+/** Select que guarda al cambiar (PATCH con `{ [field]: valor }`; vacío = null). */
+export function PatchSelect({
+  url,
+  field,
+  value,
+  options,
+  label,
+  emptyLabel,
+  disabledReason,
+}: {
+  url: string;
+  field: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  label: string;
+  emptyLabel: string;
+  disabledReason: string | null;
+}) {
+  const { call, pending, error } = useApi();
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <Select
+        aria-label={label}
+        className="h-8 w-48"
+        value={value ?? ''}
+        disabled={pending || !!disabledReason}
+        title={disabledReason ?? undefined}
+        onChange={(e) => call('PATCH', url, { [field]: e.target.value || null })}
+      >
+        <option value="">{emptyLabel}</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
+      <FieldError>{error}</FieldError>
+    </span>
   );
 }

@@ -71,3 +71,26 @@ export function invitationEmail(p: {
     text: `${p.inviterName} te invitó a ${p.organizationName} (${role}). Acepta aquí: ${p.url}`,
   };
 }
+
+export function trainingEmail(p: {
+  appName: string;
+  to: string;
+  url: string;
+  personName: string;
+  trainingTitle: string;
+  organizationName: string;
+  dueAt?: string | null;
+}): MailMessage {
+  const due = p.dueAt ? ` antes del ${p.dueAt.split('-').reverse().join('-')}` : '';
+  return {
+    to: p.to,
+    subject: `Capacitación pendiente: ${p.trainingTitle}`,
+    html: layout(
+      p.appName,
+      p.trainingTitle,
+      `<p>Hola ${escapeHtml(p.personName)}:</p><p><strong>${escapeHtml(p.organizationName)}</strong> te asignó esta capacitación${escapeHtml(due)}. No necesitas cuenta: el enlace es personal, no lo compartas.</p><p>Al aprobar el cuestionario obtendrás tu certificado.</p>`,
+      { label: 'Comenzar capacitación', url: p.url },
+    ),
+    text: `Hola ${p.personName}: ${p.organizationName} te asignó la capacitación "${p.trainingTitle}"${due}. Enlace personal: ${p.url}`,
+  };
+}

@@ -11,7 +11,9 @@ import {
   hasFullCatalog,
   loadNmxFull,
   loadNmxIndex,
+  BASE_TRAININGS,
   CHECKS,
+  OPERATIONAL_EVIDENCES,
   MATRIX_EVIDENCES,
   NMX_IMPLEMENTATION_PLAN,
   parseRequirementKey,
@@ -22,6 +24,37 @@ import type { SystemPrisma } from '../client';
 
 /** Código en base de datos: cláusulas "6.1.2", Anexo A "A.5", "A.8.24". */
 export const controlDbCode = (code: string) => `A.${code}`;
+
+/** Capacitaciones base del catálogo global (visibles para todas las organizaciones). */
+export async function seedBaseTrainings(prisma: SystemPrisma) {
+  for (const t of BASE_TRAININGS) {
+    const existing = await prisma.training.findFirst({
+      where: { organizationId: null, title: t.title },
+    });
+    const data = {
+      title: t.title,
+      description: t.description,
+      contentType: 'text' as const,
+      content: t.content,
+      passingScore: t.passingScore,
+    };
+    const training = existing
+      ? await prisma.training.update({ where: { id: existing.id }, data })
+      : await prisma.training.create({ data });
+    await prisma.quizQuestion.deleteMany({ where: { trainingId: training.id } });
+    for (const [i, q] of t.questions.entries()) {
+      await prisma.quizQuestion.create({
+        data: {
+          trainingId: training.id,
+          question: q.question,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          sortOrder: i,
+        },
+      });
+    }
+  }
+}
 
 export async function seedNmxCatalog(prisma: SystemPrisma, log: (m: string) => void = console.log) {
   const fw = await prisma.framework.findUniqueOrThrow({ where: { key: PRIMARY_FRAMEWORK_KEY } });
@@ -234,6 +267,31 @@ export async function seedNmxCatalog(prisma: SystemPrisma, log: (m: string) => v
       });
       evidences += 1;
     }
+  }
+  // Fase 7: evidencias de capacitación, incidentes y pentesting.
+  for (const ev of OPERATIONAL_EVIDENCES) {
+    const { kind, code } = parseRequirementKey(ev.requirement);
+    const requirementId = ids.get(kind === 'control' ? controlDbCode(code) : code);
+    if (!requirementId)
+      throw new Error(`Requisito ${ev.requirement} de la evidencia ${ev.code} no existe`);
+    const fuente =
+      kind === 'control'
+        ? `PROY-NMX-I-27001-NYCE-2022 Anexo A, control ${code}`
+        : `PROY-NMX-I-27001-NYCE-2022 cláusula ${code}`;
+    await prisma.evidenceRequirement.upsert({
+      where: { requirementId_code: { requirementId, code: ev.code } },
+      update: { title: ev.title, sourceType: ev.sourceType, sourceKey: ev.sourceKey, fuente },
+      create: {
+        requirementId,
+        code: ev.code,
+        title: ev.title,
+        sourceType: ev.sourceType,
+        sourceKey: ev.sourceKey,
+        fuente,
+        derivada: true,
+      },
+    });
+    evidences += 1;
   }
   log(
     `✔ Catálogo NMX: ${index.clauses.length} cláusulas, ${index.controls.length} controles, ` +

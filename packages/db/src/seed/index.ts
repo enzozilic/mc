@@ -13,9 +13,9 @@ import {
   PLANS,
 } from '@atalaya/catalog';
 
-import { seedNmxCatalog } from './catalog';
+import { seedBaseTrainings, seedNmxCatalog } from './catalog';
 
-export { seedNmxCatalog };
+export { seedBaseTrainings, seedNmxCatalog };
 
 config({ path: resolve(import.meta.dirname, '../../../../.env') });
 
@@ -121,6 +121,7 @@ async function main() {
   try {
     await seedPlatform(prisma);
     await seedNmxCatalog(prisma);
+    await seedBaseTrainings(prisma);
     const org = await seedDemoOrganization(prisma);
     console.log(`✔ Seed aplicado. Organización demo: ${org.name} (${org.slug})`);
     console.log(`  Usuarios: ${DEMO_USERS.map((u) => `${u.email} [${u.role}]`).join(', ')}`);

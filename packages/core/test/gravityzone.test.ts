@@ -11,6 +11,8 @@ import {
   listDevices,
   listIntegrations,
   mapGravityZoneEndpoint,
+  setDeviceOwner,
+  createPerson,
   syncIntegration,
   type GravityZoneDevice,
   type GravityZoneRpc,
@@ -47,6 +49,11 @@ describe('GravityZone: mapeo y paginación', () => {
       malwareStatus: { infected: true },
     });
     expect(infected.antivirus).toBe(false);
+    // Módulo de cifrado apagado: GravityZone no lo administra → sin dato, no falla.
+    expect(
+      mapGravityZoneEndpoint({ id: '4', name: 'MAC2', modules: { encryption: false } })
+        .diskEncrypted,
+    ).toBeNull();
     const unknown = mapGravityZoneEndpoint({ id: '3', name: 'X' });
     expect([unknown.antivirus, unknown.upToDate, unknown.diskEncrypted]).toEqual([
       null,
@@ -165,6 +172,23 @@ describe('GravityZone de punta a punta (sin red)', () => {
       }),
     );
 
+    // El usuario se asigna a mano y una nueva sincronización no lo pisa.
+    const anaP = await createPerson(owner, {
+      firstName: 'Ana',
+      lastName: 'Pérez',
+      email: 'ana@gz.test',
+    });
+    await setDeviceOwner(owner, ana.id, { personId: anaP.id });
+    await syncIntegration(owner.db, row.id, {
+      fetchDevices: async () => [dev('WIN-ANA'), dev('WIN-BETO')],
+    });
+    expect((await prisma.device.findUniqueOrThrow({ where: { id: ana.id } })).personId).toBe(
+      anaP.id,
+    );
+    await setDeviceOwner(owner, ana.id, { personId: '' });
+    expect((await prisma.device.findUniqueOrThrow({ where: { id: ana.id } })).personId).toBeNull();
+    await setDeviceOwner(owner, ana.id, { personId: anaP.id });
+
     // WIN-BETO se dio de baja en la consola: se quita al sincronizar.
     await syncIntegration(owner.db, row.id, { fetchDevices: async () => [dev('WIN-ANA')] });
     list = await listDevices(owner);
@@ -182,6 +206,29 @@ describe('GravityZone de punta a punta (sin red)', () => {
       'error',
     );
     expect((await listDevices(owner)).devices).toHaveLength(2);
+
+    // Desde la web: valida con una llamada, responde al instante y el worker importa.
+    let validated = false;
+    const bg = await connectIntegration(
+      owner,
+      'mdm',
+      { host: 'cloud.gravityzone.bitdefender.com', apiKey: 'k'.repeat(32) },
+      {
+        background: true,
+        validate: async () => {
+          validated = true;
+        },
+      },
+    );
+    expect(bg.queued).toBe(true);
+    expect(validated).toBe(true);
+    expect((await listIntegrations(owner)).find((i) => i.provider === 'mdm')?.syncing).toBe(true);
+    const ev = await prisma.domainEvent.findFirstOrThrow({
+      where: { type: 'integration.sync_requested' },
+    });
+    expect((ev.payload as { integrationId: string }).integrationId).toBe(row.id);
+    await syncIntegration(owner.db, row.id, { fetchDevices: async () => [dev('WIN-ANA')] });
+    expect((await listIntegrations(owner)).find((i) => i.provider === 'mdm')?.syncing).toBe(false);
 
     await disconnectIntegration(owner, 'mdm');
     expect((await listDevices(owner)).devices.map((d) => d.hostname)).toEqual(['agente-1']);

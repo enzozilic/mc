@@ -54,8 +54,8 @@ export function gravityZoneHost(input: string): string | null {
  * Mapeo de un endpoint a los chequeos de dispositivos (D-31):
  * - antimalware: módulo activo y el equipo no está infectado;
  * - actualizado: ni el producto ni las firmas están desactualizados;
- * - cifrado: módulo de cifrado activo (aproximación: GravityZone no expone el
- *   estado del volumen en este método);
+ * - cifrado: solo «sí» si el módulo de cifrado de GravityZone está activo; si está
+ *   apagado queda sin dato (no administra el cifrado: podría haber FileVault/BitLocker);
  * - bloqueo de pantalla: GravityZone no lo informa → sin dato.
  */
 export function mapGravityZoneEndpoint(d: EndpointDetails): GravityZoneDevice {
@@ -70,7 +70,8 @@ export function mapGravityZoneEndpoint(d: EndpointDetails): GravityZoneDevice {
   return {
     hostname: d.name.slice(0, 253),
     os: d.operatingSystem?.slice(0, 120) ?? null,
-    diskEncrypted: bool(d.modules?.encryption),
+    // Módulo apagado = GravityZone no administra el cifrado (no implica disco sin cifrar).
+    diskEncrypted: d.modules?.encryption === true ? true : null,
     antivirus: am === null ? null : am && infected !== true,
     upToDate: prod === null && sig === null ? null : !(prod === true || sig === true),
     screenLock: null,
@@ -126,6 +127,10 @@ export async function nodeGravityZoneRpc(
   const auth = Buffer.from(`${creds.apiKey}:`).toString('base64');
   let id = 0;
 
+  // La documentación muestra `/network/computers` y, en versiones anteriores, `/network`.
+  const paths = ['/api/v1.0/jsonrpc/network/computers', '/api/v1.0/jsonrpc/network'];
+  let pathIndex = 0;
+
   const call = (body: string) =>
     new Promise<{ status: number; retryAfter: number; text: string }>((resolve, reject) => {
       const req = https.request(
@@ -134,7 +139,7 @@ export async function nodeGravityZoneRpc(
           servername: host,
           port: 443,
           method: 'POST',
-          path: '/api/v1.0/jsonrpc/network/computers',
+          path: paths[pathIndex],
           headers: {
             Host: host,
             Authorization: `Basic ${auth}`,
@@ -171,7 +176,12 @@ export async function nodeGravityZoneRpc(
       await sleep(Math.min(Math.max(res.retryAfter, 1), 10) * 1000);
       res = await call(body);
     }
-    if (res.status === 401 || res.status === 403) throw new Error('gravityzone_unauthorized');
+    if (res.status === 404 && pathIndex === 0) {
+      pathIndex = 1;
+      res = await call(body);
+    }
+    if (res.status === 401) throw new Error('gravityzone_unauthorized');
+    if (res.status === 403) throw new Error('gravityzone_http_403');
     if (res.status !== 200) throw new Error(`gravityzone_http_${res.status}`);
     const json = JSON.parse(res.text) as {
       result?: unknown;

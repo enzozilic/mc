@@ -6,6 +6,7 @@ import { Disclosure, EntityForm, RowAction } from '@/components/registers/client
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
+import { AutoRefresh } from '@/components/monitoring/auto-refresh';
 
 export const metadata = { title: 'Integraciones' };
 
@@ -23,6 +24,7 @@ export default async function IntegrationsPage() {
   const tz = ctx.organization.timezone;
   return (
     <ModulePage moduleKey="integrations">
+      <AutoRefresh active={list.some((i) => i.syncing)} />
       <p className="text-xs text-muted">{t('credentialsEncrypted')}</p>
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((i) => (
@@ -50,6 +52,11 @@ export default async function IntegrationsPage() {
                   {t('account')}: <span className="font-medium">{i.account}</span> · {t('lastSync')}
                   : {formatDateTime(i.lastSyncAt, tz)}
                 </p>
+                {i.syncing ? (
+                  <p className="text-xs text-primary" role="status">
+                    {t('syncing')}
+                  </p>
+                ) : null}
                 {i.devices !== null ? (
                   <p className="text-xs text-muted">{t('gzDevices', { count: i.devices })}</p>
                 ) : null}

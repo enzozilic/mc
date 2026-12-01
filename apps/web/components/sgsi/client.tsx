@@ -26,13 +26,22 @@ export function useApi() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as {
-          error?: { code?: string; details?: { reason?: string } | { message?: string }[] };
+          error?: {
+            code?: string;
+            details?: { reason?: string; cause?: string } | { message?: string }[];
+          };
         };
         const details = data.error?.details;
         const code =
           (details && !Array.isArray(details) && details.reason) || data.error?.code || 'error';
         const zodMsg = Array.isArray(details) ? details[0]?.message : undefined;
-        setError(t.has(code) ? t(code) : (zodMsg ?? tc('error')));
+        // Causa técnica de un conector (p. ej. gravityzone_unauthorized): se traduce si se conoce.
+        const cause =
+          details && !Array.isArray(details) && 'cause' in details ? String(details.cause) : null;
+        const causeKey = cause ? `cause.${cause.replace(/[^a-z0-9_]/gi, '_').slice(0, 60)}` : null;
+        const causeText = cause ? (causeKey && t.has(causeKey) ? t(causeKey) : cause) : null;
+        const base = t.has(code) ? t(code) : (zodMsg ?? tc('error'));
+        setError(causeText ? `${base} ${causeText}` : base);
         return;
       }
       onOk?.();

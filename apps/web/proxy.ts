@@ -10,6 +10,8 @@ const PUBLIC_PREFIXES = [
   '/api/auth',
   '/api/v1/health',
   '/api/v1/ingest',
+  // Capacitación por enlace único (sin cuenta): /t/:token
+  '/t',
 ];
 
 function isPublic(pathname: string) {

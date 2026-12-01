@@ -58,6 +58,10 @@ export interface AutomationSnapshot {
     dueAt: Date;
     pending: number;
   }[];
+  /** Fase 7 (opcionales para compatibilidad). */
+  overdueTrainingCampaigns?: { id: string; name: string; pending: number; dueAt: Date }[];
+  openFindings?: { id: string; title: string; severity: string; project: string }[];
+  incidentsWithoutOwner?: { id: string; code: string; title: string; severity: string }[];
   /** Resultados de monitoreo en falla (por objetivo). Opcional para compatibilidad. */
   failingChecks?: {
     id: string;
@@ -199,6 +203,39 @@ export function desiredAutomatedTasks(s: AutomationSnapshot, now = new Date()): 
         dueDate: c.dueAt,
       });
     }
+  }
+  for (const c of s.overdueTrainingCampaigns ?? []) {
+    add({
+      kind: 'overdue',
+      sourceType: 'training_campaign',
+      sourceId: c.id,
+      category: 'trainings',
+      priority: 'medium',
+      title: `Capacitación vencida: ${c.name}`,
+      description: `${c.pending} personas sin aprobar.`,
+      dueDate: c.dueAt,
+    });
+  }
+  for (const f of s.openFindings ?? []) {
+    add({
+      kind: 'open',
+      sourceType: 'pentest_finding',
+      sourceId: f.id,
+      category: 'pentest',
+      priority: SEVERITY_PRIORITY[f.severity] ?? 'medium',
+      title: `Remediar hallazgo: ${f.title}`,
+      description: `Pentest: ${f.project}`,
+    });
+  }
+  for (const i of s.incidentsWithoutOwner ?? []) {
+    add({
+      kind: 'no_owner',
+      sourceType: 'incident',
+      sourceId: i.id,
+      category: 'incidents',
+      priority: SEVERITY_PRIORITY[i.severity] ?? 'medium',
+      title: `Asignar responsable al incidente ${i.code}: ${i.title}`,
+    });
   }
   for (const c of s.failingChecks ?? []) {
     const target = c.targetRef.replace(/^[a-z_]+:/, '');

@@ -6,10 +6,11 @@ import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { CreateTokenForm } from '@/components/monitoring/client';
 import { OUTCOME_TONE } from '@/components/monitoring/results';
-import { Disclosure, EntityForm, RowAction } from '@/components/registers/client';
+import { Disclosure, EntityForm, PatchSelect, RowAction } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
+import { AutoRefresh } from '@/components/monitoring/auto-refresh';
 
 export const metadata = { title: 'Dispositivos' };
 
@@ -23,7 +24,7 @@ const COLUMNS = [
 export default async function DevicesPage() {
   const ctx = await getPageContext();
   if (!can(ctx.membership.role, 'monitoring:read')) return <ModulePage moduleKey="devices" />;
-  const [{ devices, tokens }, integrations, t, reason] = await Promise.all([
+  const [{ devices, tokens, people }, integrations, t, reason] = await Promise.all([
     listDevices(ctx),
     listIntegrations(ctx),
     getTranslations('monitoring'),
@@ -40,8 +41,14 @@ export default async function DevicesPage() {
     <ModulePage moduleKey="devices">
       <Card className="space-y-1">
         <h2 className="font-semibold">{t('gzPanel')}</h2>
+        <AutoRefresh active={Boolean(gz?.syncing)} />
         {gz && gz.status !== 'disconnected' ? (
           <>
+            {gz.syncing ? (
+              <p className="text-sm text-primary" role="status">
+                {t('syncing')}
+              </p>
+            ) : null}
             <p className="text-sm">
               {t('gzConnected', {
                 account: gz.account ?? '',
@@ -85,7 +92,20 @@ export default async function DevicesPage() {
                     {[d.os, d.source].filter(Boolean).join(' · ')}
                   </span>
                 </Td>
-                <Td>{d.person ? `${d.person.firstName} ${d.person.lastName}` : '—'}</Td>
+                <Td>
+                  <PatchSelect
+                    url={`/api/v1/monitoring/devices/${d.id}`}
+                    field="personId"
+                    value={d.personId}
+                    label={`${t('owner')} · ${d.hostname}`}
+                    emptyLabel={t('noOwner')}
+                    options={people.map((p) => ({
+                      value: p.id,
+                      label: `${p.firstName} ${p.lastName}`,
+                    }))}
+                    disabledReason={manage}
+                  />
+                </Td>
                 {COLUMNS.map(([key, k]) => {
                   const r = d.checks.find((c) => c.checkKey === key);
                   return (

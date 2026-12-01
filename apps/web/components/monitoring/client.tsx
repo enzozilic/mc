@@ -6,7 +6,13 @@ import { useTranslations } from 'next-intl';
 import { ExplainedButton, FieldError, Input, Label } from '@atalaya/ui';
 
 /** Crea un token de ingesta y lo muestra una única vez (no se puede recuperar después). */
-export function CreateTokenForm({ disabledReason }: { disabledReason: string | null }) {
+export function CreateTokenForm({
+  disabledReason,
+  kind = 'devices',
+}: {
+  disabledReason: string | null;
+  kind?: 'devices' | 'incidents';
+}) {
   const t = useTranslations('monitoring');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -25,7 +31,7 @@ export function CreateTokenForm({ disabledReason }: { disabledReason: string | n
           const res = await fetch('/api/v1/monitoring/tokens', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, kind: 'devices' }),
+            body: JSON.stringify({ name, kind }),
           });
           setPending(false);
           if (!res.ok) return setError(tc('error'));

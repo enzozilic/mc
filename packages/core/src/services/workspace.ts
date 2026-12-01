@@ -322,6 +322,25 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
       }),
       tx.taskAssignmentRule.findMany(),
     ]);
+    const [overdueCampaigns, openFindings, orphanIncidents] = await inSequence([
+      tx.trainingCampaign.findMany({
+        where: { dueAt: { lt: now } },
+        select: {
+          id: true,
+          name: true,
+          dueAt: true,
+          assignments: { select: { status: true, person: { select: { status: true } } } },
+        },
+      }),
+      tx.pentestFinding.findMany({
+        where: { remediationStatus: { in: ['open', 'in_remediation', 'retest_failed'] } },
+        select: { id: true, title: true, severity: true, project: { select: { name: true } } },
+      }),
+      tx.incident.findMany({
+        where: { ownerMembershipId: null, status: { not: 'closed' } },
+        select: { id: true, code: true, title: true, severity: true },
+      }),
+    ]);
     const failing = await tx.checkResult.findMany({
       where: { status: 'fail' },
       select: {
@@ -356,6 +375,23 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
           ...c,
           pending: c.items.filter((i) => i.decision === 'pending').length,
         })),
+        overdueTrainingCampaigns: overdueCampaigns
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            dueAt: c.dueAt!,
+            pending: c.assignments.filter(
+              (a) => a.status !== 'passed' && a.person.status === 'active',
+            ).length,
+          }))
+          .filter((c) => c.pending > 0),
+        openFindings: openFindings.map((f) => ({
+          id: f.id,
+          title: f.title,
+          severity: f.severity,
+          project: f.project.name,
+        })),
+        incidentsWithoutOwner: orphanIncidents,
         failingChecks: failing.map((f) => ({
           id: f.id,
           title: f.check.title,

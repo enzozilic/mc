@@ -1,5 +1,5 @@
-import { removeDevice } from '@atalaya/core';
-import { withContext } from '@/lib/api';
+import { removeDevice, setDeviceOwner } from '@atalaya/core';
+import { readJson, withContext } from '@/lib/api';
 
 export const DELETE = withContext<{ id: string }>(
   'monitoring:manage',
@@ -8,3 +8,8 @@ export const DELETE = withContext<{ id: string }>(
     return { ok: true };
   },
 );
+
+export const PATCH = withContext<{ id: string }>('monitoring:manage', async (req, ctx, { id }) => {
+  const d = await setDeviceOwner(ctx, id, await readJson(req));
+  return { device: { id: d.id, personId: d.personId } };
+});

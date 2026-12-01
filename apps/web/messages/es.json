@@ -287,7 +287,23 @@
       "integration_credentials_invalid": "No se pudo conectar con esas credenciales.",
       "integration_limit_reached": "Alcanzaste el límite de integraciones de tu plan.",
       "framework_not_contracted": "Esa norma no está contratada.",
-      "document_not_approved": "Solo se pueden publicar documentos aprobados."
+      "document_not_approved": "Solo se pueden publicar documentos aprobados.",
+      "cause": {
+        "gravityzone_unauthorized": "GravityZone rechazó la API key: revisa que esté activa y tenga acceso a la Network API.",
+        "gravityzone_http_404": "La URL no corresponde a la API: usa la «URL de acceso» que aparece en Mi cuenta → Claves de API (no la del navegador).",
+        "gravityzone_http_403": "La API key no tiene permiso para la Network API.",
+        "gravityzone_non_public_host": "La URL apunta a una dirección privada o interna.",
+        "gravityzone_invalid_host": "URL de consola inválida.",
+        "gravityzone_http_429": "GravityZone limitó las solicitudes; espera un minuto e intenta de nuevo.",
+        "timeout": "La consola no respondió a tiempo.",
+        "github_unauthorized": "GitHub rechazó el token.",
+        "github_org_not_found": "No se encontró la organización o el token no tiene acceso a ella."
+      },
+      "training_needs_content": "Agrega el contenido o un video (https).",
+      "training_needs_questions": "La capacitación no tiene preguntas.",
+      "no_people_in_scope": "No hay personas activas en el alcance elegido.",
+      "already_passed": "Esa persona ya aprobó.",
+      "lessons_required": "Registra las lecciones aprendidas (mínimo 10 caracteres) antes de cerrar."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -724,7 +740,9 @@
     "gzNotConnected": "Conecta Bitdefender GravityZone para traer los equipos automáticamente (sincronización diaria).",
     "gzConnected": "Conectado a {account} · última sincronización {date}",
     "gzScreenLock": "GravityZone no informa el bloqueo de pantalla: ese chequeo queda «Sin datos» para sus equipos.",
-    "altIngest": "Alternativa: API de ingesta"
+    "altIngest": "Alternativa: API de ingesta",
+    "syncing": "Sincronizando equipos… (puede tardar unos minutos)",
+    "noOwner": "Sin asignar"
   },
   "trust": {
     "status": {
@@ -825,6 +843,131 @@
       "training": "Capacitación",
       "task": "Tarea",
       "manual": "Manual"
+    }
+  },
+  "ops": {
+    "trainings": {
+      "catalog": "Capacitaciones disponibles",
+      "global": "Catálogo",
+      "own": "Propia",
+      "questions": "{count} preguntas",
+      "passing": "Aprueba con {score} %",
+      "newTraining": "Crear capacitación",
+      "title": "Título",
+      "description": "Descripción",
+      "content": "Contenido (texto)",
+      "videoUrl": "Video (URL https, opcional)",
+      "passingScore": "Puntaje mínimo (%)",
+      "quiz": "Cuestionario",
+      "quizHelp": "Una pregunta por bloque, separadas por una línea en blanco. Debajo de cada pregunta, una opción por línea: * para la correcta y - para las demás.",
+      "create": "Crear",
+      "campaigns": "Campañas",
+      "newCampaign": "Lanzar campaña",
+      "training": "Capacitación",
+      "name": "Nombre",
+      "dueAt": "Fecha límite",
+      "departments": "Departamentos (vacío = todo el personal activo)",
+      "launch": "Lanzar",
+      "progress": "{passed}/{total} aprobadas",
+      "open": "Ver",
+      "person": "Persona",
+      "status": "Estado",
+      "score": "Puntaje",
+      "completedAt": "Aprobada",
+      "resend": "Reenviar enlace",
+      "noCampaigns": "Aún no hay campañas.",
+      "statusLabel": {
+        "pending": "Pendiente",
+        "sent": "Enviado",
+        "started": "Iniciado",
+        "passed": "Aprobado",
+        "failed": "Reprobado"
+      },
+      "back": "Volver"
+    },
+    "public": {
+      "hello": "Hola {name}",
+      "assignedBy": "{org} te asignó esta capacitación.",
+      "due": "Fecha límite: {date}",
+      "quiz": "Cuestionario",
+      "submit": "Enviar respuestas",
+      "passed": "¡Aprobaste con {score} %!",
+      "failed": "Obtuviste {score} %. Necesitas {passing} %. Revisa el contenido e intenta de nuevo.",
+      "already": "Ya aprobaste esta capacitación.",
+      "certificate": "Descargar certificado",
+      "answerAll": "Responde todas las preguntas.",
+      "notFound": "Este enlace no es válido o ya no está disponible.",
+      "video": "Ver video"
+    },
+    "incidents": {
+      "new": "Registrar incidente",
+      "title": "Título",
+      "description": "Descripción",
+      "severity": "Severidad",
+      "category": "Categoría",
+      "detectedAt": "Detectado",
+      "owner": "Responsable",
+      "noOwner": "Sin responsable",
+      "assets": "Activos afectados",
+      "code": "Código",
+      "status": {
+        "detected": "Detectado",
+        "analyzing": "En análisis",
+        "contained": "Contenido",
+        "eradicated": "Erradicado",
+        "closed": "Cerrado"
+      },
+      "advance": "Pasar a {status}",
+      "note": "Nota",
+      "addNote": "Agregar nota",
+      "lessons": "Lecciones aprendidas",
+      "saveLessons": "Guardar lecciones",
+      "timeline": "Línea de tiempo",
+      "source": "Origen",
+      "empty": "No hay incidentes registrados.",
+      "save": "Guardar",
+      "edit": "Editar",
+      "back": "Volver",
+      "created": "Registrado",
+      "ingestHelp": "Para registrarlos desde un SIEM o EDR, crea un token de ingesta de incidentes y envía POST /api/v1/ingest/incidents con { \"incidents\": [{ \"title\", \"severity\", \"description\" }] }.",
+      "tokens": "Tokens de ingesta de incidentes"
+    },
+    "pentest": {
+      "new": "Nuevo proyecto de pentest",
+      "name": "Nombre",
+      "scope": "Alcance",
+      "provider": "Proveedor",
+      "startDate": "Inicio",
+      "endDate": "Fin",
+      "status": {
+        "planned": "Planificado",
+        "in_progress": "En curso",
+        "reported": "Informado",
+        "closed": "Cerrado"
+      },
+      "report": "Informe",
+      "uploadReport": "Subir informe",
+      "download": "Descargar informe",
+      "findings": "Hallazgos",
+      "addFinding": "Agregar hallazgo",
+      "title": "Título",
+      "cvss": "CVSS (0–10)",
+      "vector": "Vector CVSS",
+      "severity": "Severidad",
+      "asset": "Activo",
+      "description": "Descripción",
+      "recommendation": "Recomendación",
+      "remediation": {
+        "open": "Abierto",
+        "in_remediation": "En remediación",
+        "fixed": "Corregido",
+        "retest_passed": "Re-test OK",
+        "retest_failed": "Re-test fallido",
+        "accepted": "Riesgo aceptado"
+      },
+      "empty": "No hay proyectos de pentest.",
+      "noFindings": "Sin hallazgos.",
+      "save": "Guardar"
     }
   }
 }

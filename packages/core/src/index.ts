@@ -30,3 +30,7 @@ export * from './services/trust';
 export * from './services/trust-public';
 export * from './services/audit-view';
 export * from './monitoring/gravityzone';
+export * from './operations/rules';
+export * from './lib/pdf';
+export * from './services/operations';
+export * from './services/training-public';

@@ -351,6 +351,35 @@ export async function upsertDeviceManually(ctx: RequestContext, raw: unknown) {
   return r;
 }
 
+/**
+ * Asigna (o quita) la persona usuaria de un equipo. Se respeta en las
+ * sincronizaciones: GravityZone no informa el usuario y el agente solo lo cambia
+ * si envía `ownerEmail`.
+ */
+export async function setDeviceOwner(ctx: RequestContext, id: string, raw: unknown) {
+  requirePermission(ctx, 'monitoring:manage');
+  const { personId } = z
+    .object({ personId: z.preprocess((v) => (v === '' ? null : v), z.string().min(1).nullable()) })
+    .parse(raw);
+  return ctx.db.run(async (tx) => {
+    const d = await tx.device.findUnique({ where: { id } });
+    if (!d) throw new DomainError('not_found');
+    if (personId) {
+      const p = await tx.person.findUnique({ where: { id: personId } });
+      if (!p) throw new DomainError('validation', 'person_not_found');
+    }
+    const updated = await tx.device.update({ where: { id }, data: { personId } });
+    await audit(tx, ctx, {
+      action: 'device.owner_set',
+      entityType: 'Device',
+      entityId: id,
+      before: { personId: d.personId },
+      after: { personId },
+    });
+    return updated;
+  });
+}
+
 export async function removeDevice(ctx: RequestContext, id: string) {
   requirePermission(ctx, 'monitoring:manage');
   return ctx.db.run(async (tx) => {
@@ -392,6 +421,14 @@ export async function createIngestToken(ctx: RequestContext, raw: unknown) {
     });
     return { id: t.id, name, kind, token };
   });
+}
+
+export async function listIngestTokens(ctx: RequestContext, kind: 'devices' | 'incidents') {
+  requirePermission(ctx, 'monitoring:read');
+  const rows = await ctx.db.run((tx) =>
+    tx.ingestToken.findMany({ where: { kind }, orderBy: { createdAt: 'desc' } }),
+  );
+  return rows.map(({ tokenHash: _h, ...t }) => t);
 }
 
 export async function revokeIngestToken(ctx: RequestContext, id: string) {
@@ -442,6 +479,15 @@ const defaultDeviceFetcher: DeviceFetcher = async (c) =>
   fetchGravityZoneDevices(await nodeGravityZoneRpc(c));
 
 export const GRAVITYZONE_SOURCE = 'gravityzone';
+export const INTEGRATION_SYNC_EVENT = 'integration.sync_requested';
+
+type CredentialValidator = (creds: GravityZoneCredentials) => Promise<void>;
+
+/** Validación rápida: una sola llamada (1 equipo) para comprobar URL y API key. */
+const defaultValidator: CredentialValidator = async (c) => {
+  const rpc = await nodeGravityZoneRpc(c);
+  await rpc('getEndpointsList', { isManaged: true, page: 1, perPage: 1 });
+};
 
 function accountOf(p: ConnectableProvider, creds: Record<string, unknown>): string {
   return p === 'mdm' ? String(creds.host) : String(creds.org ?? '');
@@ -461,6 +507,7 @@ export async function listIntegrations(ctx: RequestContext) {
       lastError: row?.lastError ?? null,
       account: typeof config.account === 'string' ? config.account : null,
       devices: typeof config.devices === 'number' ? config.devices : null,
+      syncing: config.syncing === true,
       checks: CHECKS.filter((c) => c.provider === p.provider).map((c) => c.title),
     };
   });
@@ -525,7 +572,14 @@ export async function connectIntegration(
   ctx: RequestContext,
   provider: string,
   raw: unknown,
-  inject: { runner?: CheckRunner; fetchDevices?: DeviceFetcher } | CheckRunner = {},
+  inject:
+    | {
+        runner?: CheckRunner;
+        fetchDevices?: DeviceFetcher;
+        background?: boolean;
+        validate?: CredentialValidator;
+      }
+    | CheckRunner = {},
 ) {
   requirePermission(ctx, 'integrations:manage');
   const opts = typeof inject === 'function' ? { runner: inject } : inject;
@@ -543,9 +597,13 @@ export async function connectIntegration(
     if (used >= (org?.plan?.maxIntegrations ?? 3))
       throw new DomainError('conflict', 'integration_limit_reached');
   });
-  let run: Awaited<ReturnType<typeof runConnector>>;
+  // Inventario en segundo plano: se valida la clave con una llamada y el worker importa los equipos.
+  const background = p === 'mdm' && opts.background === true;
+  let run: Awaited<ReturnType<typeof runConnector>> = { results: [], devices: null };
   try {
-    run = await runConnector(p, creds, opts);
+    if (background)
+      await (opts.validate ?? defaultValidator)(creds as unknown as GravityZoneCredentials);
+    else run = await runConnector(p, creds, opts);
   } catch (e) {
     throw new DomainError('validation', 'integration_credentials_invalid', {
       cause: (e as Error).message.slice(0, 120),
@@ -555,8 +613,8 @@ export async function connectIntegration(
     const data = {
       status: 'connected' as const,
       encryptedCredentials: new Uint8Array(encryptJson(creds)),
-      config: { account: accountOf(p, creds) },
-      lastSyncAt: new Date(),
+      config: { account: accountOf(p, creds), ...(background ? { syncing: true } : {}) },
+      lastSyncAt: background ? null : new Date(),
       lastError: null,
     };
     const row = await tx.integration.upsert({
@@ -570,10 +628,17 @@ export async function connectIntegration(
       entityId: row.id,
       after: { provider: p, account: accountOf(p, creds) },
     });
+    if (background) await emitEvent(tx, ctx, INTEGRATION_SYNC_EVENT, { integrationId: row.id });
     return row;
   });
+  if (background) return { id: integ.id, results: 0, devices: null, queued: true };
   await persistRun(ctx.db, ctx.organization.id, integ.id, p, creds, run);
-  return { id: integ.id, results: run.results.length, devices: run.devices?.length ?? null };
+  return {
+    id: integ.id,
+    results: run.results.length,
+    devices: run.devices?.length ?? null,
+    queued: false,
+  };
 }
 
 export async function disconnectIntegration(ctx: RequestContext, provider: string) {
@@ -624,18 +689,34 @@ export async function syncIntegration(
     await db.run((tx) =>
       tx.integration.update({
         where: { id: integ.id },
-        data: { status: 'error', lastError: (e as Error).message.slice(0, 500) },
+        data: {
+          status: 'error',
+          lastError: (e as Error).message.slice(0, 500),
+          config: { ...((integ.config ?? {}) as Record<string, unknown>), syncing: false },
+        },
       }),
     );
     return { skipped: false, error: (e as Error).message };
   }
 }
 
+/** Botón «Sincronizar»: los inventarios van al worker; los chequeos corren en línea. */
 export async function syncIntegrationNow(ctx: RequestContext, provider: string) {
   requirePermission(ctx, 'integrations:manage');
   const integ = await ctx.db.run((tx) =>
     tx.integration.findFirst({ where: { provider: provider as never } }),
   );
   if (!integ) throw new DomainError('not_found');
+  if (integ.provider === 'mdm') {
+    await ctx.db.run(async (tx) => {
+      const config = (integ.config ?? {}) as Record<string, unknown>;
+      await tx.integration.update({
+        where: { id: integ.id },
+        data: { config: { ...config, syncing: true } },
+      });
+      await emitEvent(tx, ctx, INTEGRATION_SYNC_EVENT, { integrationId: integ.id });
+    });
+    return { skipped: false, queued: true };
+  }
   return syncIntegration(ctx.db, integ.id);
 }

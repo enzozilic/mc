@@ -287,7 +287,23 @@
       "integration_credentials_invalid": "Could not connect with those credentials.",
       "integration_limit_reached": "You reached your plan's integration limit.",
       "framework_not_contracted": "That framework is not contracted.",
-      "document_not_approved": "Only approved documents can be published."
+      "document_not_approved": "Only approved documents can be published.",
+      "cause": {
+        "gravityzone_unauthorized": "GravityZone rejected the API key: check it is active and has Network API access.",
+        "gravityzone_http_404": "That URL is not the API: use the \"Access URL\" shown in My account → API keys (not the browser URL).",
+        "gravityzone_http_403": "The API key has no permission for the Network API.",
+        "gravityzone_non_public_host": "The URL points to a private or internal address.",
+        "gravityzone_invalid_host": "Invalid console URL.",
+        "gravityzone_http_429": "GravityZone rate-limited the requests; wait a minute and try again.",
+        "timeout": "The console did not respond in time.",
+        "github_unauthorized": "GitHub rejected the token.",
+        "github_org_not_found": "Organization not found or the token has no access to it."
+      },
+      "training_needs_content": "Add content or a video (https).",
+      "training_needs_questions": "The training has no questions.",
+      "no_people_in_scope": "No active people in the chosen scope.",
+      "already_passed": "That person already passed.",
+      "lessons_required": "Record lessons learned (at least 10 characters) before closing."
     },
     "docStatus": {
       "draft": "Draft",
@@ -724,7 +740,9 @@
     "gzNotConnected": "Connect Bitdefender GravityZone to import devices automatically (daily sync).",
     "gzConnected": "Connected to {account} · last sync {date}",
     "gzScreenLock": "GravityZone does not report screen lock: that check shows \"No data\" for its devices.",
-    "altIngest": "Alternative: ingest API"
+    "altIngest": "Alternative: ingest API",
+    "syncing": "Syncing devices… (may take a few minutes)",
+    "noOwner": "Unassigned"
   },
   "trust": {
     "status": {
@@ -825,6 +843,131 @@
       "training": "Training",
       "task": "Task",
       "manual": "Manual"
+    }
+  },
+  "ops": {
+    "trainings": {
+      "catalog": "Available trainings",
+      "global": "Catalog",
+      "own": "Own",
+      "questions": "{count} questions",
+      "passing": "Pass at {score}%",
+      "newTraining": "Create training",
+      "title": "Title",
+      "description": "Description",
+      "content": "Content (text)",
+      "videoUrl": "Video (https URL, optional)",
+      "passingScore": "Passing score (%)",
+      "quiz": "Quiz",
+      "quizHelp": "One question per block, separated by a blank line. Under each question, one option per line: * for the correct one and - for the others.",
+      "create": "Create",
+      "campaigns": "Campaigns",
+      "newCampaign": "Launch campaign",
+      "training": "Training",
+      "name": "Name",
+      "dueAt": "Due date",
+      "departments": "Departments (empty = all active staff)",
+      "launch": "Launch",
+      "progress": "{passed}/{total} passed",
+      "open": "View",
+      "person": "Person",
+      "status": "Status",
+      "score": "Score",
+      "completedAt": "Passed",
+      "resend": "Resend link",
+      "noCampaigns": "No campaigns yet.",
+      "statusLabel": {
+        "pending": "Pending",
+        "sent": "Sent",
+        "started": "Started",
+        "passed": "Passed",
+        "failed": "Failed"
+      },
+      "back": "Back"
+    },
+    "public": {
+      "hello": "Hi {name}",
+      "assignedBy": "{org} assigned you this training.",
+      "due": "Due date: {date}",
+      "quiz": "Quiz",
+      "submit": "Submit answers",
+      "passed": "You passed with {score}%!",
+      "failed": "You scored {score}%. You need {passing}%. Review the content and try again.",
+      "already": "You already passed this training.",
+      "certificate": "Download certificate",
+      "answerAll": "Answer all the questions.",
+      "notFound": "This link is invalid or no longer available.",
+      "video": "Watch video"
+    },
+    "incidents": {
+      "new": "Record incident",
+      "title": "Title",
+      "description": "Description",
+      "severity": "Severity",
+      "category": "Category",
+      "detectedAt": "Detected",
+      "owner": "Owner",
+      "noOwner": "No owner",
+      "assets": "Affected assets",
+      "code": "Code",
+      "status": {
+        "detected": "Detected",
+        "analyzing": "Analyzing",
+        "contained": "Contained",
+        "eradicated": "Eradicated",
+        "closed": "Closed"
+      },
+      "advance": "Move to {status}",
+      "note": "Note",
+      "addNote": "Add note",
+      "lessons": "Lessons learned",
+      "saveLessons": "Save lessons",
+      "timeline": "Timeline",
+      "source": "Source",
+      "empty": "No incidents recorded.",
+      "save": "Save",
+      "edit": "Edit",
+      "back": "Back",
+      "created": "Recorded",
+      "ingestHelp": "To record them from a SIEM or EDR, create an incidents ingest token and send POST /api/v1/ingest/incidents with { \"incidents\": [{ \"title\", \"severity\", \"description\" }] }.",
+      "tokens": "Incident ingest tokens"
+    },
+    "pentest": {
+      "new": "New pentest project",
+      "name": "Name",
+      "scope": "Scope",
+      "provider": "Provider",
+      "startDate": "Start",
+      "endDate": "End",
+      "status": {
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "reported": "Reported",
+        "closed": "Closed"
+      },
+      "report": "Report",
+      "uploadReport": "Upload report",
+      "download": "Download report",
+      "findings": "Findings",
+      "addFinding": "Add finding",
+      "title": "Title",
+      "cvss": "CVSS (0–10)",
+      "vector": "CVSS vector",
+      "severity": "Severity",
+      "asset": "Asset",
+      "description": "Description",
+      "recommendation": "Recommendation",
+      "remediation": {
+        "open": "Open",
+        "in_remediation": "In remediation",
+        "fixed": "Fixed",
+        "retest_passed": "Retest OK",
+        "retest_failed": "Retest failed",
+        "accepted": "Risk accepted"
+      },
+      "empty": "No pentest projects.",
+      "noFindings": "No findings.",
+      "save": "Save"
     }
   }
 }

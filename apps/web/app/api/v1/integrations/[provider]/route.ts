@@ -3,7 +3,9 @@ import { readJson, withContext } from '@/lib/api';
 
 export const POST = withContext<{ provider: string }>(
   'integrations:manage',
-  async (req, ctx, { provider }) => connectIntegration(ctx, provider, await readJson(req)),
+  // Los inventarios (GravityZone) se importan en el worker: la respuesta es inmediata.
+  async (req, ctx, { provider }) =>
+    connectIntegration(ctx, provider, await readJson(req), { background: true }),
   { limit: 10 },
 );
 
