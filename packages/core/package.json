@@ -1,0 +1,25 @@
+{
+  "name": "@atalaya/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rbac": "./src/rbac/index.ts",
+    "./dates": "./src/lib/dates.ts"
+  },
+  "scripts": {
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@atalaya/catalog": "workspace:*",
+    "@atalaya/db": "workspace:*",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.0",
+    "dotenv": "^17.2.0"
+  }
+}

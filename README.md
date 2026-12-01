@@ -1,0 +1,105 @@
+# Atalaya
+
+Plataforma SaaS multi-tenant de gestión de cumplimiento y ciberseguridad (GRC) para pymes.
+Norma principal: **NMX-I-27001-NYCE-2022 (equivalente a ISO/IEC 27001:2022)**.
+
+> El nombre es provisional y se configura con `APP_NAME`.
+
+- Arquitectura y modelo de datos: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- Decisiones tomadas: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Plan y estado de la fase actual: [`docs/PLAN-FASE-1.md`](docs/PLAN-FASE-1.md)
+
+## Requisitos
+
+- Node.js 22 LTS y pnpm 10 (`corepack enable`)
+- Docker con Docker Compose
+
+## Puesta en marcha
+
+```bash
+cp .env.example .env
+```
+
+Genera `AUTH_SECRET` (por ejemplo con `openssl rand -base64 32`) y pégalo en `.env`.
+
+```bash
+docker compose up -d --wait
+```
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm db:generate
+```
+
+```bash
+pnpm db:setup
+```
+
+```bash
+pnpm dev
+```
+
+- App: http://localhost:3000
+- Correos de desarrollo (Mailpit): http://localhost:8025
+- Consola de MinIO: http://localhost:9001
+
+`pnpm dev` levanta la app web y el worker (colas y envío de correos).
+
+### Usuarios de demostración
+
+`pnpm db:setup` crea la organización **Demo SpA** con tres usuarios. Inicia sesión con su correo y abre el enlace que llega a Mailpit:
+
+| Correo                    | Rol                         |
+| ------------------------- | --------------------------- |
+| `demo@atalaya.local`      | Propietario                 |
+| `consultor@atalaya.local` | Consultor                   |
+| `ventas@atalaya.local`    | Ventas (solo ve el Reporte) |
+
+Para entrar con Google, define `AUTH_GOOGLE_ID` y `AUTH_GOOGLE_SECRET`.
+
+## Scripts
+
+| Script                         | Qué hace                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `pnpm dev`                     | App web (puerto 3000) y worker                                             |
+| `pnpm db:setup`                | Aplica migraciones y seed (no destructivo, idempotente)                    |
+| `pnpm db:migrate`              | Solo migraciones                                                           |
+| `pnpm db:seed`                 | Solo seed                                                                  |
+| `pnpm db:reset`                | **Borra** la base de datos local y la recrea con el seed                   |
+| `pnpm db:migrate:dev`          | Crea una migración nueva tras cambiar `schema.prisma`                      |
+| `pnpm lint` / `pnpm typecheck` | ESLint y TypeScript en todo el monorepo                                    |
+| `pnpm test`                    | Tests unitarios e integración (necesita Postgres; usa `TEST_DATABASE_URL`) |
+| `pnpm e2e`                     | Tests end-to-end con Playwright (levanta web y worker en el puerto 3100)   |
+
+## Estructura
+
+```
+apps/web        Next.js: interfaz, API /api/v1, ayuda, reporte público
+apps/worker     Worker BullMQ: outbox de eventos, correos y jobs
+packages/core   Lógica de dominio: RBAC, servicios, motor de cumplimiento
+packages/db     Esquema Prisma, migraciones (incl. RLS), cliente con alcance de tenant, seed
+packages/catalog Catálogo normativo (metadatos; textos extraídos de los PDF en la Fase 2)
+packages/email  Proveedores de correo (SMTP, Resend, archivo) y plantillas
+packages/ui     Componentes y tokens de la identidad visual
+docs/           Arquitectura, decisiones, plan y normas de referencia
+```
+
+## Multi-tenancy
+
+Todo dato pertenece a una organización. El código de aplicación accede a la base solo con
+`forTenant(...)`/`ctx.db`, que filtra por organización **y** ejecuta cada transacción con
+row-level security de PostgreSQL. Si añades un modelo con `organizationId`:
+
+1. Añádelo a `TENANT_MODELS` en `packages/db/src/tenant-models.ts`.
+2. Crea la migración del modelo con `pnpm db:migrate:dev`.
+3. Crea una migración con su política: copia el bloque del modelo que imprime `pnpm --filter @atalaya/db rls:sql`.
+
+Los tests `tenant-models` y `rls` fallan si te saltas alguno de estos pasos.
+
+## Normas de referencia
+
+Los PDF de la NMX van en `docs/normas/` (ver `docs/normas/README.md`). Mientras el repositorio
+sea público no se versionan (ver `docs/DECISIONS.md` D-04).

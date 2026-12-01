@@ -1,0 +1,41 @@
+{
+  "name": "@atalaya/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint app lib components i18n proxy.ts auth.ts",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@atalaya/catalog": "workspace:*",
+    "@atalaya/core": "workspace:*",
+    "@atalaya/db": "workspace:*",
+    "@atalaya/email": "workspace:*",
+    "@atalaya/ui": "workspace:*",
+    "@auth/prisma-adapter": "2.11.3",
+    "ioredis": "^5.8.0",
+    "lucide-react": "^1.85.0",
+    "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
+    "next-intl": "4.16.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "^10.1.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.1.0",
+    "radix-ui": "^1.8.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.0",
+    "vitest": "^4.0.0",
+    "dotenv": "^17.2.0"
+  }
+}

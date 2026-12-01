@@ -3,7 +3,7 @@
 Plataforma SaaS multi-tenant de gestión de cumplimiento y ciberseguridad (GRC) para pymes.
 Norma principal: **NMX-I-27001-NYCE-2022 (equivalente a ISO/IEC 27001:2022)** con su guía de controles NMX-I-27002-NYCE-2022.
 
-> Estado: **propuesta pendiente de aprobación** (Fase 0). Las decisiones discutibles están en [`DECISIONS.md`](./DECISIONS.md).
+> Estado: **Fase 1 (Base) implementada.** Las decisiones están en [`DECISIONS.md`](./DECISIONS.md); el avance por fase, en la §9.
 
 ---
 
@@ -69,21 +69,21 @@ flowchart LR
 
 ## 2. Stack
 
-| Capa | Elección | Motivo |
-|---|---|---|
-| Monorepo | pnpm workspaces + Turborepo | Caché de lint/typecheck/test por paquete. |
-| Runtime | Node 22 LTS, TypeScript estricto | — |
-| Web | Next.js (App Router, última estable) + Tailwind + shadcn/ui + TanStack Table + Recharts | Según especificación. |
-| API | Route handlers de Next.js bajo `/api/v1` | Un solo dominio/despliegue; NestJS añadiría un segundo servicio sin ganancia real porque la lógica ya está en `core`. |
-| ORM / BD | Prisma + PostgreSQL 16 con extensión `pgvector` | Imagen `pgvector/pgvector:pg16`. |
-| Auth | Auth.js v5 (magic link + Google), adaptador Prisma, sesiones en BD | Sesión en BD permite revocar y registrar último acceso. |
-| Jobs | BullMQ + Redis | Vencimientos, notificaciones, escaneos, recálculo. |
-| Archivos | S3 (MinIO local), URLs firmadas, detección de MIME por contenido (`file-type`) | — |
-| Email | Interfaz `MailProvider` con Resend y SMTP; Mailpit en local | — |
-| i18n | `next-intl`, `es` por defecto, `en` segundo | — |
-| IA | API de Anthropic; RAG con búsqueda híbrida (FTS español + pgvector) | Ver DECISIONS D-07. |
-| Tests | Vitest (unidad/integración con Postgres real vía docker), Playwright (e2e) | — |
-| Extracción NMX | Python 3 + `pdfplumber` (`scripts/extract-normas.py`), salida JSON validada por Vitest | pdfplumber da coordenadas para limpiar encabezados/pies; ver D-03. |
+| Capa           | Elección                                                                                                                                            | Motivo                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Monorepo       | pnpm workspaces + Turborepo                                                                                                                         | Caché de lint/typecheck/test por paquete.                                                                             |
+| Runtime        | Node 22 LTS, TypeScript estricto                                                                                                                    | —                                                                                                                     |
+| Web            | Next.js 16 (App Router, `proxy.ts`) + Tailwind 4 + componentes estilo shadcn sobre Radix (`packages/ui`); TanStack Table y Recharts desde la Fase 3 | Según especificación.                                                                                                 |
+| API            | Route handlers de Next.js bajo `/api/v1`                                                                                                            | Un solo dominio/despliegue; NestJS añadiría un segundo servicio sin ganancia real porque la lógica ya está en `core`. |
+| ORM / BD       | Prisma 7 (generador `prisma-client`, adaptador `@prisma/adapter-pg`) + PostgreSQL 16                                                                | Imagen `pgvector/pgvector:pg16`; la extensión se activa en la Fase 7.                                                 |
+| Auth           | Auth.js v5 (magic link + Google), adaptador Prisma, sesiones en BD                                                                                  | Sesión en BD permite revocar y registrar último acceso.                                                               |
+| Jobs           | BullMQ + Redis                                                                                                                                      | Vencimientos, notificaciones, escaneos, recálculo.                                                                    |
+| Archivos       | S3 (MinIO local), URLs firmadas, detección de MIME por contenido (`file-type`)                                                                      | —                                                                                                                     |
+| Email          | Interfaz `MailProvider` con Resend y SMTP; Mailpit en local                                                                                         | —                                                                                                                     |
+| i18n           | `next-intl`, `es` por defecto, `en` segundo                                                                                                         | —                                                                                                                     |
+| IA             | API de Anthropic; RAG con búsqueda híbrida (FTS español + pgvector)                                                                                 | Ver DECISIONS D-07.                                                                                                   |
+| Tests          | Vitest (unidad/integración con Postgres real vía docker), Playwright (e2e)                                                                          | —                                                                                                                     |
+| Extracción NMX | Python 3 + `pdfplumber` (`scripts/extract-normas.py`), salida JSON validada por Vitest                                                              | pdfplumber da coordenadas para limpiar encabezados/pies; ver D-03.                                                    |
 
 ---
 
@@ -106,9 +106,9 @@ flowchart LR
 │   ├── connectors/             # interfaz Connector, chequeos, mocks, Dominios real
 │   ├── email/                  # MailProvider + plantillas
 │   ├── ai/                     # cliente Anthropic, chunking, retrieval
-│   ├── ui/                     # componentes shadcn compartidos, tokens de marca
-│   └── config/                 # eslint, tsconfig, tailwind preset
-├── scripts/extract-normas.py
+│   └── ui/                     # componentes compartidos (Radix + Tailwind), tokens de marca
+├── scripts/extract-normas.py   # Fase 2
+├── eslint.config.mjs · tsconfig.base.json · turbo.json · playwright.config.ts
 ├── docs/ (ARCHITECTURE, DECISIONS, normas/)
 ├── e2e/                        # Playwright
 ├── docker-compose.yml
@@ -121,25 +121,27 @@ flowchart LR
 
 **Modelo:** base de datos compartida, columna `organizationId` en toda tabla de tenant.
 
-**Tres capas de defensa:**
+**Tres capas de defensa (implementadas en la Fase 1):**
 
-1. **Cliente con alcance** — `packages/db` exporta `forTenant(orgId)`: una extensión de Prisma que, para los modelos marcados como tenant, inyecta `organizationId` en `where` de lecturas/updates/deletes y en `data` de creates, y rechaza operaciones que intenten otro `organizationId`. El cliente crudo solo se exporta desde `@atalaya/db/unsafe`, prohibido fuera de `db`, `catalog` y seed mediante regla de ESLint (`no-restricted-imports`).
-2. **Row-Level Security en PostgreSQL** (recomendado, D-02) — políticas `organization_id = current_setting('app.org_id')` en tablas de tenant; el cliente con alcance ejecuta `SET LOCAL app.org_id` dentro de cada transacción. Si un bug salta la capa 1, la BD devuelve cero filas.
-3. **Tests** — un test de integración recorre *todos* los modelos tenant del DMMF de Prisma, crea datos en dos organizaciones y comprueba que desde A no se lee ni modifica nada de B. Un e2e (Fase 8) hace lo mismo vía HTTP. Si alguien añade un modelo con `organizationId` sin registrarlo, el test falla.
+1. **Cliente con alcance** — `forTenant({ organizationId, userId }).run(tx => …)` (`packages/db/src/tenant.ts`). Abre una transacción, fija `app.org_id`/`app.user_id` con `set_config(…, true)` y ejecuta `SET LOCAL ROLE atalaya_app`. Una extensión de Prisma añade `organizationId` a todo `where` de los modelos tenant y valida que los `create` apunten a la organización del contexto (lanza `TenantViolationError` si no). El cliente sin alcance solo se exporta desde `@atalaya/db/unsafe`, y ESLint (`no-restricted-imports`) lo prohíbe fuera de una lista explícita de archivos de plataforma (`eslint.config.mjs`).
+2. **Row-Level Security en PostgreSQL** — la migración `*_rls` (generada por `pnpm --filter @atalaya/db rls:sql` desde `TENANT_MODELS`) crea el rol `atalaya_app` (NOLOGIN, sin BYPASSRLS) y una política `tenant_isolation` por tabla: `"organizationId" = current_setting('app.org_id')`. Casos especiales: `Membership` también es visible para su propio usuario (selector de organización), `Organization` es visible si es la activa o el usuario es miembro, y `Training`/`QuizQuestion` admiten `organizationId` nulo (catálogo global, solo lectura). El rol no tiene UPDATE/DELETE en `AuditLog` (append-only), no puede escribir el catálogo global y no puede leer las tablas de Auth.js.
+3. **Tests** — `tenant-models.test.ts` compara `TENANT_MODELS` con los modelos de `schema.prisma` que tienen `organizationId`; `rls.test.ts` verifica en la BD que **toda** tabla tenant tiene RLS y su política; `tenant-isolation.test.ts` comprueba lecturas, escrituras, SQL crudo, audit log y catálogo global entre dos organizaciones; el e2e de la Fase 1 lo comprueba vía HTTP. Añadir un modelo con `organizationId` sin su política hace fallar CI.
+
+Todas las tablas de tenant, **incluidas las de unión** (`RiskAsset`, `TrustItem`, `DocumentRequirement`…), llevan `organizationId` para que RLS las cubra directamente.
 
 **Contexto de petición:** `getRequestContext()` resuelve sesión → membresía activa en la organización seleccionada (cookie `org`) → `{ user, org, role, db: forTenant(org.id) }`. Toda ruta parte de ahí.
 
-**RBAC:** matriz declarativa `permissions.ts` (`recurso:acción` → roles). Middleware `requirePermission('documents:approve')`. La UI usa la misma matriz para deshabilitar botones *con tooltip que explica el motivo*.
+**RBAC:** matriz declarativa `permissions.ts` (`recurso:acción` → roles). Middleware `requirePermission('documents:approve')`. La UI usa la misma matriz para deshabilitar botones _con tooltip que explica el motivo_.
 
-| Rol | Resumen |
-|---|---|
-| `owner` | Todo, incluido plan, eliminar organización, transferir propiedad. |
-| `admin` | Todo salvo plan y propiedad. |
-| `editor` | Crear/editar entidades del SGSI; no gestiona miembros ni integraciones. |
-| `viewer` | Lectura de todo el tenant. |
-| `sales` | Solo Reporte: ver, previsualizar, crear y revocar links. |
-| `consultant` | Lectura + comentar y aprobar/rechazar el paso "Revisión del consultor" de actividades. |
-| `auditor` *(añadido, D-05)* | Solo `/audit`, solo lectura, con `expiresAt` obligatorio. |
+| Rol                         | Resumen                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `owner`                     | Todo, incluido plan, eliminar organización, transferir propiedad.                      |
+| `admin`                     | Todo salvo plan y propiedad.                                                           |
+| `editor`                    | Crear/editar entidades del SGSI; no gestiona miembros ni integraciones.                |
+| `viewer`                    | Lectura de todo el tenant.                                                             |
+| `sales`                     | Solo Reporte: ver, previsualizar, crear y revocar links.                               |
+| `consultant`                | Lectura + comentar y aprobar/rechazar el paso "Revisión del consultor" de actividades. |
+| `auditor` _(añadido, D-05)_ | Solo `/audit`, solo lectura, con `expiresAt` obligatorio.                              |
 
 Además, `User.isPlatformAdmin` para administración de la plataforma (planes, límites de dominios). No es un rol de tenant.
 
@@ -176,7 +178,7 @@ Función pura en `core/compliance`:
 evaluateControl(control, evidences[], facts) -> { status, met, total, missing[] }
 ```
 
-- Un **control cumple** si *todas* sus evidencias requeridas están vigentes. **Parcial** si alguna, **No cumple** si ninguna. Controles marcados "no aplicable" en la Declaración de Aplicabilidad salen del denominador.
+- Un **control cumple** si _todas_ sus evidencias requeridas están vigentes. **Parcial** si alguna, **No cumple** si ninguna. Controles marcados "no aplicable" en la Declaración de Aplicabilidad salen del denominador.
 - Una **evidencia está vigente** según su `sourceType`: documento aprobado y no vencido; matriz completa (p. ej. todos los activos con clasificación y dueño); chequeo de monitoreo en `pass`; capacitación completada por el % requerido del personal en alcance; tarea cerrada; registro manual aprobado.
 - **% de norma** = controles cumplidos / controles aplicables. **% de cláusula/tema** con la misma función.
 - **Normas mapeadas** (PCI, SOC 2…): el estado de cada requisito se deriva de los controles NMX mapeados; para normas no contratadas se muestra `% parcial (por controles compartidos)`.
@@ -186,7 +188,7 @@ evaluateControl(control, evidences[], facts) -> { status, met, total, missing[] 
 
 ## 7. Modelo de datos completo
 
-Convenciones: todas las tablas tienen `id` (cuid2), `createdAt`, `updatedAt`. Las marcadas **T** llevan `organizationId` (tenant). Fechas en UTC; se presentan en la zona horaria de la organización con formato `dd-mm-aaaa`. Los diagramas se dividen por dominio para que sean legibles; las relaciones entre dominios se repiten donde hacen falta.
+Convenciones: todas las tablas tienen `id` (cuid), `createdAt` y casi todas `updatedAt`. El esquema completo está en `packages/db/prisma/schema.prisma` y ya está migrado (incluye las tablas de fases futuras). Añadidos respecto a los diagramas: `Invitation.membershipExpiresAt` (vencimiento del auditor), `OrgSequence` (IDs `A49-2026`), `organizationId` en tablas de unión y `DocumentChunk` sin columna de embeddings hasta la Fase 7. Las marcadas **T** llevan `organizationId` (tenant). Fechas en UTC; se presentan en la zona horaria de la organización con formato `dd-mm-aaaa`. Los diagramas se dividen por dominio para que sean legibles; las relaciones entre dominios se repiten donde hacen falta.
 
 ### 7.1 Identidad, organizaciones y plataforma
 
@@ -620,7 +622,7 @@ erDiagram
   }
 ```
 
-Estado de acceso por persona (derivado, no almacenado): *Activo* · *Baja incompleta* (persona con `terminationDate` y algún `AccessGrant` sin `revokedAt`) · *Baja completada*.
+Estado de acceso por persona (derivado, no almacenado): _Activo_ · _Baja incompleta_ (persona con `terminationDate` y algún `AccessGrant` sin `revokedAt`) · _Baja completada_.
 
 ### 7.5 Tareas, onboarding, monitoreo y dispositivos
 
@@ -837,18 +839,47 @@ erDiagram
 
 ## 8. Navegación y rutas
 
-| Grupo | Módulo | Ruta |
-|---|---|---|
-| — | Primeros pasos | `/onboarding` |
-| — | Centro de mando | `/command-center` |
-| Gestión | Implementación · Personal · Reporte · Tareas · Cumplimiento | `/implementation`, `/staff`, `/trust-report`, `/tasks`, `/compliance` |
-| Evidencias | Documentos · Activos · Riesgos · Accesos · Auditoría | `/documents`, `/assets`, `/risks`, `/access`, `/audit` |
-| Monitoreo | Seguridad de Apps · Dominios · Dispositivos · Cloud Security | `/monitoring/apps`, `/monitoring/domains`, `/monitoring/devices`, `/monitoring/cloud` |
-| Ethical Hacking | Pentesting | `/pentesting` |
-| Entrenamiento | Capacitaciones | `/trainings` |
-| SOC | Incidentes | `/incidents` |
-| — | Configuración | `/settings/{members,integrations,company,access,assets,plan}` |
-| Público | Reporte de cumplimiento · capacitación sin cuenta | `/trust/:slug`, `/t/:token` |
-| Ayuda | Centro de ayuda | `/help/:slug` |
+| Grupo           | Módulo                                                       | Ruta                                                                                  |
+| --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| —               | Primeros pasos                                               | `/onboarding`                                                                         |
+| —               | Centro de mando                                              | `/command-center`                                                                     |
+| Gestión         | Implementación · Personal · Reporte · Tareas · Cumplimiento  | `/implementation`, `/staff`, `/trust-report`, `/tasks`, `/compliance`                 |
+| Evidencias      | Documentos · Activos · Riesgos · Accesos · Auditoría         | `/documents`, `/assets`, `/risks`, `/access`, `/audit`                                |
+| Monitoreo       | Seguridad de Apps · Dominios · Dispositivos · Cloud Security | `/monitoring/apps`, `/monitoring/domains`, `/monitoring/devices`, `/monitoring/cloud` |
+| Ethical Hacking | Pentesting                                                   | `/pentesting`                                                                         |
+| Entrenamiento   | Capacitaciones                                               | `/trainings`                                                                          |
+| SOC             | Incidentes                                                   | `/incidents`                                                                          |
+| —               | Configuración                                                | `/settings/{members,integrations,company,access,assets,plan}`                         |
+| Público         | Reporte de cumplimiento · capacitación sin cuenta            | `/trust/:slug`, `/t/:token`                                                           |
+| Ayuda           | Centro de ayuda                                              | `/help/:slug`                                                                         |
 
 API: `/api/v1/<recurso>` (sesión), `/api/v1/ingest/devices` y `/api/v1/ingest/incidents` (token de ingesta), `/api/auth/*` (Auth.js).
+
+---
+
+## 9. Estado por fase
+
+| Fase                                | Estado    | Contenido                                                                                                                                                                                                                                           |
+| ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Base                             | ✅        | Monorepo, docker-compose, Auth.js (enlace mágico + Google opcional), organizaciones, miembros, invitaciones y roles, RBAC, layout completo, audit log + outbox, worker BullMQ, esquema completo con RLS, seed de normas (metadatos) y Demo SpA, CI. |
+| 2. Catálogo normativo + núcleo SGSI | Pendiente | Requiere los PDF NMX en `docs/normas/`.                                                                                                                                                                                                             |
+| 3–8                                 | Pendiente | Ver `docs/PLAN-FASE-1.md` y la especificación.                                                                                                                                                                                                      |
+
+### Flujo de una petición (Fase 1)
+
+```mermaid
+sequenceDiagram
+  participant B as Navegador
+  participant P as proxy.ts
+  participant R as Route handler / página
+  participant C as core (servicio)
+  participant DB as Postgres (RLS)
+  B->>P: GET /settings/members (cookie de sesión)
+  P->>P: CSP con nonce + cabeceras de seguridad
+  P->>R: petición
+  R->>R: getPageContext(): sesión → membresía vigente → forTenant(org)
+  R->>C: listMembers(ctx)
+  C->>C: requirePermission(ctx, 'members:read')
+  C->>DB: BEGIN; set_config(app.org_id); SET LOCAL ROLE atalaya_app; SELECT … WHERE organizationId = …
+  DB-->>C: solo filas de la organización
+```

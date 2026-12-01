@@ -1,0 +1,75 @@
+import { Queue, Worker } from 'bullmq';
+import { getSystemPrisma } from '@atalaya/db/unsafe';
+import { createMailProvider } from '@atalaya/email';
+import { claimPendingEvents, type ClaimedEvent } from './relay';
+import { handleDomainEvent } from './handlers';
+
+const QUEUE = 'domain-events';
+const POLL_MS = Number(process.env.OUTBOX_POLL_MS ?? 2000);
+
+function redisConnection() {
+  const url = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+  return {
+    host: url.hostname,
+    port: Number(url.port || 6379),
+    password: url.password || undefined,
+    maxRetriesPerRequest: null,
+  };
+}
+
+async function main() {
+  const prisma = getSystemPrisma();
+  const connection = redisConnection();
+  const queue = new Queue<ClaimedEvent>(QUEUE, { connection });
+  const deps = {
+    prisma,
+    mail: createMailProvider(),
+    appUrl: process.env.APP_URL ?? 'http://localhost:3000',
+    appName: process.env.APP_NAME ?? 'Atalaya',
+  };
+
+  const worker = new Worker<ClaimedEvent>(QUEUE, async (job) => handleDomainEvent(job.data, deps), {
+    connection,
+    concurrency: 5,
+  });
+  worker.on('failed', async (job, err) => {
+    console.error(`[worker] ${job?.name} falló:`, err.message);
+    if (job)
+      await prisma.domainEvent
+        .update({ where: { id: job.data.id }, data: { lastError: err.message } })
+        .catch(() => {});
+  });
+
+  let stopped = false;
+  const tick = async () => {
+    if (stopped) return;
+    try {
+      const events = await claimPendingEvents(prisma);
+      for (const e of events) {
+        await queue.add(e.type, e, {
+          jobId: e.id,
+          attempts: 5,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: 1000,
+        });
+      }
+    } catch (err) {
+      console.error('[worker] error en relay del outbox:', (err as Error).message);
+    }
+    setTimeout(tick, POLL_MS);
+  };
+  void tick();
+  console.log(`[worker] escuchando outbox cada ${POLL_MS} ms (cola ${QUEUE})`);
+
+  const shutdown = async () => {
+    stopped = true;
+    await worker.close();
+    await queue.close();
+    await prisma.$disconnect();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+void main();

@@ -1,0 +1,64 @@
+import 'server-only';
+import { NextResponse } from 'next/server';
+import { ZodError } from 'zod';
+import {
+  DomainError,
+  requirePermission,
+  type Permission,
+  type RequestContext,
+} from '@atalaya/core';
+import { TenantViolationError } from '@atalaya/db';
+import { getApiContext } from './context';
+import { rateLimit } from './rate-limit';
+
+export function jsonError(status: number, code: string, details?: unknown) {
+  return NextResponse.json({ error: { code, details } }, { status });
+}
+
+export function toErrorResponse(err: unknown) {
+  if (err instanceof DomainError)
+    return jsonError(err.status, err.message === err.code ? err.code : err.message, err.details);
+  if (err instanceof ZodError) return jsonError(422, 'validation', err.issues);
+  if (err instanceof TenantViolationError) return jsonError(403, 'forbidden');
+  console.error('[api] error no controlado', err);
+  return jsonError(500, 'internal_error');
+}
+
+type Handler<P> = (req: Request, ctx: RequestContext, params: P) => Promise<Response | unknown>;
+
+/**
+ * Envoltorio de route handlers: sesión + organización + permiso + límite de tasa
+ * + traducción de errores a JSON.
+ */
+export function withContext<P = Record<string, string>>(
+  permission: Permission,
+  handler: Handler<P>,
+  opts: { limit?: number; windowSeconds?: number } = {},
+) {
+  return async (req: Request, route: { params: Promise<P> }) => {
+    try {
+      const ctx = await getApiContext();
+      requirePermission(ctx, permission);
+      if (req.method !== 'GET') {
+        const rl = await rateLimit(
+          `api:${ctx.user.id}`,
+          opts.limit ?? 60,
+          opts.windowSeconds ?? 60,
+        );
+        if (!rl.allowed) return jsonError(429, 'rate_limited');
+      }
+      const result = await handler(req, ctx, await route.params);
+      return result instanceof Response ? result : NextResponse.json(result ?? { ok: true });
+    } catch (err) {
+      return toErrorResponse(err);
+    }
+  };
+}
+
+export async function readJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new DomainError('validation', 'invalid_json');
+  }
+}

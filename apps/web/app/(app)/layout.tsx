@@ -1,0 +1,89 @@
+import Link from 'next/link';
+import { cookies, headers } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
+import { CircleHelp, Settings } from 'lucide-react';
+import { can } from '@atalaya/core/rbac';
+import { FloatingActions } from '@/components/shell/floating';
+import { GlobalSearch } from '@/components/shell/global-search';
+import { Sidebar } from '@/components/shell/sidebar';
+import { UserMenu } from '@/components/shell/user-menu';
+import { getPageContext, getUserOrganizations } from '@/lib/context';
+import { env } from '@/lib/env';
+import { navForRole } from '@/lib/nav';
+import { SIDEBAR_COOKIE } from '@/lib/session-cookies';
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await getPageContext();
+  const [orgs, jar, h, t] = await Promise.all([
+    getUserOrganizations(ctx.user.id),
+    cookies(),
+    headers(),
+    getTranslations('topbar'),
+  ]);
+  const nav = navForRole(ctx.membership.role);
+  const settingsHref = nav.settings[0]?.href;
+
+  return (
+    <div className="flex min-h-screen">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded bg-accent px-3 py-2 text-accent-fg focus:not-sr-only focus:fixed focus:left-2 focus:top-2"
+      >
+        Saltar al contenido
+      </a>
+      <Sidebar
+        appName={env.appName}
+        shortcuts={nav.shortcuts}
+        groups={nav.groups}
+        initialCollapsed={jar.get(SIDEBAR_COOKIE)?.value === 'collapsed'}
+      />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur">
+          {can(ctx.membership.role, 'search:use') ? (
+            <GlobalSearch appName={env.appName} />
+          ) : (
+            <div className="flex-1" />
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            <Link
+              href="/help"
+              aria-label={t('help')}
+              title={t('help')}
+              className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-fg"
+            >
+              <CircleHelp aria-hidden className="size-5" />
+            </Link>
+            {settingsHref && (
+              <Link
+                href={settingsHref}
+                aria-label={t('settings')}
+                title={t('settings')}
+                className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-fg"
+              >
+                <Settings aria-hidden className="size-5" />
+              </Link>
+            )}
+            <UserMenu
+              user={{ name: ctx.user.name, email: ctx.user.email }}
+              role={ctx.membership.role}
+              currentOrgId={ctx.organization.id}
+              organizations={orgs.map((o) => ({
+                organizationId: o.organizationId,
+                name: o.name,
+                role: o.role,
+              }))}
+            />
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="flex-1 p-6 focus:outline-none">
+          {children}
+        </main>
+      </div>
+      <FloatingActions
+        support={env.supportWidget}
+        supportId={env.supportWidgetId}
+        nonce={h.get('x-nonce') ?? undefined}
+      />
+    </div>
+  );
+}

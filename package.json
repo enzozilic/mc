@@ -1,0 +1,38 @@
+{
+  "name": "atalaya",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test --concurrency=1",
+    "e2e": "playwright test --trace off",
+    "db:generate": "pnpm --filter @atalaya/db generate",
+    "db:migrate": "pnpm --filter @atalaya/db migrate:deploy",
+    "db:migrate:dev": "pnpm --filter @atalaya/db migrate:dev",
+    "db:seed": "pnpm --filter @atalaya/db seed",
+    "db:reset": "pnpm --filter @atalaya/db reset",
+    "format": "prettier --write .",
+    "db:setup": "pnpm --filter @atalaya/db run setup"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22.19.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.0",
+    "turbo": "^2.11.13",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0",
+    "dotenv": "^17.2.0",
+    "@next/eslint-plugin-next": "16.4.6"
+  }
+}

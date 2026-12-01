@@ -1,0 +1,73 @@
+import type { MailMessage } from './provider';
+
+export function escapeHtml(s: string): string {
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
+  );
+}
+
+function layout(
+  appName: string,
+  title: string,
+  body: string,
+  cta?: { label: string; url: string },
+) {
+  const button = cta
+    ? `<p style="margin:28px 0"><a href="${escapeHtml(cta.url)}" style="background:#0f4c5c;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">${escapeHtml(cta.label)}</a></p>
+       <p style="font-size:12px;color:#64748b">Si el botón no funciona, copia este enlace:<br>${escapeHtml(cta.url)}</p>`
+    : '';
+  return `<!doctype html><html lang="es"><body style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f6f8;padding:24px;color:#0f172a">
+  <div style="max-width:520px;margin:auto;background:#fff;border-radius:12px;padding:32px">
+    <p style="font-weight:700;color:#0f4c5c;margin:0 0 16px">${escapeHtml(appName)}</p>
+    <h1 style="font-size:20px;margin:0 0 16px">${escapeHtml(title)}</h1>
+    ${body}${button}
+  </div></body></html>`;
+}
+
+export function magicLinkEmail(p: { appName: string; to: string; url: string }): MailMessage {
+  const subject = `Tu enlace de acceso a ${p.appName}`;
+  return {
+    to: p.to,
+    subject,
+    html: layout(
+      p.appName,
+      'Inicia sesión',
+      `<p>Usa este enlace para entrar. Vence en 24 horas y solo sirve una vez.</p>`,
+      { label: 'Iniciar sesión', url: p.url },
+    ),
+    text: `Inicia sesión en ${p.appName}: ${p.url}\nEl enlace vence en 24 horas y solo sirve una vez.`,
+  };
+}
+
+export const ROLE_LABELS_ES: Record<string, string> = {
+  owner: 'Propietario',
+  admin: 'Administrador',
+  editor: 'Editor',
+  viewer: 'Lector',
+  sales: 'Ventas',
+  consultant: 'Consultor',
+  auditor: 'Auditor externo',
+};
+
+export function invitationEmail(p: {
+  appName: string;
+  to: string;
+  url: string;
+  organizationName: string;
+  inviterName: string;
+  role: string;
+}): MailMessage {
+  const role = ROLE_LABELS_ES[p.role] ?? p.role;
+  return {
+    to: p.to,
+    subject: `${p.inviterName} te invitó a ${p.organizationName} en ${p.appName}`,
+    html: layout(
+      p.appName,
+      `Te invitaron a ${p.organizationName}`,
+      `<p><strong>${escapeHtml(p.inviterName)}</strong> te invitó a unirte a <strong>${escapeHtml(p.organizationName)}</strong> con el rol <strong>${escapeHtml(role)}</strong>.</p><p>La invitación vence en 7 días.</p>`,
+      { label: 'Aceptar invitación', url: p.url },
+    ),
+    text: `${p.inviterName} te invitó a ${p.organizationName} (${role}). Acepta aquí: ${p.url}`,
+  };
+}

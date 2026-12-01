@@ -1,0 +1,52 @@
+import { MEMBER_INVITED_EVENT } from '@atalaya/core';
+import type { SystemPrisma } from '@atalaya/db/unsafe';
+import { invitationEmail, type MailProvider } from '@atalaya/email';
+import type { ClaimedEvent } from './relay';
+
+export interface HandlerDeps {
+  prisma: SystemPrisma;
+  mail: MailProvider;
+  appUrl: string;
+  appName: string;
+}
+
+interface MemberInvitedPayload {
+  invitationId: string;
+  email: string;
+  role: string;
+  organizationName: string;
+  inviterName: string;
+  token?: string;
+}
+
+async function onMemberInvited(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as MemberInvitedPayload;
+  if (!p.token) return; // ya enviado y depurado
+  const url = `${deps.appUrl.replace(/\/$/, '')}/invite/${p.token}`;
+  await deps.mail.send(
+    invitationEmail({
+      appName: deps.appName,
+      to: p.email,
+      url,
+      organizationName: p.organizationName,
+      inviterName: p.inviterName,
+      role: p.role,
+    }),
+  );
+  // El token en claro no debe quedar persistido una vez enviado el correo.
+  const { token: _omit, ...scrubbed } = p;
+  await deps.prisma.domainEvent.update({
+    where: { id: event.id },
+    data: { payload: { ...scrubbed } },
+  });
+}
+
+const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
+  [MEMBER_INVITED_EVENT]: onMemberInvited,
+};
+
+export async function handleDomainEvent(event: ClaimedEvent, deps: HandlerDeps): Promise<void> {
+  const handler = HANDLERS[event.type];
+  if (!handler) return; // eventos sin consumidor todavía (fases siguientes)
+  await handler(event, deps);
+}

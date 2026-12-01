@@ -1,0 +1,12 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma
+  - esbuild
+  - sharp
+  - msgpackr-extract
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@swc/core'

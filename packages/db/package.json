@@ -1,0 +1,35 @@
+{
+  "name": "@atalaya/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./unsafe": "./src/unsafe.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "migrate:deploy": "prisma migrate deploy",
+    "seed": "tsx src/seed/index.ts",
+    "reset": "prisma migrate reset --force && tsx src/seed/index.ts",
+    "rls:sql": "tsx src/rls-sql.ts",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "setup": "prisma migrate deploy && tsx src/seed/index.ts"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "pg": "^8.16.0",
+    "@atalaya/catalog": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.0",
+    "prisma": "7.10.1",
+    "tsx": "^4.20.0",
+    "vitest": "^4.0.0"
+  }
+}

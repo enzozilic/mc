@@ -1,0 +1,18 @@
+node_modules
+.next
+dist
+coverage
+.turbo
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+!.env.example
+packages/db/src/generated
+.mail-outbox
+playwright-report
+test-results
+.DS_Store
+# Texto normativo protegido: no se versiona mientras el repositorio sea público (DECISIONS D-04)
+docs/normas/*.pdf
+packages/catalog/data/*.full.json
