@@ -1,0 +1,146 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { can, check, DomainError, formatDate, formatDateTime, getDocument } from '@atalaya/core';
+import { Card, Table, Td, Th } from '@atalaya/ui';
+import { ModulePage } from '@/components/module-page';
+import { DOC_TONE, ToneBadge } from '@/components/sgsi/badges';
+import { PostButton, UploadForm } from '@/components/sgsi/client';
+import { getPageContext } from '@/lib/context';
+
+export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await getPageContext();
+  if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="documents" />;
+  const doc = await getDocument(ctx, id).catch((e) => {
+    if (e instanceof DomainError && e.code === 'not_found') notFound();
+    throw e;
+  });
+  const [t, td, tr, trules] = await Promise.all([
+    getTranslations('sgsi.ui'),
+    getTranslations('sgsi.docStatus'),
+    getTranslations('roles'),
+    getTranslations('rules'),
+  ]);
+  const tz = ctx.organization.timezone;
+  const reasonFor = (perm: Parameters<typeof check>[1]) => {
+    const c = check(ctx.membership.role, perm);
+    return c.allowed
+      ? null
+      : trules('requiresRoles', { roles: c.requiredRoles.map((r) => tr(r)).join(', ') });
+  };
+  const current = doc.versions.find((v) => v.id === doc.currentVersionId);
+  return (
+    <ModulePage moduleKey="documents">
+      <Link href="/documents" className="text-sm text-primary hover:underline">
+        ← {t('back')}
+      </Link>
+      <Card className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold">{doc.name}</h2>
+            {doc.description ? <p className="text-sm text-muted">{doc.description}</p> : null}
+            {doc.orgActivity ? (
+              <p className="text-xs text-muted">
+                {t('activity')}:{' '}
+                <Link
+                  href={`/implementation/${doc.orgActivity.id}`}
+                  className="text-primary hover:underline"
+                >
+                  {doc.orgActivity.activityTemplate.title}
+                </Link>
+              </p>
+            ) : null}
+          </div>
+          <ToneBadge tone={DOC_TONE[doc.status]!}>{td(doc.status)}</ToneBadge>
+        </div>
+        <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-muted">{t('version')}</dt>
+            <dd>{current?.versionLabel ?? '—'}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('approvedAt')}</dt>
+            <dd>{formatDate(doc.approvedAt, tz)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('expires')}</dt>
+            <dd>{formatDate(doc.expiresAt, tz)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">{t('requirements')}</dt>
+            <dd className="text-xs">
+              {[...new Set(doc.requirements.map((r) => r.requirement.code))].join(', ') || '—'}
+            </dd>
+          </div>
+        </dl>
+        <div className="flex flex-wrap items-start gap-3">
+          {doc.approvedAt ? (
+            <PostButton
+              url={`/api/v1/documents/${doc.id}/maintain`}
+              label={t('maintain')}
+              disabledReason={reasonFor('sgsi:write')}
+            />
+          ) : null}
+          {current && !current.approvedAt ? (
+            <PostButton
+              url={`/api/v1/documents/${doc.id}/approve`}
+              label={t('approve')}
+              variant="primary"
+              disabledReason={reasonFor('activities:approve')}
+            />
+          ) : null}
+        </div>
+        <p className="text-xs text-muted">{t('maintainHelp')}</p>
+        <UploadForm
+          url={`/api/v1/documents/${doc.id}/versions`}
+          label={t('newVersion')}
+          disabledReason={reasonFor('sgsi:write')}
+        />
+      </Card>
+      <Card className="space-y-3">
+        <h3 className="font-semibold">{t('versions')}</h3>
+        <Table>
+          <thead>
+            <tr>
+              <Th>{t('version')}</Th>
+              <Th>{t('document')}</Th>
+              <Th>{t('approvedAt')}</Th>
+              <Th />
+            </tr>
+          </thead>
+          <tbody>
+            {doc.versions.map((v) => (
+              <tr key={v.id}>
+                <Td>{v.versionLabel}</Td>
+                <Td>{v.file.fileName}</Td>
+                <Td>{v.approvedAt ? formatDateTime(v.approvedAt, tz) : td('draft')}</Td>
+                <Td>
+                  <a
+                    href={`/api/v1/documents/${doc.id}/file?version=${v.id}`}
+                    className="text-primary hover:underline"
+                  >
+                    {t('download')}
+                  </a>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Card>
+      {doc.reviews.length > 0 ? (
+        <Card className="space-y-2">
+          <h3 className="font-semibold">{t('reviews')}</h3>
+          <ul className="space-y-1 text-sm">
+            {doc.reviews.map((r) => (
+              <li key={r.id}>
+                {formatDateTime(r.createdAt, tz)} → {t('expires')} {formatDate(r.newExpiresAt, tz)}
+                {r.note ? <span className="text-muted"> · {r.note}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+    </ModulePage>
+  );
+}

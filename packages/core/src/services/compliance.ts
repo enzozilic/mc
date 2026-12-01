@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inSequence } from '../lib/sequence';
 import { PRIMARY_FRAMEWORK_KEY } from '@atalaya/catalog';
 import type { TenantDb, TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
@@ -40,7 +41,7 @@ export async function primaryFrameworkVersionId(tx: TenantTx): Promise<string> {
 export async function recomputeCompliance(db: TenantDb, organizationId: string, now = new Date()) {
   return db.run(async (tx) => {
     const fvId = await primaryFrameworkVersionId(tx);
-    const [requirements, applicability, docLinks] = await Promise.all([
+    const [requirements, applicability, docLinks] = await inSequence([
       tx.requirement.findMany({
         where: { frameworkVersionId: fvId, kind: { in: ['clause', 'control'] } },
         select: {
@@ -135,7 +136,7 @@ export async function getComplianceOverview(ctx: RequestContext) {
   requirePermission(ctx, 'sgsi:read');
   return ctx.db.run(async (tx) => {
     const fvId = await primaryFrameworkVersionId(tx);
-    const [reqs, statuses, soa] = await Promise.all([
+    const [reqs, statuses, soa] = await inSequence([
       tx.requirement.findMany({
         where: { frameworkVersionId: fvId },
         orderBy: { sortOrder: 'asc' },

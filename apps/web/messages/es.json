@@ -220,5 +220,102 @@
   "forbidden": {
     "title": "Sin acceso a este módulo",
     "body": "Tu rol ({role}) no permite ver esta sección."
+  },
+  "sgsi": {
+    "states": {
+      "not_started": "Sin comenzar",
+      "drafting": "Elaborando",
+      "in_consultant_review": "En revisión del consultor",
+      "changes_requested": "Con correcciones",
+      "in_approval": "En aprobación",
+      "awaiting_final_upload": "Falta documento final",
+      "communicating": "Comunicando",
+      "done": "Terminada"
+    },
+    "steps": {
+      "start": "Comenzar",
+      "draft": "Elaborar el documento editable",
+      "consultantReview": "Revisión del consultor",
+      "correct": "Corregir",
+      "approval": "Aprobación",
+      "finalUpload": "Subir el documento final",
+      "communicate": "Comunicar"
+    },
+    "actions": {
+      "start": "Comenzar",
+      "submit_for_review": "Enviar a revisión",
+      "request_changes": "Pedir correcciones",
+      "approve_review": "Aprobar revisión",
+      "resubmit": "Reenviar a revisión",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "upload_final": "Subir documento final",
+      "mark_communicated": "Marcar como comunicada",
+      "reopen": "Reabrir"
+    },
+    "errors": {
+      "invalid_transition": "La actividad cambió de estado; recarga la página.",
+      "activity_disabled": "La actividad está deshabilitada.",
+      "note_required": "Escribe una nota explicando el motivo.",
+      "final_document_required": "Sube primero el documento final.",
+      "unsupported_file_type": "Formato no admitido (PDF, Word, Excel, PowerPoint, PNG o JPG).",
+      "file_too_large": "El archivo supera 25 MB.",
+      "forbidden": "Tu rol no permite esta acción."
+    },
+    "docStatus": {
+      "draft": "Borrador",
+      "approved": "Vigente",
+      "expiring": "Por vencer",
+      "expired": "Vencido"
+    },
+    "compliance": {
+      "compliant": "Cumple",
+      "partial": "Parcial",
+      "non_compliant": "No cumple",
+      "not_applicable": "No aplica"
+    },
+    "ui": {
+      "progress": "{done} de {total} actividades · {percent} %",
+      "step": "Paso {step} de 7",
+      "requirements": "Cláusulas y controles",
+      "history": "Historial",
+      "links": "Documentos editables",
+      "addLink": "Agregar enlace",
+      "title": "Título",
+      "url": "URL",
+      "note": "Nota",
+      "finalDocument": "Documento final",
+      "upload": "Subir",
+      "owner": "Responsable",
+      "noOwner": "Sin responsable",
+      "disabled": "Deshabilitada",
+      "document": "Documento",
+      "version": "Versión",
+      "expires": "Vence",
+      "approvedAt": "Aprobado",
+      "status": "Estado",
+      "versions": "Versiones",
+      "reviews": "Revisiones",
+      "maintain": "Mantener documentación",
+      "maintainHelp": "Declara que la versión vigente sigue siendo válida y renueva el vencimiento.",
+      "newVersion": "Actualizar documentación",
+      "approve": "Aprobar versión",
+      "download": "Descargar",
+      "noDocuments": "Aún no hay documentos. Los documentos finales de Implementación aparecen aquí.",
+      "controls": "Controles del Anexo A",
+      "clauses": "Cláusulas 4–10",
+      "applicable": "Aplica",
+      "excluded": "Excluido",
+      "exclude": "Excluir",
+      "include": "Incluir",
+      "justification": "Justificación de la exclusión",
+      "evidences": "Evidencias {met}/{total}",
+      "recompute": "Recalcular",
+      "activity": "Actividad",
+      "back": "Volver",
+      "noLinks": "Sin enlaces",
+      "noHistory": "Sin movimientos",
+      "code": "Código"
+    }
   }
 }

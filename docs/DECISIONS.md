@@ -78,6 +78,20 @@ La extracción muestra que la traducción NYCE **no usa los mismos títulos** en
 
 Decisión propuesta: el catálogo usa el título de la **27001** (Anexo A, normativo) y guarda el de la 27002 solo como referencia. El test «títulos iguales» compara títulos normalizados (sin mayúsculas, tildes ni puntuación) y solo admite las diferencias listadas una por una en `packages/catalog/data/nmx-title-divergences.json`; cualquier otra diferencia hace fallar CI. Esa lista está marcada «pendiente de revisión del propietario». Alternativa: usar el título de la 27002, más descriptivo en algunos casos.
 
-## Evidencias derivadas (pendiente, Fase 2)
+## D-19 · El seed carga el catálogo desde el índice si faltan los `*.full.json`
 
-Aquí se listarán las evidencias con `derivada: true` para tu revisión.
+D-04 decía que el seed fallaría sin los JSON completos, pero CI no tiene los PDF y ejecuta `pnpm db:setup`. Resolución: el seed carga siempre códigos y títulos desde `nmx-index.json` (versionado) y añade texto, propósito, guía y atributos solo si existen los `*.full.json`; si faltan, avisa cómo generarlos y sigue. El cumplimiento no depende del texto, así que la app funciona igual.
+
+## D-20 · Códigos del Anexo A con prefijo `A.`
+
+Las cláusulas y los controles comparten números (5.1 Liderazgo vs. 5.1 Políticas…) y `Requirement` es único por `(frameworkVersionId, code)`. Los controles se guardan como `A.5.1` y los temas como `A.5`, como en la propia ISO/IEC 27001. En el plan de implementación (`packages/catalog/src/implementation.ts`) las cláusulas van sin prefijo y los controles con `A.`.
+
+## D-21 · Consultas en secuencia dentro de una transacción
+
+Dentro de `ctx.db.run` las consultas se encadenan con `inSequence` en vez de `Promise.all`: el cliente pg ejecuta una consulta a la vez por conexión y avisa de que pg@9 dejará de encolarlas. Los servicios de la Fase 1 que aún usan `Promise.all` (miembros, audit log, búsqueda) se migrarán igual.
+
+## Evidencias derivadas ⚠ requiere tu revisión
+
+Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.
+
+Todavía no hay evidencias de matriz, chequeo, capacitación o tarea: llegan con sus módulos (Activos, Riesgos, Monitoreo, Capacitaciones). El motor ya las evalúa.

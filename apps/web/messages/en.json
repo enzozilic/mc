@@ -220,5 +220,102 @@
   "forbidden": {
     "title": "No access to this module",
     "body": "Your role ({role}) cannot view this section."
+  },
+  "sgsi": {
+    "states": {
+      "not_started": "Not started",
+      "drafting": "Drafting",
+      "in_consultant_review": "In consultant review",
+      "changes_requested": "Changes requested",
+      "in_approval": "In approval",
+      "awaiting_final_upload": "Final document pending",
+      "communicating": "Communicating",
+      "done": "Done"
+    },
+    "steps": {
+      "start": "Start",
+      "draft": "Draft the editable document",
+      "consultantReview": "Consultant review",
+      "correct": "Correct",
+      "approval": "Approval",
+      "finalUpload": "Upload final document",
+      "communicate": "Communicate"
+    },
+    "actions": {
+      "start": "Start",
+      "submit_for_review": "Submit for review",
+      "request_changes": "Request changes",
+      "approve_review": "Approve review",
+      "resubmit": "Resubmit",
+      "approve": "Approve",
+      "reject": "Reject",
+      "upload_final": "Upload final document",
+      "mark_communicated": "Mark as communicated",
+      "reopen": "Reopen"
+    },
+    "errors": {
+      "invalid_transition": "The activity changed state; reload the page.",
+      "activity_disabled": "The activity is disabled.",
+      "note_required": "Write a note explaining why.",
+      "final_document_required": "Upload the final document first.",
+      "unsupported_file_type": "Unsupported format (PDF, Word, Excel, PowerPoint, PNG or JPG).",
+      "file_too_large": "File exceeds 25 MB.",
+      "forbidden": "Your role does not allow this action."
+    },
+    "docStatus": {
+      "draft": "Draft",
+      "approved": "Current",
+      "expiring": "Expiring",
+      "expired": "Expired"
+    },
+    "compliance": {
+      "compliant": "Compliant",
+      "partial": "Partial",
+      "non_compliant": "Non-compliant",
+      "not_applicable": "Not applicable"
+    },
+    "ui": {
+      "progress": "{done} of {total} activities · {percent}%",
+      "step": "Step {step} of 7",
+      "requirements": "Clauses and controls",
+      "history": "History",
+      "links": "Editable documents",
+      "addLink": "Add link",
+      "title": "Title",
+      "url": "URL",
+      "note": "Note",
+      "finalDocument": "Final document",
+      "upload": "Upload",
+      "owner": "Owner",
+      "noOwner": "No owner",
+      "disabled": "Disabled",
+      "document": "Document",
+      "version": "Version",
+      "expires": "Expires",
+      "approvedAt": "Approved",
+      "status": "Status",
+      "versions": "Versions",
+      "reviews": "Reviews",
+      "maintain": "Keep documentation",
+      "maintainHelp": "Confirms the current version is still valid and renews the expiry date.",
+      "newVersion": "Update documentation",
+      "approve": "Approve version",
+      "download": "Download",
+      "noDocuments": "No documents yet. Final documents from Implementation appear here.",
+      "controls": "Annex A controls",
+      "clauses": "Clauses 4–10",
+      "applicable": "Applies",
+      "excluded": "Excluded",
+      "exclude": "Exclude",
+      "include": "Include",
+      "justification": "Exclusion justification",
+      "evidences": "Evidence {met}/{total}",
+      "recompute": "Recompute",
+      "activity": "Activity",
+      "back": "Back",
+      "noLinks": "No links",
+      "noHistory": "No activity",
+      "code": "Code"
+    }
   }
 }

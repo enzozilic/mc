@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inSequence } from '../lib/sequence';
 import type { TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
@@ -43,7 +44,7 @@ export async function getImplementationOverview(ctx: RequestContext) {
   requirePermission(ctx, 'sgsi:read');
   return ctx.db.run(async (tx) => {
     const fvId = await ensureOrgActivities(tx, ctx.organization.id);
-    const [phases, activities] = await Promise.all([
+    const [phases, activities] = await inSequence([
       tx.activityPhase.findMany({
         where: { frameworkVersionId: fvId },
         orderBy: { number: 'asc' },
