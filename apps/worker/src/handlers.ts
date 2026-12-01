@@ -2,6 +2,7 @@ import {
   COMPLIANCE_EVENTS,
   MEMBER_INVITED_EVENT,
   recomputeCompliance,
+  scanDomain,
   syncAutomatedTasks,
 } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
@@ -20,6 +21,8 @@ export interface HandlerDeps {
    * retrasar los correos. Sin él (tests) se recalcula en línea.
    */
   scheduleRecompute?: (organizationId: string) => Promise<void>;
+  /** Escaneo de un dominio nuevo en la cola `scans` (red, puede tardar segundos). */
+  scheduleDomainScan?: (organizationId: string, domainId: string) => Promise<void>;
 }
 
 interface MemberInvitedPayload {
@@ -61,8 +64,18 @@ async function onComplianceRelevant(event: ClaimedEvent, deps: HandlerDeps) {
   await syncAutomatedTasks(db, event.organizationId);
 }
 
+async function onDomainAdded(event: ClaimedEvent, deps: HandlerDeps) {
+  const { domainId } = event.payload as { domainId: string };
+  if (deps.scheduleDomainScan) return deps.scheduleDomainScan(event.organizationId, domainId);
+  await scanDomain(
+    forTenant({ organizationId: event.organizationId }, deps.prisma),
+    domainId,
+  ).catch(() => undefined);
+}
+
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
   [MEMBER_INVITED_EVENT]: onMemberInvited,
+  'domain.added': onDomainAdded,
   ...Object.fromEntries(COMPLIANCE_EVENTS.map((t) => [t, onComplianceRelevant])),
 };
 

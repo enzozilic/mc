@@ -17,6 +17,7 @@ const UNSAFE_ALLOWED = [
   'apps/worker/**',
   'apps/web/auth.ts',
   'apps/web/lib/context.ts',
+  'apps/web/lib/ingest.ts',
   'apps/web/lib/org-switch.ts',
   'apps/web/app/setup/actions.ts',
   'apps/web/app/invite/**',

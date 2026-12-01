@@ -4,12 +4,13 @@ import { createMailProvider } from '@atalaya/email';
 import { claimPendingEvents, type ClaimedEvent } from './relay';
 import { handleDomainEvent } from './handlers';
 import { runDailyJobs } from './jobs';
-import { recomputeCompliance, syncAutomatedTasks } from '@atalaya/core';
+import { recomputeCompliance, scanDomain, syncAutomatedTasks } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 
 const QUEUE = 'domain-events';
 const JOBS_QUEUE = 'scheduled-jobs';
 const COMPLIANCE_QUEUE = 'compliance';
+const SCANS_QUEUE = 'scans';
 /** Espera tras el último evento de una ráfaga antes de recalcular. */
 const RECOMPUTE_DEBOUNCE_MS = Number(process.env.RECOMPUTE_DEBOUNCE_MS ?? 1500);
 const POLL_MS = Number(process.env.OUTBOX_POLL_MS ?? 2000);
@@ -34,7 +35,17 @@ async function main() {
   const connection = redisConnection();
   const queue = new Queue<ClaimedEvent>(QUEUE, { connection });
   const compliance = new Queue<{ organizationId: string }>(COMPLIANCE_QUEUE, { connection });
+  const scans = new Queue<{ organizationId: string; domainId: string }>(SCANS_QUEUE, {
+    connection,
+  });
   const deps = {
+    scheduleDomainScan: async (organizationId: string, domainId: string) => {
+      await scans.add(
+        'scan',
+        { organizationId, domainId },
+        { jobId: `scan-${domainId}-${Date.now()}`, attempts: 2, removeOnComplete: 100 },
+      );
+    },
     scheduleRecompute: async (organizationId: string) => {
       // Debounce de BullMQ: reemplaza el job retrasado de la misma organización.
       await compliance.add(
@@ -109,6 +120,12 @@ async function main() {
     },
     { connection, concurrency: 2 },
   );
+  const scansWorker = new Worker<{ organizationId: string; domainId: string }>(
+    SCANS_QUEUE,
+    async (job) =>
+      scanDomain(forTenant({ organizationId: job.data.organizationId }, prisma), job.data.domainId),
+    { connection, concurrency: 3 },
+  );
   const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), { connection });
   console.log(`[worker] escuchando outbox cada ${POLL_MS} ms (cola ${QUEUE})`);
 
@@ -117,6 +134,8 @@ async function main() {
     await worker.close();
     await jobsWorker.close();
     await complianceWorker.close();
+    await scansWorker.close();
+    await scans.close();
     await compliance.close();
     await jobs.close();
     await queue.close();

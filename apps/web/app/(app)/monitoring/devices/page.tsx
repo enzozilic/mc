@@ -1,5 +1,167 @@
+import { getTranslations } from 'next-intl/server';
+import { Laptop } from 'lucide-react';
+import { can, formatDateTime, listDevices } from '@atalaya/core';
+import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
+import { CreateTokenForm } from '@/components/monitoring/client';
+import { OUTCOME_TONE } from '@/components/monitoring/results';
+import { Disclosure, EntityForm, RowAction } from '@/components/registers/client';
+import { ToneBadge } from '@/components/sgsi/badges';
+import { getPageContext } from '@/lib/context';
+import { reasonResolver } from '@/lib/reasons';
 
-export default function DevicesPage() {
-  return <ModulePage moduleKey="devices" />;
+export const metadata = { title: 'Dispositivos' };
+
+const COLUMNS = [
+  ['device.disk_encryption', 'disk'],
+  ['device.antivirus', 'av'],
+  ['device.up_to_date', 'updates'],
+  ['device.screen_lock', 'lock'],
+] as const;
+
+export default async function DevicesPage() {
+  const ctx = await getPageContext();
+  if (!can(ctx.membership.role, 'monitoring:read')) return <ModulePage moduleKey="devices" />;
+  const [{ devices, tokens }, t, reason] = await Promise.all([
+    listDevices(ctx),
+    getTranslations('monitoring'),
+    reasonResolver(ctx),
+  ]);
+  const manage = reason('monitoring:manage');
+  const tz = ctx.organization.timezone;
+  const tri = ['true', 'false'].map((v) => ({
+    value: v,
+    label: v === 'true' ? t('yes') : t('no'),
+  }));
+  return (
+    <ModulePage moduleKey="devices">
+      {devices.length === 0 ? (
+        <EmptyState icon={<Laptop />} title={t('noDevices')} />
+      ) : (
+        <Table>
+          <thead>
+            <tr>
+              <Th>{t('hostname')}</Th>
+              <Th>{t('owner')}</Th>
+              {COLUMNS.map(([, k]) => (
+                <Th key={k}>{t(k)}</Th>
+              ))}
+              <Th>{t('lastSeen')}</Th>
+              <Th />
+            </tr>
+          </thead>
+          <tbody>
+            {devices.map((d) => (
+              <tr key={d.id}>
+                <Td>
+                  <span className="font-medium">{d.hostname}</span>
+                  <span className="block text-xs text-muted">
+                    {[d.os, d.source].filter(Boolean).join(' · ')}
+                  </span>
+                </Td>
+                <Td>{d.person ? `${d.person.firstName} ${d.person.lastName}` : '—'}</Td>
+                {COLUMNS.map(([key, k]) => {
+                  const r = d.checks.find((c) => c.checkKey === key);
+                  return (
+                    <Td key={k}>
+                      {r ? (
+                        <ToneBadge tone={OUTCOME_TONE[r.status]}>
+                          {t(`outcome.${r.status}`)}
+                        </ToneBadge>
+                      ) : (
+                        '—'
+                      )}
+                    </Td>
+                  );
+                })}
+                <Td className="text-xs">{formatDateTime(d.lastSeenAt, tz)}</Td>
+                <Td>
+                  <RowAction
+                    url={`/api/v1/monitoring/devices/${d.id}`}
+                    method="DELETE"
+                    label={t('remove')}
+                    variant="danger"
+                    disabledReason={manage}
+                  />
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      )}
+      <Disclosure summary={t('addDevice')}>
+        <ManualDeviceForm
+          tri={tri}
+          disabledReason={manage}
+          labels={{
+            hostname: t('hostname'),
+            os: t('os'),
+            ownerEmail: t('ownerEmail'),
+            disk: t('disk'),
+            av: t('av'),
+            updates: t('updates'),
+            lock: t('lock'),
+            save: t('addDevice'),
+          }}
+        />
+      </Disclosure>
+      <Card className="space-y-3">
+        <h2 className="font-semibold">{t('tokens')}</h2>
+        <p className="text-xs text-muted">{t('ingestHelp')}</p>
+        <CreateTokenForm disabledReason={manage} />
+        <ul className="space-y-1 text-sm">
+          {tokens.map((tk) => (
+            <li key={tk.id} className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{tk.name}</span>
+              <span className="text-xs text-muted">
+                {t('lastUsed')}: {formatDateTime(tk.lastUsedAt, tz)}
+              </span>
+              {tk.revokedAt ? (
+                <ToneBadge tone="neutral">{t('revoked')}</ToneBadge>
+              ) : (
+                <RowAction
+                  url={`/api/v1/monitoring/tokens/${tk.id}`}
+                  method="DELETE"
+                  label={t('revoke')}
+                  variant="danger"
+                  disabledReason={manage}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </ModulePage>
+  );
+}
+
+/** El formulario manual envía booleanos; EntityForm trabaja con strings, así que se adapta aquí. */
+function ManualDeviceForm({
+  tri,
+  disabledReason,
+  labels,
+}: {
+  tri: { value: string; label: string }[];
+  disabledReason: string | null;
+  labels: Record<
+    'hostname' | 'os' | 'ownerEmail' | 'disk' | 'av' | 'updates' | 'lock' | 'save',
+    string
+  >;
+}) {
+  return (
+    <EntityForm
+      fields={[
+        { name: 'hostname', label: labels.hostname, type: 'text', required: true },
+        { name: 'os', label: labels.os, type: 'text' },
+        { name: 'ownerEmail', label: labels.ownerEmail, type: 'email' },
+        { name: 'diskEncrypted', label: labels.disk, type: 'select', options: tri },
+        { name: 'antivirus', label: labels.av, type: 'select', options: tri },
+        { name: 'upToDate', label: labels.updates, type: 'select', options: tri },
+        { name: 'screenLock', label: labels.lock, type: 'select', options: tri },
+      ]}
+      url="/api/v1/monitoring/devices"
+      submitLabel={labels.save}
+      disabledReason={disabledReason}
+    />
+  );
 }

@@ -7,6 +7,7 @@ import { requirePermission } from '../context';
 import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
 import { accessIssues, assetGaps, matrixComplete, riskGaps } from '../registers/rules';
+import { aggregateCheck } from '../monitoring/checks';
 import {
   complianceScore,
   emptyFacts,
@@ -24,6 +25,7 @@ export const COMPLIANCE_EVENTS = [
   'control.applicability_changed',
   'register.changed',
   'person.terminated',
+  'monitoring.checked',
 ] as const;
 
 /** Una revisión de accesos cuenta como vigente durante 4 meses (trimestral + margen). */
@@ -80,6 +82,7 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
       facts.documentsByEvidence.set(l.evidenceRequirementId!, list);
     }
     await loadMatrixFacts(tx, facts, now);
+    await loadCheckFacts(tx, facts);
     const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
 
     const results = requirements.map((r) =>
@@ -125,6 +128,16 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     }
     return { evaluated: results.length };
   });
+}
+
+async function loadCheckFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>) {
+  const rows = await tx.checkResult.findMany({ select: { checkKey: true, status: true } });
+  const byKey = new Map<string, ('pass' | 'fail' | 'error')[]>();
+  for (const r of rows) byKey.set(r.checkKey, [...(byKey.get(r.checkKey) ?? []), r.status]);
+  for (const [key, statuses] of byKey) {
+    const agg = aggregateCheck(statuses);
+    if (agg) facts.checks.set(`check:${key}`, agg);
+  }
 }
 
 async function loadMatrixFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>, now: Date) {

@@ -6,7 +6,7 @@ const ownerEmail = `sgsi-owner-${run}@e2e.test`;
 const orgName = `SGSI E2E ${run}`;
 
 const pdf = {
-  name: 'politica-criptografia.pdf',
+  name: 'inteligencia-amenazas.pdf',
   mimeType: 'application/pdf',
   buffer: Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'),
 };
@@ -40,12 +40,10 @@ test.describe.serial('Fase 2: Implementación → Documentos → Cumplimiento', 
     await expect(page.getByText('Cumple 0 · Parcial 0 · No cumple 93 · No aplica 0')).toBeVisible();
   });
 
-  test('recorre los 7 pasos y el control A.8.24 pasa a cumplir', async () => {
+  test('recorre los 7 pasos y el control A.5.7 pasa a cumplir', async () => {
     await page.goto('/implementation');
-    await page.getByRole('link', { name: /Política de uso de criptografía/ }).click();
-    await expect(
-      page.getByRole('heading', { name: 'Política de uso de criptografía' }),
-    ).toBeVisible();
+    await page.getByRole('link', { name: /Inteligencia de amenazas/ }).click();
+    await expect(page.getByRole('heading', { name: 'Inteligencia de amenazas' })).toBeVisible();
 
     // 1–2: comenzar y enlazar el borrador editable.
     await step(page, 'Comenzar', 'Elaborando');
@@ -88,7 +86,7 @@ test.describe.serial('Fase 2: Implementación → Documentos → Cumplimiento', 
 
     // El worker recalcula al recibir los eventos; el botón fuerza el recálculo si aún no pasó.
     await page.goto('/compliance');
-    const row = page.getByRole('row', { name: /A\.8\.24/ });
+    const row = page.getByRole('row', { name: /A\.5\.7\b/ });
     await expect(async () => {
       await page.reload();
       await expect(row.getByText('Cumple', { exact: true })).toBeVisible({ timeout: 1000 });
@@ -98,9 +96,9 @@ test.describe.serial('Fase 2: Implementación → Documentos → Cumplimiento', 
 
   test('el documento final queda en Documentos, vigente y descargable', async () => {
     await page.goto('/documents');
-    const row = page.getByRole('row', { name: /Política de uso de criptografía/ });
+    const row = page.getByRole('row', { name: /Inteligencia de amenazas/ });
     await expect(row.getByText('Vigente')).toBeVisible();
-    await row.getByRole('link', { name: 'Política de uso de criptografía' }).click();
+    await row.getByRole('link', { name: 'Inteligencia de amenazas' }).click();
 
     const download = page.waitForEvent('download');
     await page.getByRole('link', { name: 'Descargar' }).click();

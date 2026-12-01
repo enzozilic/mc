@@ -322,6 +322,14 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
       }),
       tx.taskAssignmentRule.findMany(),
     ]);
+    const failing = await tx.checkResult.findMany({
+      where: { status: 'fail' },
+      select: {
+        id: true,
+        targetRef: true,
+        check: { select: { title: true, provider: true, severity: true } },
+      },
+    });
     const cfg = parseRiskMatrixConfig(settings?.riskMatrixConfig);
     const desired = desiredAutomatedTasks(
       {
@@ -347,6 +355,13 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
         accessReviews: reviews.map((c) => ({
           ...c,
           pending: c.items.filter((i) => i.decision === 'pending').length,
+        })),
+        failingChecks: failing.map((f) => ({
+          id: f.id,
+          title: f.check.title,
+          provider: f.check.provider,
+          targetRef: f.targetRef,
+          severity: f.check.severity,
         })),
       },
       now,

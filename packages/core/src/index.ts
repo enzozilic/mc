@@ -22,3 +22,6 @@ export * from './services/registers';
 export * from './tasks/automation';
 export * from './onboarding/steps';
 export * from './services/workspace';
+export * from './monitoring/domains';
+export * from './monitoring/checks';
+export * from './services/monitoring';

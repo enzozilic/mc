@@ -1,4 +1,11 @@
-import { recomputeCompliance, refreshDocumentStatuses, syncAutomatedTasks } from '@atalaya/core';
+import {
+  listMonitoringTargets,
+  recomputeCompliance,
+  refreshDocumentStatuses,
+  scanDomain,
+  syncAutomatedTasks,
+  syncIntegration,
+} from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
 
@@ -8,6 +15,16 @@ import type { SystemPrisma } from '@atalaya/db/unsafe';
  */
 export async function runDailyJobs(prisma: SystemPrisma, now = new Date()) {
   const docs = await refreshDocumentStatuses(prisma, now);
+  // Monitoreo: reescaneo de dominios y sincronización de integraciones (errores por objetivo no cortan el job).
+  const targets = await listMonitoringTargets(prisma);
+  for (const d of targets.domains) {
+    await scanDomain(forTenant({ organizationId: d.organizationId }, prisma), d.id).catch(
+      (e: Error) => console.warn(`[worker] escaneo de dominio ${d.id} falló: ${e.message}`),
+    );
+  }
+  for (const i of targets.integrations) {
+    await syncIntegration(forTenant({ organizationId: i.organizationId }, prisma), i.id);
+  }
   const orgs = await prisma.organization.findMany({ select: { id: true } });
   for (const o of orgs) {
     const db = forTenant({ organizationId: o.id }, prisma);

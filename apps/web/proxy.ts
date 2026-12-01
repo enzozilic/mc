@@ -2,7 +2,15 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp, securityHeaders } from './lib/security-headers';
 import { SESSION_COOKIES } from './lib/session-cookies';
 
-const PUBLIC_PREFIXES = ['/login', '/invite', '/help', '/trust', '/api/auth', '/api/v1/health'];
+const PUBLIC_PREFIXES = [
+  '/login',
+  '/invite',
+  '/help',
+  '/trust',
+  '/api/auth',
+  '/api/v1/health',
+  '/api/v1/ingest',
+];
 
 function isPublic(pathname: string) {
   return PUBLIC_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

@@ -58,7 +58,30 @@ export interface AutomationSnapshot {
     dueAt: Date;
     pending: number;
   }[];
+  /** Resultados de monitoreo en falla (por objetivo). Opcional para compatibilidad. */
+  failingChecks?: {
+    id: string;
+    title: string;
+    provider: string;
+    targetRef: string;
+    severity: string;
+  }[];
 }
+
+const CHECK_CATEGORY: Record<string, TaskCategory> = {
+  domains: 'domains',
+  mdm: 'devices',
+  aws: 'cloud',
+  azure: 'cloud',
+  gcp: 'cloud',
+};
+const SEVERITY_PRIORITY: Record<string, Priority> = {
+  critical: 'very_high',
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+  info: 'very_low',
+};
 
 const key = (sourceType: string, sourceId: string, kind: string) =>
   `${sourceType}:${sourceId}:${kind}`;
@@ -176,6 +199,17 @@ export function desiredAutomatedTasks(s: AutomationSnapshot, now = new Date()): 
         dueDate: c.dueAt,
       });
     }
+  }
+  for (const c of s.failingChecks ?? []) {
+    const target = c.targetRef.replace(/^[a-z_]+:/, '');
+    add({
+      kind: 'fail',
+      sourceType: 'check',
+      sourceId: c.id,
+      category: CHECK_CATEGORY[c.provider] ?? 'app_security',
+      priority: SEVERITY_PRIORITY[c.severity] ?? 'medium',
+      title: `${c.title}${target ? ` (${target})` : ''}`,
+    });
   }
   return out;
 }

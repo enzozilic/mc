@@ -11,6 +11,7 @@ import {
   hasFullCatalog,
   loadNmxFull,
   loadNmxIndex,
+  CHECKS,
   MATRIX_EVIDENCES,
   NMX_IMPLEMENTATION_PLAN,
   parseRequirementKey,
@@ -203,6 +204,36 @@ export async function seedNmxCatalog(prisma: SystemPrisma, log: (m: string) => v
       },
     });
     evidences += 1;
+  }
+  // Chequeos de monitoreo: definición global, controles que respaldan y evidencia `check`.
+  for (const c of CHECKS) {
+    const { controls, ...def } = c;
+    await prisma.checkDefinition.upsert({ where: { key: c.key }, update: def, create: def });
+    for (const ctl of controls) {
+      const { code } = parseRequirementKey(ctl);
+      const requirementId = ids.get(controlDbCode(code));
+      if (!requirementId) throw new Error(`Control ${ctl} del chequeo ${c.key} no existe`);
+      await prisma.checkRequirement.upsert({
+        where: { checkKey_requirementId: { checkKey: c.key, requirementId } },
+        update: {},
+        create: { checkKey: c.key, requirementId },
+      });
+      const evCode = `${code}-${c.key}`;
+      await prisma.evidenceRequirement.upsert({
+        where: { requirementId_code: { requirementId, code: evCode } },
+        update: { title: c.title },
+        create: {
+          requirementId,
+          code: evCode,
+          title: c.title,
+          sourceType: 'check',
+          sourceKey: `check:${c.key}`,
+          fuente: `PROY-NMX-I-27001-NYCE-2022 Anexo A, control ${code}`,
+          derivada: true,
+        },
+      });
+      evidences += 1;
+    }
   }
   log(
     `✔ Catálogo NMX: ${index.clauses.length} cláusulas, ${index.controls.length} controles, ` +

@@ -109,6 +109,18 @@ Las tareas automáticas se calculan a partir del estado actual de los módulos d
 - **Límite por ruta:** `withContext({ limit })` compartía el bucket general del usuario, así que tras 5 llamadas cualesquiera una ruta con `limit: 5` respondía 429. Ahora el límite general (60/min) aplica a toda la API y `limit` usa un bucket propio por ruta con ids normalizados.
 - **`REDIS_URL` con índice:** el worker ignoraba `/N` (y usuario/TLS) al conectar BullMQ. Ahora respeta índice, credenciales y `rediss://`.
 
+## D-26 · Conectores: GitHub real; el resto «Próximamente» ⚠ requiere tu confirmación
+
+Google Workspace, Microsoft 365, Slack, Jira, AWS, Azure y GCP necesitan OAuth o SDK y, sobre todo, una app registrada en cada proveedor (client id/secret, URLs de retorno, revisión de permisos) que debe crear el propietario del producto. Para no fingir chequeos, esos conectores se muestran como «Próximamente» y no se pueden conectar. GitHub funciona de verdad con un token de solo lectura: 2FA obligatorio en la organización, como máximo 3 owners y protección de la rama por defecto en los 30 repositorios con push más reciente. El catálogo (`packages/catalog/src/checks.ts`) y la interfaz de conectores ya admiten agregar los demás. Dime por cuál seguir y con qué cuentas de prueba.
+
+## D-27 · Escaneo de dominios y SSRF
+
+El servidor se conecta a dominios que escribe el cliente. Solo se aceptan nombres públicos (sin IP, puerto ni TLD internos); se resuelven y se rechaza el escaneo si alguna IP es privada, local, de enlace local (incluido 169.254.169.254) o reservada. TLS y HTTP se conectan a la IP ya validada (sin segunda resolución: no hay DNS rebinding), con 8 s de timeout, sin seguir redirecciones y sin leer el cuerpo. DKIM se busca en selectores habituales. Se escanea al agregar el dominio (cola `scans`), con «Escanear ahora» y en el job diario. El límite de dominios es el del plan (o `maxDomainsOverride`).
+
+## D-28 · Chequeos como evidencia y tareas
+
+Cada chequeo respalda uno o más controles del Anexo A (`CHECKS[].controls`, derivado) y genera una evidencia `check:<clave>`: cumple si todos los objetivos (dominios, equipos, repositorios) pasan; sin objetivos queda «faltante». Por eso A.8.24 ya no se cumple solo con la política de criptografía: además exige TLS y HSTS correctos. Cada resultado en falla crea una tarea automática (prioridad según severidad) que se cierra sola al pasar. Un equipo sin reportar en 30 días deja sus chequeos «sin datos». Las credenciales de integraciones se guardan cifradas con AES-256-GCM (`ENCRYPTION_KEY`), nunca se devuelven por la API y se borran al desconectar.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.
@@ -122,4 +134,4 @@ Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir de
 | A.5.15, A.5.18, A.6.5  | Matriz de accesos              | todo acceso tiene evidencia de alta, las personas dadas de baja no tienen accesos activos y toda revocación tiene evidencia |
 | A.5.18                 | Revisión de accesos            | hay una campaña cerrada en los últimos 120 días                                                                             |
 
-Todavía no hay evidencias de chequeo, capacitación o tarea: llegan con sus módulos.
+**Evidencias de chequeo (Fase 5, 28 más):** una por chequeo y control según `CHECKS` en `packages/catalog/src/checks.ts` (D-28). Todavía no hay evidencias de capacitación o tarea: llegan con sus módulos.

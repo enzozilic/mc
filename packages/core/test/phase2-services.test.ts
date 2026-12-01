@@ -79,7 +79,7 @@ describe('Implementación: flujo de 7 pasos', () => {
   });
 
   it('recorre los 7 pasos con los roles correctos y alimenta Documentos y Cumplimiento', async () => {
-    const a = await activityByKey('criptografia');
+    const a = await activityByKey('inteligencia-amenazas');
     await transitionActivity(owner, a.id, { action: 'start' });
     await addActivityLink(owner, a.id, { title: 'Borrador', url: 'https://docs.example.com/x' });
     await expect(
@@ -125,8 +125,9 @@ describe('Implementación: flujo de 7 pasos', () => {
 
     await recomputeCompliance(owner.db, owner.organization.id);
     const overview = await getComplianceOverview(owner);
-    const tech = overview.themes.find((t) => t.code === 'A.8')!;
-    expect(tech.items.find((c) => c.code === 'A.8.24')?.status).toBe('compliant');
+    // A.5.7 solo exige el documento de la actividad (A.8.24 además exige monitoreo de dominios).
+    const org = overview.themes.find((t) => t.code === 'A.5')!;
+    expect(org.items.find((c) => c.code === 'A.5.7')?.status).toBe('compliant');
     expect(overview.controlsScore).toEqual(
       expect.objectContaining({ applicable: 93, compliant: 1, percent: 1 }),
     );

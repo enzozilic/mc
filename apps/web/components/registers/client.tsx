@@ -9,7 +9,7 @@ export type FieldSpec =
   | {
       name: string;
       label: string;
-      type: 'text' | 'email' | 'date' | 'url' | 'number';
+      type: 'text' | 'email' | 'date' | 'url' | 'number' | 'password';
       required?: boolean;
       min?: number;
       max?: number;
@@ -143,6 +143,7 @@ export function EntityForm({
             <Input
               id={id(f)}
               type={f.type === 'list' ? 'text' : f.type}
+              autoComplete={f.type === 'password' ? 'off' : undefined}
               placeholder={f.type === 'list' ? f.placeholder : undefined}
               min={'min' in f ? f.min : undefined}
               max={'max' in f ? f.max : undefined}

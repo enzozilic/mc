@@ -1,0 +1,539 @@
+/**
+ * Fase 5: Monitoreo (dominios, dispositivos, apps y cloud) e Integraciones.
+ */
+import { createHash, randomBytes } from 'node:crypto';
+import { z } from 'zod';
+import { CHECKS, PROVIDERS, type CheckProvider } from '@atalaya/catalog';
+import type { TenantDb, TenantTx } from '@atalaya/db';
+import type { RequestContext } from '../context';
+import { requirePermission } from '../context';
+import { audit, emitEvent } from '../audit';
+import { DomainError } from '../lib/errors';
+import { inSequence } from '../lib/sequence';
+import {
+  evaluateDomain,
+  nodeScanDeps,
+  normalizeHostname,
+  observeDomain,
+  type CheckOutcomeResult,
+  type ScanDeps,
+} from '../monitoring/domains';
+import {
+  decryptJson,
+  encryptJson,
+  evaluateDevice,
+  runGithubChecks,
+  type GithubCredentials,
+} from '../monitoring/checks';
+
+export const MONITORING_EVENT = 'monitoring.checked';
+
+/**
+ * Guarda los resultados de un objetivo (dominio, equipo, integración): marca la
+ * primera falla y la resolución, y borra los resultados de chequeos que ya no
+ * aplican a ese objetivo.
+ */
+export async function recordCheckResults(
+  tx: TenantTx,
+  organizationId: string,
+  targetRef: string,
+  results: readonly CheckOutcomeResult[],
+  link: { domainId?: string; integrationId?: string },
+  now = new Date(),
+) {
+  for (const r of results) {
+    const prev = await tx.checkResult.findUnique({
+      where: { organizationId_checkKey_targetRef: { organizationId, checkKey: r.key, targetRef } },
+    });
+    const failing = r.status === 'fail';
+    const data = {
+      status: r.status,
+      details: r.details as object,
+      lastRunAt: now,
+      firstFailedAt: failing ? (prev?.status === 'fail' ? prev.firstFailedAt : now) : null,
+      resolvedAt: failing ? null : prev?.status === 'fail' ? now : (prev?.resolvedAt ?? null),
+      domainId: link.domainId ?? null,
+      integrationId: link.integrationId ?? null,
+    };
+    await tx.checkResult.upsert({
+      where: { organizationId_checkKey_targetRef: { organizationId, checkKey: r.key, targetRef } },
+      update: data,
+      create: { organizationId, checkKey: r.key, targetRef, ...data },
+    });
+  }
+}
+
+async function checked(tx: TenantTx, organizationId: string, source: string) {
+  await tx.domainEvent.create({
+    data: { organizationId, type: MONITORING_EVENT, payload: { source } },
+  });
+}
+
+export async function listCheckResults(
+  ctx: RequestContext,
+  provider: CheckProvider | CheckProvider[],
+) {
+  requirePermission(ctx, 'monitoring:read');
+  const providers = Array.isArray(provider) ? provider : [provider];
+  return ctx.db.run((tx) =>
+    tx.checkResult.findMany({
+      where: { check: { provider: { in: providers } } },
+      include: {
+        check: { select: { title: true, severity: true, remediation: true, provider: true } },
+      },
+      orderBy: [{ status: 'asc' }, { targetRef: 'asc' }],
+    }),
+  );
+}
+
+// ── Dominios ─────────────────────────────────────────────────────────────
+
+async function domainLimit(tx: TenantTx) {
+  const [settings, org] = await inSequence([
+    tx.organizationSettings.findFirst(),
+    tx.organization.findFirst({ include: { plan: true } }),
+  ]);
+  return settings?.maxDomainsOverride ?? org?.plan?.maxDomains ?? 1;
+}
+
+export async function listDomains(ctx: RequestContext) {
+  requirePermission(ctx, 'monitoring:read');
+  return ctx.db.run(async (tx) => {
+    const [domains, max] = await inSequence([
+      tx.monitoredDomain.findMany({
+        orderBy: { hostname: 'asc' },
+        include: {
+          checkResults: {
+            include: { check: { select: { title: true, severity: true, remediation: true } } },
+          },
+        },
+      }),
+      domainLimit(tx),
+    ]);
+    return { domains, max };
+  });
+}
+
+export async function addDomain(ctx: RequestContext, raw: unknown) {
+  requirePermission(ctx, 'monitoring:manage');
+  const { hostname: input } = z.object({ hostname: z.string().max(260) }).parse(raw);
+  const hostname = normalizeHostname(input);
+  if (!hostname) throw new DomainError('validation', 'invalid_hostname');
+  return ctx.db.run(async (tx) => {
+    const [count, max] = [await tx.monitoredDomain.count(), await domainLimit(tx)];
+    if (count >= max) throw new DomainError('conflict', 'domain_limit_reached', { max });
+    if (await tx.monitoredDomain.findFirst({ where: { hostname } }))
+      throw new DomainError('conflict', 'domain_exists');
+    const d = await tx.monitoredDomain.create({
+      data: { organizationId: ctx.organization.id, hostname },
+    });
+    await audit(tx, ctx, {
+      action: 'domain.added',
+      entityType: 'MonitoredDomain',
+      entityId: d.id,
+      after: d,
+    });
+    await emitEvent(tx, ctx, 'domain.added', { domainId: d.id });
+    return d;
+  });
+}
+
+export async function removeDomain(ctx: RequestContext, id: string) {
+  requirePermission(ctx, 'monitoring:manage');
+  return ctx.db.run(async (tx) => {
+    const d = await tx.monitoredDomain.findUnique({ where: { id } });
+    if (!d) throw new DomainError('not_found');
+    await tx.monitoredDomain.delete({ where: { id } }); // en cascada: sus resultados
+    await audit(tx, ctx, {
+      action: 'domain.removed',
+      entityType: 'MonitoredDomain',
+      entityId: id,
+      before: d,
+    });
+    await checked(tx, ctx.organization.id, 'domain.removed');
+  });
+}
+
+/** Escanea un dominio (red fuera de la transacción) y guarda los resultados. */
+export async function scanDomain(
+  db: TenantDb,
+  domainId: string,
+  deps?: ScanDeps,
+  now = new Date(),
+) {
+  const d = await db.run((tx) => tx.monitoredDomain.findUnique({ where: { id: domainId } }));
+  if (!d) throw new DomainError('not_found');
+  const obs = await observeDomain(d.hostname, deps ?? (await nodeScanDeps()));
+  const results = evaluateDomain(obs, now);
+  const summary = {
+    pass: results.filter((r) => r.status === 'pass').length,
+    fail: results.filter((r) => r.status === 'fail').length,
+    error: results.filter((r) => r.status === 'error').length,
+    address: obs.address,
+    resolveError: obs.resolveError ?? null,
+  };
+  await db.run(async (tx) => {
+    await recordCheckResults(
+      tx,
+      d.organizationId,
+      `domain:${d.hostname}`,
+      results,
+      { domainId: d.id },
+      now,
+    );
+    await tx.monitoredDomain.update({
+      where: { id: d.id },
+      data: { lastScanAt: now, lastSummary: summary },
+    });
+    await checked(tx, d.organizationId, 'domain.scanned');
+  });
+  return summary;
+}
+
+export async function scanDomainNow(ctx: RequestContext, id: string, deps?: ScanDeps) {
+  requirePermission(ctx, 'monitoring:manage');
+  const summary = await scanDomain(ctx.db, id, deps);
+  await ctx.db.run((tx) =>
+    audit(tx, ctx, {
+      action: 'domain.scanned',
+      entityType: 'MonitoredDomain',
+      entityId: id,
+      after: summary,
+    }),
+  );
+  return summary;
+}
+
+// ── Dispositivos ─────────────────────────────────────────────────────────
+
+export async function listDevices(ctx: RequestContext) {
+  requirePermission(ctx, 'monitoring:read');
+  return ctx.db.run(async (tx) => {
+    const [devices, results, tokens, people] = await inSequence([
+      tx.device.findMany({
+        orderBy: { hostname: 'asc' },
+        include: { person: { select: { firstName: true, lastName: true } } },
+      }),
+      tx.checkResult.findMany({
+        where: { check: { provider: 'mdm' } },
+        select: { targetRef: true, checkKey: true, status: true },
+      }),
+      tx.ingestToken.findMany({ where: { kind: 'devices' }, orderBy: { createdAt: 'desc' } }),
+      tx.person.findMany({ where: { status: 'active' }, orderBy: { lastName: 'asc' } }),
+    ]);
+    return {
+      devices: devices.map((d) => ({
+        ...d,
+        checks: results.filter((r) => r.targetRef === `device:${d.hostname}`),
+      })),
+      tokens: tokens.map(({ tokenHash: _h, ...t }) => t),
+      people,
+    };
+  });
+}
+
+/** Booleano opcional: acepta true/false y los strings "true"/"false" de un formulario; vacío = sin dato. */
+const triState = z.preprocess(
+  (v) => (v === 'true' ? true : v === 'false' ? false : v === '' ? null : v),
+  z.boolean().nullable().optional(),
+);
+
+export const devicePayloadSchema = z.object({
+  hostname: z.string().trim().min(1).max(253),
+  os: z.string().trim().max(120).optional().nullable(),
+  serial: z.string().trim().max(120).optional().nullable(),
+  ownerEmail: z.preprocess(
+    (v) => (v === '' ? null : v),
+    z.email().toLowerCase().optional().nullable(),
+  ),
+  diskEncrypted: triState,
+  antivirus: triState,
+  upToDate: triState,
+  screenLock: triState,
+});
+
+export const deviceBatchSchema = z.object({
+  devices: z.array(devicePayloadSchema).min(1).max(500),
+});
+
+/** Alta/actualización de equipos (agente, MDM o manual) y sus chequeos. */
+export async function upsertDevices(
+  db: TenantDb,
+  organizationId: string,
+  raw: unknown,
+  source: string,
+  now = new Date(),
+) {
+  const { devices } = deviceBatchSchema.parse(raw);
+  return db.run(async (tx) => {
+    let upserted = 0;
+    for (const d of devices) {
+      const person = d.ownerEmail
+        ? await tx.person.findFirst({ where: { email: d.ownerEmail } })
+        : null;
+      const data = {
+        os: d.os ?? null,
+        serial: d.serial ?? null,
+        diskEncrypted: d.diskEncrypted ?? null,
+        antivirus: d.antivirus ?? null,
+        upToDate: d.upToDate ?? null,
+        screenLock: d.screenLock ?? null,
+        lastSeenAt: now,
+        source,
+        ...(person ? { personId: person.id } : {}),
+      };
+      const dev = await tx.device.upsert({
+        where: { organizationId_hostname: { organizationId, hostname: d.hostname } },
+        update: data,
+        create: { organizationId, hostname: d.hostname, ...data },
+      });
+      await recordCheckResults(
+        tx,
+        organizationId,
+        `device:${dev.hostname}`,
+        evaluateDevice(dev, now),
+        {},
+        now,
+      );
+      upserted += 1;
+    }
+    await checked(tx, organizationId, `devices.${source}`);
+    return { upserted };
+  });
+}
+
+export async function upsertDeviceManually(ctx: RequestContext, raw: unknown) {
+  requirePermission(ctx, 'monitoring:manage');
+  const device = devicePayloadSchema.parse(raw);
+  const r = await upsertDevices(ctx.db, ctx.organization.id, { devices: [device] }, 'manual');
+  await ctx.db.run((tx) =>
+    audit(tx, ctx, {
+      action: 'device.saved',
+      entityType: 'Device',
+      entityId: device.hostname,
+      after: device,
+    }),
+  );
+  return r;
+}
+
+export async function removeDevice(ctx: RequestContext, id: string) {
+  requirePermission(ctx, 'monitoring:manage');
+  return ctx.db.run(async (tx) => {
+    const d = await tx.device.findUnique({ where: { id } });
+    if (!d) throw new DomainError('not_found');
+    await tx.checkResult.deleteMany({ where: { targetRef: `device:${d.hostname}` } });
+    await tx.device.delete({ where: { id } });
+    await audit(tx, ctx, {
+      action: 'device.removed',
+      entityType: 'Device',
+      entityId: id,
+      before: d,
+    });
+    await checked(tx, ctx.organization.id, 'device.removed');
+  });
+}
+
+export const hashIngestToken = (token: string) => createHash('sha256').update(token).digest('hex');
+
+/** Crea un token de ingesta; el valor en claro se muestra una sola vez. */
+export async function createIngestToken(ctx: RequestContext, raw: unknown) {
+  requirePermission(ctx, 'monitoring:manage');
+  const { name, kind } = z
+    .object({
+      name: z.string().trim().min(2).max(80),
+      kind: z.enum(['devices', 'incidents']).default('devices'),
+    })
+    .parse(raw);
+  const token = `atl_${kind === 'devices' ? 'dev' : 'inc'}_${randomBytes(24).toString('base64url')}`;
+  return ctx.db.run(async (tx) => {
+    const t = await tx.ingestToken.create({
+      data: { organizationId: ctx.organization.id, kind, name, tokenHash: hashIngestToken(token) },
+    });
+    await audit(tx, ctx, {
+      action: 'ingest_token.created',
+      entityType: 'IngestToken',
+      entityId: t.id,
+      after: { name, kind },
+    });
+    return { id: t.id, name, kind, token };
+  });
+}
+
+export async function revokeIngestToken(ctx: RequestContext, id: string) {
+  requirePermission(ctx, 'monitoring:manage');
+  return ctx.db.run(async (tx) => {
+    const t = await tx.ingestToken.findUnique({ where: { id } });
+    if (!t) throw new DomainError('not_found');
+    await tx.ingestToken.update({ where: { id }, data: { revokedAt: new Date() } });
+    await audit(tx, ctx, {
+      action: 'ingest_token.revoked',
+      entityType: 'IngestToken',
+      entityId: id,
+    });
+  });
+}
+
+// ── Integraciones ────────────────────────────────────────────────────────
+
+const credentialSchemas = {
+  github: z.object({
+    org: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9-]{1,39}$/, 'Organización inválida'),
+    token: z.string().trim().min(20).max(255),
+  }),
+} as const;
+
+type ConnectableProvider = keyof typeof credentialSchemas;
+
+const RUNNERS: Record<ConnectableProvider, (creds: never) => Promise<CheckOutcomeResult[]>> = {
+  github: (c: GithubCredentials) => runGithubChecks(c),
+};
+
+export async function listIntegrations(ctx: RequestContext) {
+  requirePermission(ctx, 'monitoring:read');
+  const rows = await ctx.db.run((tx) => tx.integration.findMany());
+  return PROVIDERS.filter((p) => p.provider !== 'domains' && p.provider !== 'mdm').map((p) => {
+    const row = rows.find((r) => r.provider === p.provider);
+    const config = (row?.config ?? {}) as Record<string, unknown>;
+    return {
+      ...p,
+      id: row?.id ?? null,
+      status: row?.status ?? 'disconnected',
+      lastSyncAt: row?.lastSyncAt ?? null,
+      lastError: row?.lastError ?? null,
+      account: typeof config.account === 'string' ? config.account : null,
+      checks: CHECKS.filter((c) => c.provider === p.provider).map((c) => c.title),
+    };
+  });
+}
+
+/**
+ * Conecta un proveedor: valida las credenciales ejecutando sus chequeos, las guarda
+ * cifradas (nunca se devuelven) y registra los resultados.
+ */
+export async function connectIntegration(
+  ctx: RequestContext,
+  provider: string,
+  raw: unknown,
+  runner?: (creds: never) => Promise<CheckOutcomeResult[]>,
+) {
+  requirePermission(ctx, 'integrations:manage');
+  const info = PROVIDERS.find((p) => p.provider === provider);
+  if (!info) throw new DomainError('not_found');
+  if (!(provider in credentialSchemas)) throw new DomainError('conflict', 'provider_not_available');
+  const p = provider as ConnectableProvider;
+  const creds = credentialSchemas[p].parse(raw);
+  await ctx.db.run(async (tx) => {
+    const org = await tx.organization.findFirst({ include: { plan: true } });
+    const used = await tx.integration.count({
+      where: { status: { not: 'disconnected' }, provider: { not: p } },
+    });
+    if (used >= (org?.plan?.maxIntegrations ?? 3))
+      throw new DomainError('conflict', 'integration_limit_reached');
+  });
+  let results: CheckOutcomeResult[];
+  try {
+    results = await (runner ?? RUNNERS[p])(creds as never);
+  } catch (e) {
+    throw new DomainError('validation', 'integration_credentials_invalid', {
+      cause: (e as Error).message.slice(0, 120),
+    });
+  }
+  return ctx.db.run(async (tx) => {
+    const data = {
+      status: 'connected' as const,
+      encryptedCredentials: new Uint8Array(encryptJson(creds)),
+      config: { account: 'org' in creds ? creds.org : null },
+      lastSyncAt: new Date(),
+      lastError: null,
+    };
+    const integ = await tx.integration.upsert({
+      where: { organizationId_provider: { organizationId: ctx.organization.id, provider: p } },
+      update: data,
+      create: { organizationId: ctx.organization.id, provider: p, ...data },
+    });
+    await recordCheckResults(
+      tx,
+      ctx.organization.id,
+      `${p}:${'org' in creds ? creds.org : ''}`,
+      results,
+      { integrationId: integ.id },
+    );
+    await audit(tx, ctx, {
+      action: 'integration.connected',
+      entityType: 'Integration',
+      entityId: integ.id,
+      after: { provider: p },
+    });
+    await checked(tx, ctx.organization.id, `integration.${p}`);
+    return { id: integ.id, results: results.length };
+  });
+}
+
+export async function disconnectIntegration(ctx: RequestContext, provider: string) {
+  requirePermission(ctx, 'integrations:manage');
+  return ctx.db.run(async (tx) => {
+    const integ = await tx.integration.findFirst({ where: { provider: provider as never } });
+    if (!integ) throw new DomainError('not_found');
+    await tx.checkResult.deleteMany({ where: { integrationId: integ.id } });
+    await tx.integration.update({
+      where: { id: integ.id },
+      data: { status: 'disconnected', encryptedCredentials: null, lastError: null },
+    });
+    await audit(tx, ctx, {
+      action: 'integration.disconnected',
+      entityType: 'Integration',
+      entityId: integ.id,
+      after: { provider },
+    });
+    await checked(tx, ctx.organization.id, `integration.${provider}`);
+  });
+}
+
+/** Vuelve a ejecutar los chequeos de una integración conectada (job diario o botón). */
+export async function syncIntegration(
+  db: TenantDb,
+  integrationId: string,
+  runner?: (creds: never) => Promise<CheckOutcomeResult[]>,
+) {
+  const integ = await db.run((tx) => tx.integration.findUnique({ where: { id: integrationId } }));
+  if (!integ || integ.status === 'disconnected' || !integ.encryptedCredentials)
+    return { skipped: true };
+  const p = integ.provider as ConnectableProvider;
+  if (!(p in RUNNERS)) return { skipped: true };
+  const creds = decryptJson<GithubCredentials>(integ.encryptedCredentials);
+  try {
+    const results = await (runner ?? RUNNERS[p])(creds as never);
+    await db.run(async (tx) => {
+      await recordCheckResults(tx, integ.organizationId, `${p}:${creds.org}`, results, {
+        integrationId: integ.id,
+      });
+      await tx.integration.update({
+        where: { id: integ.id },
+        data: { status: 'connected', lastSyncAt: new Date(), lastError: null },
+      });
+      await checked(tx, integ.organizationId, `integration.${p}`);
+    });
+    return { skipped: false, results: results.length };
+  } catch (e) {
+    await db.run((tx) =>
+      tx.integration.update({
+        where: { id: integ.id },
+        data: { status: 'error', lastError: (e as Error).message.slice(0, 500) },
+      }),
+    );
+    return { skipped: false, error: (e as Error).message };
+  }
+}
+
+export async function syncIntegrationNow(ctx: RequestContext, provider: string) {
+  requirePermission(ctx, 'integrations:manage');
+  const integ = await ctx.db.run((tx) =>
+    tx.integration.findFirst({ where: { provider: provider as never } }),
+  );
+  if (!integ) throw new DomainError('not_found');
+  return syncIntegration(ctx.db, integ.id);
+}
