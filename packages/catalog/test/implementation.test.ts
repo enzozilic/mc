@@ -42,3 +42,14 @@ describe('plan de implementación NMX', () => {
     expect(evidenceCode('6.1.2', 2)).toBe('C6.1.2-E2');
   });
 });
+
+describe('evidencias sugeridas por control', () => {
+  it('hay al menos dos sugerencias para cada uno de los 93 controles', async () => {
+    const { SUGGESTED_EVIDENCES } = await import('../src');
+    const missing = loadNmxIndex().controls.filter(
+      (c) => (SUGGESTED_EVIDENCES[c.code]?.length ?? 0) < 2,
+    );
+    expect(missing.map((c) => c.code)).toEqual([]);
+    expect(Object.keys(SUGGESTED_EVIDENCES)).toHaveLength(93);
+  });
+});

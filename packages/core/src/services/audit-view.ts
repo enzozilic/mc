@@ -63,11 +63,36 @@ export async function getAuditView(ctx: RequestContext) {
         select: { checkKey: true, targetRef: true, status: true, lastRunAt: true },
       }),
     ]);
+    // Evidencias cargadas por control (D-38).
+    const uploads = await tx.controlEvidence.findMany({
+      where: { deletedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        requirementId: true,
+        evidenceRequirementId: true,
+        title: true,
+        description: true,
+        status: true,
+        approvedAt: true,
+        validUntil: true,
+        files: {
+          select: {
+            file: { select: { id: true, fileName: true, storageKey: true, mimeType: true } },
+          },
+        },
+      },
+    });
     const st = new Map(statuses.map((s) => [s.requirementId, s]));
     const link = new Map(links.map((l) => [l.evidenceRequirementId, l]));
     const ap = new Map(applic.map((a) => [a.requirementId, a]));
     return reqs
-      .filter((r) => r.evidences.length > 0 || r.kind === 'control')
+      .filter(
+        (r) =>
+          r.evidences.length > 0 ||
+          r.kind === 'control' ||
+          uploads.some((u) => u.requirementId === r.id),
+      )
       .map((r) => ({
         id: r.id,
         code: r.code,
@@ -79,6 +104,7 @@ export async function getAuditView(ctx: RequestContext) {
             : (st.get(r.id)?.status ?? 'non_compliant'),
         justification:
           ap.get(r.id)?.applicable === false ? (ap.get(r.id)?.justification ?? null) : null,
+        uploads: uploads.filter((u) => u.requirementId === r.id),
         evidences: r.evidences.map((e) => ({
           ...e,
           status: link.get(e.id)?.status ?? 'missing',
@@ -170,7 +196,29 @@ export async function buildAuditPackage(
         });
       }
     }
-    if (r.evidences.length === 0)
+    for (const u of r.uploads.filter((x) => x.status === 'approved')) {
+      rows.push([
+        r.code,
+        r.kind,
+        r.title,
+        r.status,
+        'cargada',
+        u.title,
+        'Evidencia cargada por la organización',
+        'manual',
+        'no',
+        u.validUntil && u.validUntil < now ? 'invalid' : 'valid',
+        u.validUntil,
+        u.files.map((f) => f.file.fileName).join(' | ') || (u.description ?? ''),
+      ]);
+      for (const f of u.files) {
+        entries.push({
+          path: `evidencias/${r.code}/${f.file.fileName}`,
+          data: await readFile(f.file.storageKey),
+        });
+      }
+    }
+    if (r.evidences.length === 0 && r.uploads.length === 0)
       rows.push([
         r.code,
         r.kind,
@@ -198,6 +246,7 @@ export async function buildAuditPackage(
           '',
           'indice.csv: una fila por evidencia de cada cláusula y control (estado, fuente y respaldo).',
           'documentos/<código>/: versión vigente de cada documento aprobado que respalda el requisito.',
+          'evidencias/<código>/: capturas y archivos de las evidencias cargadas y aprobadas por control.',
           'Las evidencias "derivadas" las definió la plataforma a partir del plan de implementación; no son texto de la norma.',
         ].join('\r\n'),
       ),

@@ -303,7 +303,11 @@
       "training_needs_questions": "The training has no questions.",
       "no_people_in_scope": "No active people in the chosen scope.",
       "already_passed": "That person already passed.",
-      "lessons_required": "Record lessons learned (at least 10 characters) before closing."
+      "lessons_required": "Record lessons learned (at least 10 characters) before closing.",
+      "evidence_not_of_control": "That required evidence does not belong to this control.",
+      "suggestion_not_found": "Suggestion not found.",
+      "evidence_empty": "Add at least one file or a description before approving.",
+      "too_many_files": "Up to 20 files per evidence."
     },
     "docStatus": {
       "draft": "Draft",
@@ -989,5 +993,41 @@
       "document_expired": "Document expired",
       "integration_failed": "Integration failure"
     }
+  },
+  "controlEvidence": {
+    "title": "Control evidence",
+    "back": "Back to Compliance",
+    "required": "Required evidence",
+    "uploaded": "Uploaded evidence",
+    "suggestions": "Suggested evidence",
+    "suggestionsHelp": "Evidence ideas for this control. Pick one to start or create your own.",
+    "use": "Use",
+    "used": "Uploaded",
+    "newEvidence": "New evidence",
+    "newFree": "Create custom evidence",
+    "titleField": "Title",
+    "description": "Description",
+    "covers": "Fulfils required evidence (optional)",
+    "coversNone": "Supporting only",
+    "validUntil": "Valid until (optional)",
+    "create": "Create",
+    "addFile": "Upload screenshot or file",
+    "files": "Files",
+    "noFiles": "No files yet.",
+    "approve": "Approve",
+    "unapprove": "Remove approval",
+    "delete": "Delete",
+    "confirmDelete": "Delete this evidence?",
+    "removeFile": "Remove",
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved"
+    },
+    "approvedHint": "Once approved, it fulfils the linked required evidence while valid. Changing its content returns it to draft.",
+    "empty": "No evidence uploaded for this control yet.",
+    "manage": "Evidence",
+    "edit": "Edit",
+    "save": "Save",
+    "expired": "Expired"
   }
 }

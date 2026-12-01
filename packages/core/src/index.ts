@@ -35,3 +35,4 @@ export * from './lib/pdf';
 export * from './services/operations';
 export * from './services/training-public';
 export * from './services/notifications';
+export * from './services/control-evidence';

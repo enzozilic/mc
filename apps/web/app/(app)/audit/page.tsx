@@ -69,7 +69,13 @@ export default async function AuditPage({
           <Card key={r.id} className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-medium">
-                <span className="font-mono text-xs text-muted">{r.code}</span> {r.title}
+                <Link
+                  href={`/compliance/controls/${r.id}`}
+                  className="font-mono text-xs text-primary hover:underline"
+                >
+                  {r.code}
+                </Link>{' '}
+                {r.title}
               </h2>
               <ToneBadge tone={CONTROL_TONE[r.status]!}>{tc(r.status as 'compliant')}</ToneBadge>
             </div>
@@ -77,6 +83,26 @@ export default async function AuditPage({
               <p className="text-xs text-muted">
                 {t('excluded')}: {r.justification}
               </p>
+            ) : null}
+            {r.uploads.length > 0 ? (
+              <ul className="space-y-1 text-sm">
+                {r.uploads.map((u) => (
+                  <li
+                    key={u.id}
+                    className="flex flex-wrap items-start justify-between gap-2 border-t border-border pt-1"
+                  >
+                    <span>
+                      {u.title}{' '}
+                      <span className="text-xs text-muted">
+                        · {u.files.length} {u.files.length === 1 ? 'archivo' : 'archivos'}
+                      </span>
+                    </span>
+                    <ToneBadge tone={u.status === 'approved' ? 'success' : 'neutral'}>
+                      {u.status === 'approved' ? 'Aprobada' : 'Borrador'}
+                    </ToneBadge>
+                  </li>
+                ))}
+              </ul>
             ) : null}
             {r.evidences.length > 0 ? (
               <ul className="space-y-1 text-sm">

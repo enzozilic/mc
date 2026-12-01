@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { can, check, getComplianceOverview } from '@atalaya/core';
 import { Card, Table, Td, Th } from '@atalaya/ui';
@@ -74,7 +75,14 @@ export default async function CompliancePage() {
               <tbody>
                 {section.items.map((item) => (
                   <tr key={item.id}>
-                    <Td className="font-mono text-xs">{item.code}</Td>
+                    <Td className="font-mono text-xs">
+                      <Link
+                        href={`/compliance/controls/${item.id}`}
+                        className="text-primary hover:underline"
+                      >
+                        {item.code}
+                      </Link>
+                    </Td>
                     <Td>
                       {item.title}
                       {!item.applicable && item.justification ? (

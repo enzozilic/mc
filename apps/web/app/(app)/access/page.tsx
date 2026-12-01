@@ -54,7 +54,7 @@ export default async function AccessPage() {
       {systems.length === 0 ? (
         <Card className="text-sm text-muted">
           {t('noSystems')}{' '}
-          <Link href="/settings/access" className="text-primary hover:underline">
+          <Link href="/settings/access" className="text-primary underline">
             →
           </Link>
         </Card>

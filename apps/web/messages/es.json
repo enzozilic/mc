@@ -303,7 +303,11 @@
       "training_needs_questions": "La capacitación no tiene preguntas.",
       "no_people_in_scope": "No hay personas activas en el alcance elegido.",
       "already_passed": "Esa persona ya aprobó.",
-      "lessons_required": "Registra las lecciones aprendidas (mínimo 10 caracteres) antes de cerrar."
+      "lessons_required": "Registra las lecciones aprendidas (mínimo 10 caracteres) antes de cerrar.",
+      "evidence_not_of_control": "Esa evidencia requerida no pertenece a este control.",
+      "suggestion_not_found": "Sugerencia no encontrada.",
+      "evidence_empty": "Agrega al menos un archivo o una descripción antes de aprobar.",
+      "too_many_files": "Máximo 20 archivos por evidencia."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -989,5 +993,41 @@
       "document_expired": "Documento vencido",
       "integration_failed": "Falla de una integración"
     }
+  },
+  "controlEvidence": {
+    "title": "Evidencias del control",
+    "back": "Volver a Cumplimiento",
+    "required": "Evidencias requeridas",
+    "uploaded": "Evidencias cargadas",
+    "suggestions": "Evidencias sugeridas",
+    "suggestionsHelp": "Ideas de evidencia para este control. Elige una para empezar o crea una libre.",
+    "use": "Usar",
+    "used": "Cargada",
+    "newEvidence": "Nueva evidencia",
+    "newFree": "Crear evidencia libre",
+    "titleField": "Título",
+    "description": "Descripción",
+    "covers": "Cumple la evidencia requerida (opcional)",
+    "coversNone": "Solo como respaldo",
+    "validUntil": "Vigente hasta (opcional)",
+    "create": "Crear",
+    "addFile": "Subir captura o archivo",
+    "files": "Archivos",
+    "noFiles": "Sin archivos todavía.",
+    "approve": "Aprobar",
+    "unapprove": "Quitar aprobación",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta evidencia?",
+    "removeFile": "Quitar",
+    "status": {
+      "draft": "Borrador",
+      "approved": "Aprobada"
+    },
+    "approvedHint": "Al aprobarla, cumple la evidencia requerida asociada mientras esté vigente. Si cambias su contenido vuelve a borrador.",
+    "empty": "Aún no hay evidencias cargadas para este control.",
+    "manage": "Evidencias",
+    "edit": "Editar",
+    "save": "Guardar",
+    "expired": "Vencida"
   }
 }

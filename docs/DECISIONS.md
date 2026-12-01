@@ -162,6 +162,10 @@ El job diario reenvía el enlace a quienes no aprobaron, cada 3 días y como má
 - Accesibilidad: test automático con axe (WCAG 2.1 A/AA) sobre las 19 pantallas principales, que falla ante violaciones graves o críticas. Se corrigió el nombre accesible del menú de usuario (WCAG 2.5.3).
 - Las consultas dentro de transacciones usan `inSequence` en todos los servicios (D-21 completado).
 
+## D-38 · Evidencias por control (capturas y archivos)
+
+Cada control (y cláusula) tiene una página de evidencias (`/compliance/controls/:id`, enlazada desde Cumplimiento y Auditoría) donde se cargan capturas (PNG/JPG), PDF u otros archivos con título, descripción y vigencia opcional. Hay **evidencias sugeridas para los 93 controles** (`packages/catalog/src/evidence-suggestions.ts`, contenido propio) y se pueden crear evidencias libres. Owner/admin las aprueban; al aprobarse y asociarse a una evidencia requerida del control, la **cumplen** mientras estén vigentes, sea cual sea su tipo (documento, matriz, chequeo…), lo que permite respaldar con capturas lo que aún no se automatiza. Cambiar el contenido o agregar archivos las devuelve a borrador. Sin asociar, quedan como respaldo. Aparecen en Auditoría y en el ZIP (`evidencias/<código>/`). Tablas nuevas `ControlEvidence` y `ControlEvidenceFile`, con RLS.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.

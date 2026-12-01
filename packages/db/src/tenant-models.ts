@@ -69,6 +69,8 @@ export const TENANT_MODELS = [
   'AiConversation',
   'AiMessage',
   'DocumentChunk',
+  'ControlEvidence',
+  'ControlEvidenceFile',
 ] as const;
 
 export type TenantModel = (typeof TENANT_MODELS)[number];

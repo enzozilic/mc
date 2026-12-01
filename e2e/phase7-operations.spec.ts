@@ -45,7 +45,9 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
 
     await page.goto('/trainings');
     await expect(
-      page.getByRole('listitem').filter({ hasText: 'Concientización en seguridad de la información' }),
+      page
+        .getByRole('listitem')
+        .filter({ hasText: 'Concientización en seguridad de la información' }),
     ).toBeVisible();
     const before = new Date(Date.now() - 1000);
     const camp = section(page, 'Lanzar campaña');
@@ -72,7 +74,8 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
     const groups = learner.getByRole('group');
     for (let i = 0; i < 5; i++) {
       const g = groups.nth(i);
-      if (i < 2) await g.getByRole('radio').first().check(); // incorrectas en P1 y P2
+      if (i < 2)
+        await g.getByRole('radio').first().check(); // incorrectas en P1 y P2
       else await g.getByLabel(CORRECT[i]!, { exact: true }).check();
     }
     await learner.getByRole('button', { name: 'Enviar respuestas' }).click();

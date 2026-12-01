@@ -72,6 +72,16 @@ export function evaluateEvidence(
 ): EvidenceEvaluation {
   const base = { evidenceRequirementId: ev.id, code: ev.code, sourceId: null, validUntil: null };
   const key = ev.sourceKey ?? '';
+  // Evidencia cargada y aprobada para este requisito (capturas, registros): cumple
+  // cualquiera sea el tipo de fuente mientras esté vigente (D-38).
+  const uploaded = facts.manual.get(ev.id);
+  if (
+    ev.sourceType !== 'manual' &&
+    uploaded &&
+    (!uploaded.validUntil || uploaded.validUntil.getTime() > now.getTime())
+  ) {
+    return { ...base, status: 'valid', sourceId: 'manual', validUntil: uploaded.validUntil };
+  }
   switch (ev.sourceType) {
     case 'document': {
       const docs = facts.documentsByEvidence.get(ev.id) ?? [];

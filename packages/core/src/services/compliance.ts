@@ -85,6 +85,7 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     await loadMatrixFacts(tx, facts, now);
     await loadCheckFacts(tx, facts);
     await loadOperationalFacts(tx, facts, now);
+    await loadUploadedEvidenceFacts(tx, facts);
     const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
 
     const results = requirements.map((r) =>
@@ -185,6 +186,31 @@ async function loadOperationalFacts(tx: TenantTx, facts: ReturnType<typeof empty
           (p.endDate ?? p.updatedAt).getTime() >= since.getTime(),
       ),
     );
+  }
+}
+
+/** Evidencias cargadas por control, aprobadas y asociadas a una evidencia requerida (D-38). */
+async function loadUploadedEvidenceFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>) {
+  const rows = await tx.controlEvidence.findMany({
+    where: {
+      status: 'approved',
+      deletedAt: null,
+      evidenceRequirementId: { not: null },
+      approvedAt: { not: null },
+    },
+    select: { evidenceRequirementId: true, approvedAt: true, validUntil: true },
+  });
+  for (const r of rows) {
+    const prev = facts.manual.get(r.evidenceRequirementId!);
+    // Gana la de vencimiento más lejano (sin vencimiento = la mejor).
+    const better =
+      !prev ||
+      (prev.validUntil !== null && (r.validUntil === null || r.validUntil > prev.validUntil));
+    if (better)
+      facts.manual.set(r.evidenceRequirementId!, {
+        approvedAt: r.approvedAt!,
+        validUntil: r.validUntil,
+      });
   }
 }
 
