@@ -17,3 +17,5 @@ export * from './services/compliance';
 export * from './services/documents';
 export * from './services/implementation';
 export * from './services/jobs';
+export * from './registers/rules';
+export * from './services/registers';

@@ -9,6 +9,12 @@ export interface HandlerDeps {
   mail: MailProvider;
   appUrl: string;
   appName: string;
+  /**
+   * Programa un recálculo de cumplimiento de la organización. En producción va a
+   * una cola propia con debounce (una ráfaga de eventos = un recálculo) para no
+   * retrasar los correos. Sin él (tests) se recalcula en línea.
+   */
+  scheduleRecompute?: (organizationId: string) => Promise<void>;
 }
 
 interface MemberInvitedPayload {
@@ -44,6 +50,7 @@ async function onMemberInvited(event: ClaimedEvent, deps: HandlerDeps) {
 
 /** Recalcula el cumplimiento de la organización del evento (idempotente). */
 async function onComplianceRelevant(event: ClaimedEvent, deps: HandlerDeps) {
+  if (deps.scheduleRecompute) return deps.scheduleRecompute(event.organizationId);
   await recomputeCompliance(
     forTenant({ organizationId: event.organizationId }, deps.prisma),
     event.organizationId,

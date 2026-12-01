@@ -6,6 +6,7 @@ import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
 import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
+import { accessIssues, assetGaps, matrixComplete, riskGaps } from '../registers/rules';
 import {
   complianceScore,
   emptyFacts,
@@ -21,7 +22,12 @@ export const COMPLIANCE_EVENTS = [
   'document.maintained',
   'document.status_changed',
   'control.applicability_changed',
+  'register.changed',
+  'person.terminated',
 ] as const;
+
+/** Una revisión de accesos cuenta como vigente durante 4 meses (trimestral + margen). */
+export const ACCESS_REVIEW_VALID_DAYS = 120;
 
 /** Versión publicada de la norma principal (la NMX). */
 export async function primaryFrameworkVersionId(tx: TenantTx): Promise<string> {
@@ -73,6 +79,7 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
       list.push(l.document);
       facts.documentsByEvidence.set(l.evidenceRequirementId!, list);
     }
+    await loadMatrixFacts(tx, facts, now);
     const applicable = new Map(applicability.map((a) => [a.requirementId, a.applicable]));
 
     const results = requirements.map((r) =>
@@ -82,6 +89,9 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
       }),
     );
 
+    const sourceTypes = new Map(
+      requirements.flatMap((r) => r.evidences.map((e) => [e.id, e.sourceType] as const)),
+    );
     for (const r of results) {
       await tx.controlStatus.upsert({
         where: { organizationId_requirementId: { organizationId, requirementId: r.requirementId } },
@@ -104,7 +114,7 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
           data: {
             organizationId,
             evidenceRequirementId: e.evidenceRequirementId,
-            sourceType: 'document',
+            sourceType: sourceTypes.get(e.evidenceRequirementId) ?? 'document',
             sourceId: e.sourceId,
             status: e.status,
             validUntil: e.validUntil,
@@ -115,6 +125,66 @@ export async function recomputeCompliance(db: TenantDb, organizationId: string, 
     }
     return { evaluated: results.length };
   });
+}
+
+async function loadMatrixFacts(tx: TenantTx, facts: ReturnType<typeof emptyFacts>, now: Date) {
+  const [assets, risks, grants, campaigns] = await inSequence([
+    tx.asset.findMany({
+      where: { deletedAt: null },
+      select: { classification: true, criticality: true, ownerPersonId: true },
+    }),
+    tx.risk.findMany({
+      where: { deletedAt: null },
+      select: {
+        ownerPersonId: true,
+        inherentImpact: true,
+        inherentProbability: true,
+        treatment: true,
+        residualImpact: true,
+        residualProbability: true,
+        _count: { select: { controls: true } },
+      },
+    }),
+    tx.accessGrant.findMany({
+      select: {
+        id: true,
+        revokedAt: true,
+        evidenceUrl: true,
+        evidenceFileId: true,
+        revocationEvidenceUrl: true,
+        revocationEvidenceFileId: true,
+        person: { select: { status: true } },
+      },
+    }),
+    tx.accessReviewCampaign.findMany({ select: { status: true, updatedAt: true } }),
+  ]);
+  const set = (key: string, v: boolean | undefined) => {
+    if (v !== undefined) facts.matrices.set(key, v);
+  };
+  set('matrix:assets.complete', matrixComplete(assets, assetGaps));
+  set(
+    'matrix:risks.complete',
+    matrixComplete(risks, (r) => riskGaps({ ...r, controlCount: r._count.controls })),
+  );
+  set(
+    'matrix:access.complete',
+    matrixComplete(grants, (g) =>
+      accessIssues({
+        id: g.id,
+        personStatus: g.person.status,
+        revokedAt: g.revokedAt,
+        hasGrantEvidence: Boolean(g.evidenceUrl || g.evidenceFileId),
+        hasRevocationEvidence: Boolean(g.revocationEvidenceUrl || g.revocationEvidenceFileId),
+      }),
+    ),
+  );
+  if (campaigns.length > 0) {
+    const limit = now.getTime() - ACCESS_REVIEW_VALID_DAYS * 86_400_000;
+    facts.matrices.set(
+      'matrix:access.reviewed',
+      campaigns.some((c) => c.status === 'closed' && c.updatedAt.getTime() >= limit),
+    );
+  }
 }
 
 type Node = {

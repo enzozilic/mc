@@ -11,6 +11,7 @@ import {
   hasFullCatalog,
   loadNmxFull,
   loadNmxIndex,
+  MATRIX_EVIDENCES,
   NMX_IMPLEMENTATION_PLAN,
   parseRequirementKey,
   PRIMARY_FRAMEWORK_KEY,
@@ -178,6 +179,30 @@ export async function seedNmxCatalog(prisma: SystemPrisma, log: (m: string) => v
         evidences += 1;
       }
     }
+  }
+  for (const m of MATRIX_EVIDENCES) {
+    const { kind, code } = parseRequirementKey(m.requirement);
+    const requirementId = ids.get(kind === 'control' ? controlDbCode(code) : code);
+    if (!requirementId)
+      throw new Error(`Requisito ${m.requirement} de la evidencia ${m.code} no existe`);
+    const fuente =
+      kind === 'control'
+        ? `PROY-NMX-I-27001-NYCE-2022 Anexo A, control ${code}`
+        : `PROY-NMX-I-27001-NYCE-2022 cláusula ${code}`;
+    await prisma.evidenceRequirement.upsert({
+      where: { requirementId_code: { requirementId, code: m.code } },
+      update: { title: m.title, sourceKey: m.sourceKey, fuente },
+      create: {
+        requirementId,
+        code: m.code,
+        title: m.title,
+        sourceType: 'matrix',
+        sourceKey: m.sourceKey,
+        fuente,
+        derivada: true,
+      },
+    });
+    evidences += 1;
   }
   log(
     `✔ Catálogo NMX: ${index.clauses.length} cláusulas, ${index.controls.length} controles, ` +

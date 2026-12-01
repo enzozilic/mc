@@ -277,3 +277,77 @@ export function evidenceCode(key: string, n: number): string {
   const { kind, code } = parseRequirementKey(key);
   return `${kind === 'clause' ? 'C' : ''}${code}-E${n}`;
 }
+
+/**
+ * Evidencias de matriz (derivadas): se cumplen con los registros de la Fase 3, no con
+ * un documento. `sourceKey` lo evalúa el motor de cumplimiento.
+ */
+export interface MatrixEvidenceDef {
+  requirement: string;
+  code: string;
+  title: string;
+  sourceKey: string;
+}
+
+export const MATRIX_EVIDENCES: MatrixEvidenceDef[] = [
+  {
+    requirement: 'A.5.9',
+    code: '5.9-M1',
+    title: 'Inventario de activos completo (tipo, clasificación, criticidad y dueño)',
+    sourceKey: 'matrix:assets.complete',
+  },
+  {
+    requirement: 'A.5.12',
+    code: '5.12-M1',
+    title: 'Todos los activos clasificados',
+    sourceKey: 'matrix:assets.complete',
+  },
+  {
+    requirement: '6.1.2',
+    code: 'C6.1.2-M1',
+    title: 'Matriz de riesgos valorada',
+    sourceKey: 'matrix:risks.complete',
+  },
+  {
+    requirement: '6.1.3',
+    code: 'C6.1.3-M1',
+    title: 'Riesgos con tratamiento, controles y riesgo residual',
+    sourceKey: 'matrix:risks.complete',
+  },
+  {
+    requirement: '8.2',
+    code: 'C8.2-M1',
+    title: 'Evaluación de riesgos registrada',
+    sourceKey: 'matrix:risks.complete',
+  },
+  {
+    requirement: '8.3',
+    code: 'C8.3-M1',
+    title: 'Tratamiento de riesgos registrado',
+    sourceKey: 'matrix:risks.complete',
+  },
+  {
+    requirement: 'A.5.15',
+    code: '5.15-M1',
+    title: 'Matriz de accesos con evidencia de alta y revocación',
+    sourceKey: 'matrix:access.complete',
+  },
+  {
+    requirement: 'A.5.18',
+    code: '5.18-M1',
+    title: 'Matriz de accesos sin bajas incompletas',
+    sourceKey: 'matrix:access.complete',
+  },
+  {
+    requirement: 'A.5.18',
+    code: '5.18-M2',
+    title: 'Revisión de accesos cerrada en los últimos 4 meses',
+    sourceKey: 'matrix:access.reviewed',
+  },
+  {
+    requirement: 'A.6.5',
+    code: '6.5-M1',
+    title: 'Accesos revocados al terminar la relación laboral',
+    sourceKey: 'matrix:access.complete',
+  },
+];

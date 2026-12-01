@@ -863,7 +863,8 @@ API: `/api/v1/<recurso>` (sesión), `/api/v1/ingest/devices` y `/api/v1/ingest/i
 | ----------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Base                             | ✅        | Monorepo, docker-compose, Auth.js (enlace mágico + Google opcional), organizaciones, miembros, invitaciones y roles, RBAC, layout completo, audit log + outbox, worker BullMQ, esquema completo con RLS, seed de normas (metadatos) y Demo SpA, CI. |
 | 2. Catálogo normativo + núcleo SGSI | En curso  | Extracción NMX, Implementación (7 pasos), Documentos y motor de Cumplimiento. Ver `docs/PLAN-FASE-2.md`.                                                                                                                                            |
-| 3–8                                 | Pendiente | Ver `docs/PLAN-FASE-1.md` y la especificación.                                                                                                                                                                                                      |
+| 3. Registros del SGSI               | ✅        | Personal (CSV), Activos, Riesgos, Accesos y campañas de revisión, versiones de matrices y evidencias de matriz. Ver `docs/PLAN-FASE-3.md`.                                                                                                          |
+| 4–8                                 | Pendiente | Tareas, Centro de mando y Onboarding (4); Monitoreo (5); Reporte y Auditoría (6); Pentesting, Capacitaciones e Incidentes (7); pulido (8).                                                                                                          |
 
 ### Flujo de una petición (Fase 1)
 

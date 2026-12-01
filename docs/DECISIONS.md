@@ -90,8 +90,25 @@ Las cláusulas y los controles comparten números (5.1 Liderazgo vs. 5.1 Políti
 
 Dentro de `ctx.db.run` las consultas se encadenan con `inSequence` en vez de `Promise.all`: el cliente pg ejecuta una consulta a la vez por conexión y avisa de que pg@9 dejará de encolarlas. Los servicios de la Fase 1 que aún usan `Promise.all` (miembros, audit log, búsqueda) se migrarán igual.
 
+## D-22 · Recálculo de cumplimiento en cola propia con debounce
+
+Recalcular toda la organización por cada evento hacía que una ráfaga (importar personal, avanzar una actividad) encolara decenas de recálculos delante de los correos. Los eventos de cumplimiento ahora programan un job en la cola `compliance` con deduplicación de BullMQ (`RECOMPUTE_DEBOUNCE_MS`, 1,5 s por defecto): una ráfaga produce un solo recálculo y los correos no esperan.
+
+## D-23 · Importación y exportación en CSV; XLSX pendiente
+
+La ayuda menciona XLSX. Por ahora se importa personal y se exportan matrices en CSV (UTF-8 con BOM, abre bien en Excel, con protección contra inyección de fórmulas). XLSX necesita una librería de hojas de cálculo; queda para la Fase 8 si hace falta.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.
 
-Todavía no hay evidencias de matriz, chequeo, capacitación o tarea: llegan con sus módulos (Activos, Riesgos, Monitoreo, Capacitaciones). El motor ya las evalúa.
+**Evidencias de matriz (Fase 3, 10 más, `derivada: true`)**, definidas en `MATRIX_EVIDENCES`:
+
+| Requisito              | Evidencia                      | Se cumple cuando                                                                                                            |
+| ---------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| A.5.9, A.5.12          | Inventario de activos completo | todos los activos tienen clasificación, criticidad y dueño (y hay al menos uno)                                             |
+| 6.1.2, 6.1.3, 8.2, 8.3 | Matriz de riesgos              | todos los riesgos tienen dueño, valoración inherente, tratamiento, controles si se mitigan y riesgo residual                |
+| A.5.15, A.5.18, A.6.5  | Matriz de accesos              | todo acceso tiene evidencia de alta, las personas dadas de baja no tienen accesos activos y toda revocación tiene evidencia |
+| A.5.18                 | Revisión de accesos            | hay una campaña cerrada en los últimos 120 días                                                                             |
+
+Todavía no hay evidencias de chequeo, capacitación o tarea: llegan con sus módulos.

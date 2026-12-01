@@ -60,7 +60,7 @@ test.describe.serial('Fase 1: base', () => {
     await page.getByLabel('Rol', { exact: true }).selectOption('editor');
     await page.getByRole('button', { name: 'Enviar invitación' }).click();
     await expect(page.getByRole('status')).toContainText(`Invitación enviada a ${editorEmail}`);
-    await expect(page.getByText(editorEmail)).toBeVisible();
+    await expect(page.getByText(editorEmail, { exact: true })).toBeVisible();
 
     const inviteLink = await waitForEmailLink(editorEmail, /te invitó/, before);
     const ctx2 = await browser.newContext();

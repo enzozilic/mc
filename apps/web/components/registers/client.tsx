@@ -1,0 +1,449 @@
+'use client';
+
+import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Button, ExplainedButton, FieldError, Input, Label, Select } from '@atalaya/ui';
+import { useApi } from '@/components/sgsi/client';
+
+export type FieldSpec =
+  | {
+      name: string;
+      label: string;
+      type: 'text' | 'email' | 'date' | 'url' | 'number';
+      required?: boolean;
+      min?: number;
+      max?: number;
+    }
+  | { name: string; label: string; type: 'textarea'; required?: boolean }
+  | {
+      name: string;
+      label: string;
+      type: 'select';
+      options: { value: string; label: string }[];
+      required?: boolean;
+    }
+  | {
+      name: string;
+      label: string;
+      type: 'multiselect';
+      options: { value: string; label: string }[];
+    }
+  | { name: string; label: string; type: 'checkbox' }
+  /** Lista separada por comas → string[] (p. ej. códigos de control "8.24, 5.15"). */
+  | { name: string; label: string; type: 'list'; placeholder?: string };
+
+type Values = Record<string, string | string[] | boolean>;
+
+function toBody(fields: FieldSpec[], values: Values) {
+  const body: Record<string, unknown> = {};
+  for (const f of fields) {
+    const v = values[f.name];
+    if (f.type === 'number') body[f.name] = v === '' || v === undefined ? null : Number(v);
+    else if (f.type === 'list')
+      body[f.name] = String(v ?? '')
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    else if (f.type === 'select' || f.type === 'date' || f.type === 'url')
+      body[f.name] = v === '' || v === undefined ? null : v;
+    else body[f.name] = v;
+  }
+  return body;
+}
+
+/** Formulario declarativo que envía JSON a la API y refresca la página. */
+export function EntityForm({
+  fields,
+  url,
+  method = 'POST',
+  submitLabel,
+  initial = {},
+  disabledReason,
+  resetOnSuccess = true,
+}: {
+  fields: FieldSpec[];
+  url: string;
+  method?: 'POST' | 'PATCH';
+  submitLabel: string;
+  initial?: Values;
+  disabledReason: string | null;
+  resetOnSuccess?: boolean;
+}) {
+  const { call, pending, error } = useApi();
+  const [values, setValues] = useState<Values>(initial);
+  const set = (k: string, v: Values[string]) => setValues((s) => ({ ...s, [k]: v }));
+  const id = (f: FieldSpec) => `${url.replace(/\W/g, '-')}-${f.name}`;
+  return (
+    <form
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        call(method, url, toBody(fields, values), () => resetOnSuccess && setValues(initial));
+      }}
+    >
+      {fields.map((f) => (
+        <div
+          key={f.name}
+          className={f.type === 'textarea' ? 'space-y-1 sm:col-span-2 lg:col-span-3' : 'space-y-1'}
+        >
+          {f.type === 'checkbox' ? (
+            <label className="flex items-center gap-2 pt-6 text-sm">
+              <input
+                type="checkbox"
+                checked={Boolean(values[f.name])}
+                onChange={(e) => set(f.name, e.target.checked)}
+              />
+              {f.label}
+            </label>
+          ) : (
+            <Label htmlFor={id(f)}>{f.label}</Label>
+          )}
+          {f.type === 'select' ? (
+            <Select
+              id={id(f)}
+              value={String(values[f.name] ?? '')}
+              required={f.required}
+              onChange={(e) => set(f.name, e.target.value)}
+            >
+              <option value="">—</option>
+              {f.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          ) : f.type === 'multiselect' ? (
+            <select
+              id={id(f)}
+              multiple
+              className="min-h-24 w-full rounded-md border border-border bg-surface p-1 text-sm"
+              value={(values[f.name] as string[] | undefined) ?? []}
+              onChange={(e) =>
+                set(
+                  f.name,
+                  Array.from(e.target.selectedOptions, (o) => o.value),
+                )
+              }
+            >
+              {f.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          ) : f.type === 'textarea' ? (
+            <textarea
+              id={id(f)}
+              className="min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
+              value={String(values[f.name] ?? '')}
+              required={f.required}
+              onChange={(e) => set(f.name, e.target.value)}
+            />
+          ) : f.type === 'checkbox' ? null : (
+            <Input
+              id={id(f)}
+              type={f.type === 'list' ? 'text' : f.type}
+              placeholder={f.type === 'list' ? f.placeholder : undefined}
+              min={'min' in f ? f.min : undefined}
+              max={'max' in f ? f.max : undefined}
+              required={'required' in f ? f.required : undefined}
+              value={String(values[f.name] ?? '')}
+              onChange={(e) => set(f.name, e.target.value)}
+            />
+          )}
+        </div>
+      ))}
+      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
+        <ExplainedButton type="submit" disabled={pending} disabledReason={disabledReason}>
+          {submitLabel}
+        </ExplainedButton>
+        <FieldError>{error}</FieldError>
+      </div>
+    </form>
+  );
+}
+
+/** Botón de acción sobre una fila; pide confirmación si `confirm` está definido. */
+export function RowAction({
+  url,
+  method = 'POST',
+  label,
+  body,
+  confirm,
+  disabledReason,
+  variant = 'outline',
+}: {
+  url: string;
+  method?: 'POST' | 'DELETE' | 'PATCH';
+  label: string;
+  body?: Record<string, unknown>;
+  confirm?: string;
+  disabledReason: string | null;
+  variant?: 'outline' | 'danger' | 'primary';
+}) {
+  const { call, pending, error } = useApi();
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <ExplainedButton
+        size="sm"
+        variant={variant}
+        disabled={pending}
+        disabledReason={disabledReason}
+        onClick={() => {
+          if (confirm && !window.confirm(confirm)) return;
+          call(method, url, body ?? (method === 'DELETE' ? undefined : {}));
+        }}
+      >
+        {label}
+      </ExplainedButton>
+      <FieldError>{error}</FieldError>
+    </span>
+  );
+}
+
+/** Acción que necesita un dato (fecha de baja, URL de evidencia…) antes de enviarse. */
+export function PromptAction({
+  url,
+  label,
+  field,
+  inputType,
+  disabledReason,
+  body,
+}: {
+  url: string;
+  label: string;
+  field: string;
+  inputType: 'date' | 'url';
+  disabledReason: string | null;
+  /** Campos fijos que se envían junto al valor ingresado. */
+  body?: Record<string, unknown>;
+}) {
+  const t = useTranslations('common');
+  const { call, pending, error } = useApi();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(
+    inputType === 'date' ? new Date().toISOString().slice(0, 10) : '',
+  );
+  if (!open) {
+    return (
+      <ExplainedButton
+        size="sm"
+        variant="outline"
+        disabledReason={disabledReason}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </ExplainedButton>
+    );
+  }
+  return (
+    <form
+      className="flex flex-wrap items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        call('POST', url, { ...body, [field]: value || null }, () => setOpen(false));
+      }}
+    >
+      <Input
+        aria-label={label}
+        type={inputType}
+        className="h-8 w-48"
+        value={value}
+        required={inputType === 'date'}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <Button size="sm" type="submit" disabled={pending}>
+        {label}
+      </Button>
+      <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>
+        {t('cancel')}
+      </Button>
+      <FieldError>{error}</FieldError>
+    </form>
+  );
+}
+
+interface Preview {
+  valid: { line: number; email: string; firstName: string; lastName: string }[];
+  errors: { line: number; message: string }[];
+  created: number;
+  updated: number;
+  applied: boolean;
+}
+
+/** Importación CSV en dos pasos: vista previa con errores por línea → aplicar. */
+export function CsvImport({ url, disabledReason }: { url: string; disabledReason: string | null }) {
+  const t = useTranslations('registers');
+  const tc = useTranslations('common');
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function send(apply: boolean) {
+    if (!file) return;
+    setPending(true);
+    setError(null);
+    const fd = new FormData();
+    fd.set('file', file);
+    const res = await fetch(`${url}${apply ? '?apply=1' : ''}`, { method: 'POST', body: fd });
+    setPending(false);
+    if (!res.ok) return setError(tc('error'));
+    const data = (await res.json()) as Preview;
+    setPreview(data);
+    if (data.applied) window.location.reload();
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted">{t('importHelp')}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          aria-label={t('csvFile')}
+          className="text-sm"
+          disabled={!!disabledReason}
+          onChange={(e) => {
+            setFile(e.target.files?.[0] ?? null);
+            setPreview(null);
+          }}
+        />
+        <ExplainedButton
+          variant="outline"
+          disabled={!file || pending}
+          disabledReason={disabledReason}
+          onClick={() => send(false)}
+        >
+          {t('preview')}
+        </ExplainedButton>
+        {preview && preview.errors.length === 0 && preview.valid.length > 0 ? (
+          <Button disabled={pending} onClick={() => send(true)}>
+            {t('applyImport', { count: preview.valid.length })}
+          </Button>
+        ) : null}
+      </div>
+      <FieldError>{error}</FieldError>
+      {preview ? (
+        <div className="text-sm" role="status">
+          <p>
+            {t('previewSummary', { valid: preview.valid.length, errors: preview.errors.length })}
+          </p>
+          {preview.errors.length > 0 ? (
+            <ul className="mt-1 list-disc pl-5 text-danger">
+              {preview.errors.slice(0, 20).map((e) => (
+                <li key={`${e.line}-${e.message}`}>
+                  {t('lineError', { line: e.line, message: e.message })}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+interface Diff {
+  added: string[];
+  removed: string[];
+  changed: { code: string; fields: { field: string; before: unknown; after: unknown }[] }[];
+}
+
+/** Guardar versión, comparar con la actual y descargar CSV. */
+export function MatrixVersions({
+  matrix,
+  versions,
+  disabledReason,
+}: {
+  matrix: 'assets' | 'risks' | 'access';
+  versions: { version: number; label: string }[];
+  disabledReason: string | null;
+}) {
+  const t = useTranslations('registers');
+  const { call, pending, error } = useApi();
+  const [from, setFrom] = useState(versions[0]?.version ?? 0);
+  const [diff, setDiff] = useState<Diff | null>(null);
+  const fmt = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : String(v));
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <ExplainedButton
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          disabledReason={disabledReason}
+          onClick={() => call('POST', `/api/v1/matrices/${matrix}/snapshots`, {})}
+        >
+          {t('saveVersion')}
+        </ExplainedButton>
+        <a
+          className="text-sm text-primary hover:underline"
+          href={`/api/v1/matrices/${matrix}/export`}
+        >
+          {t('downloadCsv')}
+        </a>
+        {versions.length > 0 ? (
+          <>
+            <Select
+              aria-label={t('compareWith')}
+              className="h-8 w-56"
+              value={from}
+              onChange={(e) => setFrom(Number(e.target.value))}
+            >
+              {versions.map((v) => (
+                <option key={v.version} value={v.version}>
+                  {v.label}
+                </option>
+              ))}
+            </Select>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                const res = await fetch(`/api/v1/matrices/${matrix}/compare?from=${from}`);
+                if (res.ok) setDiff((await res.json()) as Diff);
+              }}
+            >
+              {t('compareWithCurrent')}
+            </Button>
+            <a
+              className="text-sm text-primary hover:underline"
+              href={`/api/v1/matrices/${matrix}/export?version=${from}`}
+            >
+              {t('downloadVersion')}
+            </a>
+          </>
+        ) : null}
+      </div>
+      <FieldError>{error}</FieldError>
+      {diff ? (
+        <div className="space-y-1 text-sm" role="status">
+          {diff.added.length + diff.removed.length + diff.changed.length === 0 ? (
+            <p>{t('noChanges')}</p>
+          ) : null}
+          {diff.added.length > 0 ? <p className="text-success">+ {diff.added.join(', ')}</p> : null}
+          {diff.removed.length > 0 ? (
+            <p className="text-danger">− {diff.removed.join(', ')}</p>
+          ) : null}
+          {diff.changed.map((c) => (
+            <p key={c.code}>
+              <span className="font-mono text-xs">{c.code}</span>:{' '}
+              {c.fields.map((f) => `${f.field} ${fmt(f.before)} → ${fmt(f.after)}`).join('; ')}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Ítems colapsables (detalle/edición) sin depender de un diálogo modal. */
+export function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-md border border-border bg-surface p-3 [&_summary]:cursor-pointer">
+      <summary className="text-sm font-medium text-primary">{summary}</summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}

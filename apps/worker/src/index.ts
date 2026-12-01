@@ -4,9 +4,14 @@ import { createMailProvider } from '@atalaya/email';
 import { claimPendingEvents, type ClaimedEvent } from './relay';
 import { handleDomainEvent } from './handlers';
 import { runDailyJobs } from './jobs';
+import { recomputeCompliance } from '@atalaya/core';
+import { forTenant } from '@atalaya/db';
 
 const QUEUE = 'domain-events';
 const JOBS_QUEUE = 'scheduled-jobs';
+const COMPLIANCE_QUEUE = 'compliance';
+/** Espera tras el último evento de una ráfaga antes de recalcular. */
+const RECOMPUTE_DEBOUNCE_MS = Number(process.env.RECOMPUTE_DEBOUNCE_MS ?? 1500);
 const POLL_MS = Number(process.env.OUTBOX_POLL_MS ?? 2000);
 
 function redisConnection() {
@@ -23,7 +28,27 @@ async function main() {
   const prisma = getSystemPrisma();
   const connection = redisConnection();
   const queue = new Queue<ClaimedEvent>(QUEUE, { connection });
+  const compliance = new Queue<{ organizationId: string }>(COMPLIANCE_QUEUE, { connection });
   const deps = {
+    scheduleRecompute: async (organizationId: string) => {
+      // Debounce de BullMQ: reemplaza el job retrasado de la misma organización.
+      await compliance.add(
+        'recompute',
+        { organizationId },
+        {
+          delay: RECOMPUTE_DEBOUNCE_MS,
+          deduplication: {
+            id: `recompute:${organizationId}`,
+            ttl: RECOMPUTE_DEBOUNCE_MS,
+            extend: true,
+            replace: true,
+          },
+          removeOnComplete: 100,
+          attempts: 3,
+          backoff: { type: 'exponential', delay: 5000 },
+        },
+      );
+    },
     prisma,
     mail: createMailProvider(),
     appUrl: process.env.APP_URL ?? 'http://localhost:3000',
@@ -70,6 +95,15 @@ async function main() {
     { pattern: process.env.DAILY_JOBS_CRON ?? '0 6 * * *' },
     { name: 'daily' },
   );
+  const complianceWorker = new Worker<{ organizationId: string }>(
+    COMPLIANCE_QUEUE,
+    async (job) =>
+      recomputeCompliance(
+        forTenant({ organizationId: job.data.organizationId }, prisma),
+        job.data.organizationId,
+      ),
+    { connection, concurrency: 2 },
+  );
   const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), { connection });
   console.log(`[worker] escuchando outbox cada ${POLL_MS} ms (cola ${QUEUE})`);
 
@@ -77,6 +111,8 @@ async function main() {
     stopped = true;
     await worker.close();
     await jobsWorker.close();
+    await complianceWorker.close();
+    await compliance.close();
     await jobs.close();
     await queue.close();
     await prisma.$disconnect();

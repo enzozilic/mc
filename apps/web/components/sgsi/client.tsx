@@ -8,7 +8,7 @@ import { Button, ExplainedButton, FieldError, Input, Label } from '@atalaya/ui';
 type Body = FormData | Record<string, unknown> | undefined;
 
 /** Llama a la API y refresca la página; traduce el código de error a un mensaje. */
-function useApi() {
+export function useApi() {
   const router = useRouter();
   const t = useTranslations('sgsi.errors');
   const tc = useTranslations('common');
