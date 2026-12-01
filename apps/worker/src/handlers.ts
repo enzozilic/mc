@@ -1,4 +1,9 @@
-import { COMPLIANCE_EVENTS, MEMBER_INVITED_EVENT, recomputeCompliance } from '@atalaya/core';
+import {
+  COMPLIANCE_EVENTS,
+  MEMBER_INVITED_EVENT,
+  recomputeCompliance,
+  syncAutomatedTasks,
+} from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
 import { invitationEmail, type MailProvider } from '@atalaya/email';
@@ -51,10 +56,9 @@ async function onMemberInvited(event: ClaimedEvent, deps: HandlerDeps) {
 /** Recalcula el cumplimiento de la organización del evento (idempotente). */
 async function onComplianceRelevant(event: ClaimedEvent, deps: HandlerDeps) {
   if (deps.scheduleRecompute) return deps.scheduleRecompute(event.organizationId);
-  await recomputeCompliance(
-    forTenant({ organizationId: event.organizationId }, deps.prisma),
-    event.organizationId,
-  );
+  const db = forTenant({ organizationId: event.organizationId }, deps.prisma);
+  await recomputeCompliance(db, event.organizationId);
+  await syncAutomatedTasks(db, event.organizationId);
 }
 
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {

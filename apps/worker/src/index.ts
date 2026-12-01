@@ -4,7 +4,7 @@ import { createMailProvider } from '@atalaya/email';
 import { claimPendingEvents, type ClaimedEvent } from './relay';
 import { handleDomainEvent } from './handlers';
 import { runDailyJobs } from './jobs';
-import { recomputeCompliance } from '@atalaya/core';
+import { recomputeCompliance, syncAutomatedTasks } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 
 const QUEUE = 'domain-events';
@@ -14,12 +14,17 @@ const COMPLIANCE_QUEUE = 'compliance';
 const RECOMPUTE_DEBOUNCE_MS = Number(process.env.RECOMPUTE_DEBOUNCE_MS ?? 1500);
 const POLL_MS = Number(process.env.OUTBOX_POLL_MS ?? 2000);
 
-function redisConnection() {
-  const url = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+/** Opciones de ioredis desde REDIS_URL (incluye usuario, índice de base `/N` y TLS con `rediss://`). */
+export function redisConnection(raw = process.env.REDIS_URL ?? 'redis://localhost:6379') {
+  const url = new URL(raw);
+  const db = Number(url.pathname.replace(/^\//, '') || 0);
   return {
     host: url.hostname,
     port: Number(url.port || 6379),
-    password: url.password || undefined,
+    username: url.username ? decodeURIComponent(url.username) : undefined,
+    password: url.password ? decodeURIComponent(url.password) : undefined,
+    db: Number.isInteger(db) && db >= 0 ? db : 0,
+    ...(url.protocol === 'rediss:' ? { tls: {} } : {}),
     maxRetriesPerRequest: null,
   };
 }
@@ -97,11 +102,11 @@ async function main() {
   );
   const complianceWorker = new Worker<{ organizationId: string }>(
     COMPLIANCE_QUEUE,
-    async (job) =>
-      recomputeCompliance(
-        forTenant({ organizationId: job.data.organizationId }, prisma),
-        job.data.organizationId,
-      ),
+    async (job) => {
+      const db = forTenant({ organizationId: job.data.organizationId }, prisma);
+      await recomputeCompliance(db, job.data.organizationId);
+      await syncAutomatedTasks(db, job.data.organizationId);
+    },
     { connection, concurrency: 2 },
   );
   const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), { connection });
@@ -122,4 +127,4 @@ async function main() {
   process.on('SIGTERM', shutdown);
 }
 
-void main();
+if (process.env.VITEST === undefined) void main();

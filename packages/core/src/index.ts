@@ -19,3 +19,6 @@ export * from './services/implementation';
 export * from './services/jobs';
 export * from './registers/rules';
 export * from './services/registers';
+export * from './tasks/automation';
+export * from './onboarding/steps';
+export * from './services/workspace';

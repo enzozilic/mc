@@ -74,6 +74,16 @@ Para entrar con Google, define `AUTH_GOOGLE_ID` y `AUTH_GOOGLE_SECRET`.
 | `pnpm test`                    | Tests unitarios e integración (necesita Postgres; usa `TEST_DATABASE_URL`) |
 | `pnpm e2e`                     | Tests end-to-end con Playwright (levanta web y worker en el puerto 3100)   |
 
+> **E2E con `pnpm dev` abierto:** el worker de desarrollo compartiría la base y Redis con el de los tests y les "robaría" eventos (correos, recálculos). Usa una base y un índice de Redis propios:
+>
+> ```bash
+> DATABASE_URL=postgresql://atalaya:atalaya@localhost:5432/atalaya_e2e REDIS_URL=redis://localhost:6379/1 pnpm db:setup
+> ```
+>
+> ```bash
+> DATABASE_URL=postgresql://atalaya:atalaya@localhost:5432/atalaya_e2e REDIS_URL=redis://localhost:6379/1 pnpm e2e
+> ```
+
 ## Estructura
 
 ```

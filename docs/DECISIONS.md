@@ -98,6 +98,17 @@ Recalcular toda la organización por cada evento hacía que una ráfaga (importa
 
 La ayuda menciona XLSX. Por ahora se importa personal y se exportan matrices en CSV (UTF-8 con BOM, abre bien en Excel, con protección contra inyección de fórmulas). XLSX necesita una librería de hojas de cálculo; queda para la Fase 8 si hace falta.
 
+## D-24 · Tareas automáticas derivadas del estado, no de eventos sueltos
+
+Las tareas automáticas se calculan a partir del estado actual de los módulos de origen (documentos por vencer o vencidos, activos y riesgos incompletos, tratamientos vencidos, bajas incompletas, accesos sin evidencia, revisiones de accesos pendientes o vencidas). `syncAutomatedTasks` crea las que faltan, cierra solas las que ya no aplican y reabre las que vuelven; es idempotente y corre en el mismo job con debounce que el recálculo de cumplimiento, y en el job diario. No se pueden cerrar, borrar ni cambiar de título a mano; sí se puede reasignar, priorizar y fijar fecha. Las reglas de asignación por categoría (responsable, prioridad, plazo) aplican a manuales y automáticas.
+
+## D-25 · Correcciones transversales encontradas en la Fase 4
+
+- **Fechas vacías:** `z.coerce.date()` convierte `null` en 1970-01-01. Los formularios envían `null` en una fecha vacía, así que la fecha de ingreso, de alta de un acceso o de tratamiento podía guardarse como 1970. Todas las fechas de entrada usan ahora `optionalDateInput` / `requiredDateInput` (`packages/core/src/lib/input.ts`). La base local no tenía datos reales afectados.
+- **`.default()` y `null`:** igual que arriba, un select vacío llega como `null` y `.default()` no lo cubre; los campos con valor por defecto aceptan `null`.
+- **Límite por ruta:** `withContext({ limit })` compartía el bucket general del usuario, así que tras 5 llamadas cualesquiera una ruta con `limit: 5` respondía 429. Ahora el límite general (60/min) aplica a toda la API y `limit` usa un bucket propio por ruta con ids normalizados.
+- **`REDIS_URL` con índice:** el worker ignoraba `/N` (y usuario/TLS) al conectar BullMQ. Ahora respeta índice, credenciales y `rediss://`.
+
 ## Evidencias derivadas ⚠ requiere tu revisión
 
 Las 129 evidencias del catálogo son `derivada: true`: las generamos a partir del plan de implementación (`packages/catalog/src/implementation.ts`), no las dicta la norma. Regla: **cada cláusula o control que cubre una actividad exige el documento final aprobado y vigente de esa actividad** (`sourceType: document`, revisión cada 12 meses). Código `8.24-E1` para controles y `C6.1.2-E1` para cláusulas; si un requisito lo cubren dos actividades, tiene `E1` y `E2` y necesita ambas.

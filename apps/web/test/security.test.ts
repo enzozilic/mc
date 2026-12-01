@@ -41,3 +41,16 @@ describe('redirecciones seguras', () => {
     expect(safeCallbackUrl(input)).toBe(expected);
   });
 });
+
+describe('routeBucket', () => {
+  it('normaliza ids para que no se pueda esquivar el límite por ruta', async () => {
+    const { routeBucket } = await import('../lib/route-bucket');
+    expect(
+      routeBucket(
+        new Request('http://x/api/v1/documents/cmx4um6a30002ncydw0ihqx8v/versions', {
+          method: 'POST',
+        }),
+      ),
+    ).toBe('POST:/api/v1/documents/:id/versions');
+  });
+});

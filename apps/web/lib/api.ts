@@ -10,6 +10,7 @@ import {
 import { TenantViolationError } from '@atalaya/db';
 import { getApiContext } from './context';
 import { rateLimit } from './rate-limit';
+import { routeBucket } from './route-bucket';
 
 export function jsonError(status: number, code: string, details?: unknown) {
   return NextResponse.json({ error: { code, details } }, { status });
@@ -40,12 +41,19 @@ export function withContext<P = Record<string, string>>(
       const ctx = await getApiContext();
       requirePermission(ctx, permission);
       if (req.method !== 'GET') {
-        const rl = await rateLimit(
-          `api:${ctx.user.id}`,
-          opts.limit ?? 60,
-          opts.windowSeconds ?? 60,
-        );
-        if (!rl.allowed) return jsonError(429, 'rate_limited');
+        // Límite general por usuario y, si la ruta lo pide, uno propio más estricto
+        // (bucket separado: no debe agotarse por llamadas a otras rutas).
+        const general = await rateLimit(`api:${ctx.user.id}`, 60, 60);
+        if (!general.allowed) return jsonError(429, 'rate_limited');
+        if (opts.limit !== undefined) {
+          const route = routeBucket(req);
+          const own = await rateLimit(
+            `api:${ctx.user.id}:${route}`,
+            opts.limit,
+            opts.windowSeconds ?? 60,
+          );
+          if (!own.allowed) return jsonError(429, 'rate_limited');
+        }
       }
       const result = await handler(req, ctx, await route.params);
       return result instanceof Response ? result : NextResponse.json(result ?? { ok: true });

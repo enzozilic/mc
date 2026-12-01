@@ -40,6 +40,18 @@ import {
   type RequestContext,
 } from '../src';
 
+describe('fechas desde formularios', () => {
+  it('vacío o null no se convierte en 1970', async () => {
+    const { optionalDateInput, requiredDateInput } = await import('../src/lib/input');
+    expect(optionalDateInput.parse(null)).toBeNull();
+    expect(optionalDateInput.parse('')).toBeNull();
+    expect(optionalDateInput.parse(undefined)).toBeUndefined();
+    expect(optionalDateInput.parse('2026-03-01')).toEqual(new Date('2026-03-01'));
+    expect(() => requiredDateInput.parse(null)).toThrow();
+    expect(() => requiredDateInput.parse('')).toThrow();
+  });
+});
+
 describe('reglas puras de los registros', () => {
   it('puntaje y nivel de riesgo', () => {
     expect(riskScore(4, 5)).toBe(20);

@@ -9,6 +9,7 @@ import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
 import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
+import { optionalDateInput, requiredDateInput } from '../lib/input';
 import { inSequence } from '../lib/sequence';
 import {
   accessIssues,
@@ -59,10 +60,7 @@ export async function nextCode(
   return `${prefix}${seq.value}-${year}`;
 }
 
-const optionalDate = z
-  .union([z.coerce.date(), z.literal(''), z.null()])
-  .optional()
-  .transform((v) => (v instanceof Date ? v : v === undefined ? undefined : null));
+const optionalDate = optionalDateInput;
 
 const optionalId = z
   .union([z.string().min(1), z.literal(''), z.null()])
@@ -138,7 +136,7 @@ export async function updatePerson(ctx: RequestContext, id: string, raw: unknown
  */
 export async function terminatePerson(ctx: RequestContext, id: string, raw: unknown) {
   requirePermission(ctx, 'sgsi:write');
-  const { terminationDate } = z.object({ terminationDate: z.coerce.date() }).parse(raw);
+  const { terminationDate } = z.object({ terminationDate: requiredDateInput }).parse(raw);
   return ctx.db.run(async (tx) => {
     const before = await tx.person.findUnique({ where: { id } });
     if (!before) throw new DomainError('not_found');
@@ -664,8 +662,8 @@ export async function setAccessEvidence(ctx: RequestContext, id: string, raw: un
 export const campaignSchema = z
   .object({
     name: z.string().trim().min(3).max(120),
-    startsAt: z.coerce.date(),
-    dueAt: z.coerce.date(),
+    startsAt: requiredDateInput,
+    dueAt: requiredDateInput,
   })
   .refine((v) => v.dueAt > v.startsAt, {
     message: 'La fecha límite debe ser posterior al inicio',
