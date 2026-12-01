@@ -970,5 +970,24 @@
       "noFindings": "Sin hallazgos.",
       "save": "Guardar"
     }
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "bell": "Notificaciones",
+    "bellUnread": "Notificaciones: {count} sin leer",
+    "markAll": "Marcar todo como leído",
+    "empty": "No tienes notificaciones.",
+    "seeAll": "Ver todas",
+    "unread": "No leída",
+    "emailTitle": "Avisos por correo",
+    "emailHelp": "Las notificaciones siempre aparecen aquí; elige cuáles quieres recibir además por correo.",
+    "save": "Guardar",
+    "saved": "Preferencias guardadas",
+    "types": {
+      "task_assigned": "Te asignan una tarea",
+      "incident_created": "Incidente crítico o alto",
+      "document_expired": "Documento vencido",
+      "integration_failed": "Falla de una integración"
+    }
   }
 }

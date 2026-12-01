@@ -62,7 +62,7 @@ export default async function DevicesPage() {
         ) : (
           <p className="text-sm text-muted">
             {t('gzNotConnected')}{' '}
-            <Link href="/settings/integrations" className="text-primary hover:underline">
+            <Link href="/settings/integrations" className="text-primary underline">
               {t('goIntegrations')}
             </Link>
           </p>
@@ -156,7 +156,11 @@ export default async function DevicesPage() {
           {t('altIngest')} · {t('tokens')}
         </h2>
         <p className="text-xs text-muted">{t('ingestHelp')}</p>
-        <pre className="overflow-x-auto rounded bg-surface-2 p-2 text-xs">
+        <pre
+          tabIndex={0}
+          aria-label="JSON"
+          className="overflow-x-auto rounded bg-surface-2 p-2 text-xs"
+        >
           {
             '{ "devices": [{ "hostname": "…", "os": "…", "ownerEmail": "…", "diskEncrypted": true, "antivirus": true, "upToDate": true, "screenLock": true }] }'
           }

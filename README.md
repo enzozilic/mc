@@ -84,6 +84,31 @@ Para entrar con Google, define `AUTH_GOOGLE_ID` y `AUTH_GOOGLE_SECRET`.
 > DATABASE_URL=postgresql://atalaya:atalaya@localhost:5432/atalaya_e2e REDIS_URL=redis://localhost:6379/1 pnpm e2e
 > ```
 
+## Módulos
+
+| Área                                  | Módulos                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Gestión                               | Primeros pasos, Centro de mando, Implementación (7 pasos), Personal, Reporte de cumplimiento, Tareas, Cumplimiento  |
+| Evidencias                            | Documentos, Activos, Riesgos, Accesos, Auditoría (paquete ZIP)                                                      |
+| Monitoreo                             | Dominios (DNS/TLS/HTTP), Dispositivos (Bitdefender GravityZone o API de ingesta), Seguridad de apps (GitHub), Cloud |
+| Ethical hacking / Entrenamiento / SOC | Pentesting, Capacitaciones (enlace único y certificado), Incidentes                                                 |
+| Transversal                           | Notificaciones (campana y correo), Configuración (empresa, plan, miembros, integraciones, registro de auditoría)    |
+
+Normas: NMX-I-27001-NYCE-2022 (catálogo extraído de los PDF, ver `docs/normas/README.md`). El estado de cada fase y sus decisiones están en `docs/PLAN-FASE-*.md` y `docs/DECISIONS.md`.
+
+## Variables importantes
+
+| Variable                | Para qué                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_SECRET`           | Firma de sesiones (obligatoria)                                                                                                                  |
+| `ENCRYPTION_KEY`        | 32 bytes en base64 (`openssl rand -base64 32`): cifra las credenciales de integraciones (GitHub, GravityZone). Si cambia, hay que reconectarlas. |
+| `STORAGE_DRIVER`        | `s3` (por defecto, MinIO/S3) o `fs` (disco en `STORAGE_FS_DIR`; solo desarrollo y E2E)                                                           |
+| `MAIL_PROVIDER`         | `smtp`, `resend` o `file`                                                                                                                        |
+| `DAILY_JOBS_CRON`       | Job diario del worker (vencimientos, recordatorios, reescaneo, sincronizaciones). Por defecto `0 6 * * *`                                        |
+| `RECOMPUTE_DEBOUNCE_MS` | Espera antes de recalcular cumplimiento tras una ráfaga de eventos (1500)                                                                        |
+
+> Tras cambiar código de `packages/*` o `.env`, reinicia `pnpm dev`: Next no recarga siempre los paquetes del monorepo.
+
 ## Estructura
 
 ```
@@ -91,7 +116,7 @@ apps/web        Next.js: interfaz, API /api/v1, ayuda, reporte público
 apps/worker     Worker BullMQ: outbox de eventos, correos y jobs
 packages/core   Lógica de dominio: RBAC, servicios, motor de cumplimiento
 packages/db     Esquema Prisma, migraciones (incl. RLS), cliente con alcance de tenant, seed
-packages/catalog Catálogo normativo (metadatos; textos extraídos de los PDF en la Fase 2)
+packages/catalog Catálogo normativo (índice versionado; texto completo local), plan de implementación, chequeos y capacitación base
 packages/email  Proveedores de correo (SMTP, Resend, archivo) y plantillas
 packages/ui     Componentes y tokens de la identidad visual
 docs/           Arquitectura, decisiones, plan y normas de referencia

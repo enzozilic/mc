@@ -696,6 +696,18 @@ export async function syncIntegration(
         },
       }),
     );
+    // Solo se avisa al pasar a error (no en cada reintento diario).
+    if (integ.status !== 'error') {
+      await db.run((tx) =>
+        tx.domainEvent.create({
+          data: {
+            organizationId: integ.organizationId,
+            type: 'integration.failed',
+            payload: { provider: integ.provider, error: (e as Error).message.slice(0, 200) },
+          },
+        }),
+      );
+    }
     return { skipped: false, error: (e as Error).message };
   }
 }

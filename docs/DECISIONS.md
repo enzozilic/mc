@@ -88,7 +88,7 @@ Las cláusulas y los controles comparten números (5.1 Liderazgo vs. 5.1 Políti
 
 ## D-21 · Consultas en secuencia dentro de una transacción
 
-Dentro de `ctx.db.run` las consultas se encadenan con `inSequence` en vez de `Promise.all`: el cliente pg ejecuta una consulta a la vez por conexión y avisa de que pg@9 dejará de encolarlas. Los servicios de la Fase 1 que aún usan `Promise.all` (miembros, audit log, búsqueda) se migrarán igual.
+Dentro de `ctx.db.run` las consultas se encadenan con `inSequence` en vez de `Promise.all`: el cliente pg ejecuta una consulta a la vez por conexión y avisa de que pg@9 dejará de encolarlas. Los servicios de la Fase 1 (miembros, audit log) también se migraron en la Fase 8.
 
 ## D-22 · Recálculo de cumplimiento en cola propia con debounce
 
@@ -146,6 +146,21 @@ Cada asignación tiene un token (solo se guarda el hash) que llega por correo; `
 ## D-34 · Incidentes y pentesting
 
 Incidentes: código `INC{n}-{año}`, etapas solo hacia adelante (se pueden saltar) y cierre con lecciones aprendidas obligatorias; ingesta desde SIEM/EDR con token `incidents`. Pentesting: el puntaje CVSS manda sobre la severidad declarada (rangos de CVSS v3/v4) y el vector se valida. Tareas automáticas: capacitación vencida con personas pendientes, hallazgo abierto (prioridad por severidad) e incidente sin responsable.
+
+## D-35 · Notificaciones
+
+Las crea el worker a partir de eventos de dominio (nunca en la petición del usuario): tarea asignada a otra persona (incluidas las automáticas con responsable por regla), incidente crítico o alto (owners, admins y responsable), documento vencido (dueño y owners/admins) y falla de una integración al pasar a error (owners y admins). Siempre aparecen en la campana; el correo se envía salvo que la persona apague ese tipo en `/notifications`. Un mismo evento puede notificar y recalcular cumplimiento (el despachador ejecuta ambos).
+
+## D-36 · Recordatorios de capacitación
+
+El job diario reenvía el enlace a quienes no aprobaron, cada 3 días y como máximo 3 veces. Como solo se guarda el hash del token, cada recordatorio genera un enlace nuevo y el anterior deja de servir (el correo lo indica).
+
+## D-37 · Revisión final de seguridad y accesibilidad
+
+- Todas las rutas de `/api/v1` pasan por `withContext` (sesión, permiso, límite) salvo las públicas intencionales: salud, autenticación, ingesta con token, `/t/:token` y `/trust/:slug`.
+- Los cuerpos JSON de las rutas públicas o con token se leen con tope de tamaño mientras se reciben (`readJsonLimited`), sin confiar en `Content-Length`.
+- Accesibilidad: test automático con axe (WCAG 2.1 A/AA) sobre las 19 pantallas principales, que falla ante violaciones graves o críticas. Se corrigió el nombre accesible del menú de usuario (WCAG 2.5.3).
+- Las consultas dentro de transacciones usan `inSequence` en todos los servicios (D-21 completado).
 
 ## Evidencias derivadas ⚠ requiere tu revisión
 

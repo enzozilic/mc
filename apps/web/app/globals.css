@@ -1,3 +1,9 @@
 @import 'tailwindcss';
 @import '@atalaya/ui/styles.css';
 @source '../../../packages/ui/src';
+
+/* WCAG 1.4.1: un enlace dentro de un texto no se distingue solo por el color. */
+main p a {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}

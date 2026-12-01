@@ -80,17 +80,43 @@ export function trainingEmail(p: {
   trainingTitle: string;
   organizationName: string;
   dueAt?: string | null;
+  /** Número de recordatorio (el enlace anterior deja de servir). */
+  reminder?: number;
 }): MailMessage {
+  const note = p.reminder
+    ? `<p><strong>Recordatorio ${p.reminder}.</strong> Este enlace reemplaza a los anteriores.</p>`
+    : '';
   const due = p.dueAt ? ` antes del ${p.dueAt.split('-').reverse().join('-')}` : '';
   return {
     to: p.to,
-    subject: `Capacitación pendiente: ${p.trainingTitle}`,
+    subject: `${p.reminder ? 'Recordatorio: ' : ''}Capacitación pendiente: ${p.trainingTitle}`,
     html: layout(
       p.appName,
       p.trainingTitle,
-      `<p>Hola ${escapeHtml(p.personName)}:</p><p><strong>${escapeHtml(p.organizationName)}</strong> te asignó esta capacitación${escapeHtml(due)}. No necesitas cuenta: el enlace es personal, no lo compartas.</p><p>Al aprobar el cuestionario obtendrás tu certificado.</p>`,
+      `<p>Hola ${escapeHtml(p.personName)}:</p><p><strong>${escapeHtml(p.organizationName)}</strong> te asignó esta capacitación${escapeHtml(due)}. No necesitas cuenta: el enlace es personal, no lo compartas.</p>${note}<p>Al aprobar el cuestionario obtendrás tu certificado.</p>`,
       { label: 'Comenzar capacitación', url: p.url },
     ),
     text: `Hola ${p.personName}: ${p.organizationName} te asignó la capacitación "${p.trainingTitle}"${due}. Enlace personal: ${p.url}`,
+  };
+}
+
+export function notificationEmail(p: {
+  appName: string;
+  to: string;
+  title: string;
+  body?: string;
+  url: string;
+  organizationName: string;
+}): MailMessage {
+  return {
+    to: p.to,
+    subject: `[${p.organizationName}] ${p.title}`,
+    html: layout(
+      p.appName,
+      p.title,
+      `${p.body ? `<p>${escapeHtml(p.body)}</p>` : ''}<p style="font-size:12px;color:#64748b">Puedes elegir qué avisos recibir por correo en Notificaciones.</p>`,
+      { label: 'Ver en la plataforma', url: p.url },
+    ),
+    text: `${p.title}\n${p.body ?? ''}\n${p.url}`,
   };
 }

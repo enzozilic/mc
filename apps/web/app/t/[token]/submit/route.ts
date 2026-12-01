@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { submitQuiz } from '@/lib/public-training';
+import { readJsonLimited } from '@/lib/api';
 import { rateLimit } from '@/lib/rate-limit';
 import { routeBucket } from '@/lib/route-bucket';
 
@@ -11,7 +12,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const { token } = await params;
   const rl = await rateLimit(`training:${routeBucket(req)}:${token.slice(0, 12)}`, 10, 300);
   if (!rl.allowed) return NextResponse.json({ error: { code: 'rate_limited' } }, { status: 429 });
-  const parsed = body.safeParse(await req.json().catch(() => null));
+  const parsed = body.safeParse(await readJsonLimited(req, 32 * 1024).catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: { code: 'validation' } }, { status: 422 });
   const r = await submitQuiz(token, parsed.data.answers);
   if (!r) return NextResponse.json({ error: { code: 'not_found' } }, { status: 404 });

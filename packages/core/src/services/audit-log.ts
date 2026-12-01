@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
+import { inSequence } from '../lib/sequence';
 
 export const auditLogQuerySchema = z.object({
   entityType: z.string().trim().max(64).optional(),
@@ -26,7 +27,7 @@ export async function listAuditLog(ctx: RequestContext, raw: AuditLogQuery) {
       : {}),
   };
   return ctx.db.run(async (tx) => {
-    const [total, rows, entityTypes] = await Promise.all([
+    const [total, rows, entityTypes] = await inSequence([
       tx.auditLog.count({ where }),
       tx.auditLog.findMany({
         where,

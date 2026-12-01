@@ -3,6 +3,8 @@ import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { CircleHelp, Settings } from 'lucide-react';
 import { can } from '@atalaya/core/rbac';
+import { unreadNotificationCount } from '@atalaya/core';
+import { NotificationsBell } from '@/components/shell/notifications-bell';
 import { FloatingActions } from '@/components/shell/floating';
 import { GlobalSearch } from '@/components/shell/global-search';
 import { Sidebar } from '@/components/shell/sidebar';
@@ -14,11 +16,12 @@ import { SIDEBAR_COOKIE } from '@/lib/session-cookies';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getPageContext();
-  const [orgs, jar, h, t] = await Promise.all([
+  const [orgs, jar, h, t, unread] = await Promise.all([
     getUserOrganizations(ctx.user.id),
     cookies(),
     headers(),
     getTranslations('topbar'),
+    unreadNotificationCount(ctx),
   ]);
   const nav = navForRole(ctx.membership.role);
   const settingsHref = nav.settings[0]?.href;
@@ -45,6 +48,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <div className="flex-1" />
           )}
           <div className="ml-auto flex items-center gap-1">
+            {/* key: al cambiar el conteo del servidor se reinicia el estado local. */}
+            <NotificationsBell key={unread} initialUnread={unread} />
             <Link
               href="/help"
               aria-label={t('help')}

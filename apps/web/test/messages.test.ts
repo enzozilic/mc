@@ -23,7 +23,10 @@ describe('mensajes i18n', () => {
 
   it('todos los mensajes son ICU válidos (p. ej. sin llaves sueltas)', () => {
     const bad: string[] = [];
-    for (const [locale, msgs] of [['es', fes], ['en', fen]] as const) {
+    for (const [locale, msgs] of [
+      ['es', fes],
+      ['en', fen],
+    ] as const) {
       for (const [k, v] of Object.entries(msgs)) {
         try {
           new IntlMessageFormat(v, locale);

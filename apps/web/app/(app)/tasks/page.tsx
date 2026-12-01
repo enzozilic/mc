@@ -113,7 +113,7 @@ export default async function TasksPage({
         <Link
           href={href({ mine: filter.mine ? undefined : '1' })}
           className={tab(filter.mine)}
-          aria-pressed={filter.mine}
+          aria-current={filter.mine ? 'page' : undefined}
         >
           {t('tasks.mine')}
         </Link>

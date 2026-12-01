@@ -1,5 +1,6 @@
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
+import { inSequence } from '../lib/sequence';
 import { audit } from '../audit';
 import { DomainError } from '../lib/errors';
 import { canChangeRole, canDisable, type Role } from '../rbac';
@@ -8,7 +9,7 @@ import { changeRoleSchema, memberStatusSchema } from '../schemas';
 export async function listMembers(ctx: RequestContext) {
   requirePermission(ctx, 'members:read');
   return ctx.db.run(async (tx) => {
-    const [members, invitations] = await Promise.all([
+    const [members, invitations] = await inSequence([
       tx.membership.findMany({
         include: { user: { select: { id: true, email: true, name: true, image: true } } },
         orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],

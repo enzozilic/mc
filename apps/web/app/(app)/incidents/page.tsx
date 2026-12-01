@@ -137,7 +137,11 @@ export default async function IncidentsPage() {
         <Card className="space-y-2">
           <h2 className="font-semibold">{t('tokens')}</h2>
           <p className="text-xs text-muted">{t('ingestHelp')}</p>
-          <pre className="overflow-x-auto rounded bg-surface-2 p-2 text-xs">
+          <pre
+            tabIndex={0}
+            aria-label="JSON"
+            className="overflow-x-auto rounded bg-surface-2 p-2 text-xs"
+          >
             {'{ "incidents": [{ "title": "…", "severity": "high", "description": "…" }] }'}
           </pre>
           <CreateTokenForm kind="incidents" disabledReason={reason('monitoring:manage')} />

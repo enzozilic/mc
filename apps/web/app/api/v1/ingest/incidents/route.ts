@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ingestIncidents } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
-import { readJson, toErrorResponse } from '@/lib/api';
+import { readJsonLimited, toErrorResponse } from '@/lib/api';
 import { withIngestToken } from '@/lib/ingest';
 
 /**
@@ -12,7 +12,11 @@ export function POST(req: Request) {
   return withIngestToken(req, 'incidents', async (organizationId) => {
     try {
       return NextResponse.json(
-        await ingestIncidents(forTenant({ organizationId }), organizationId, await readJson(req)),
+        await ingestIncidents(
+          forTenant({ organizationId }),
+          organizationId,
+          await readJsonLimited(req, 1024 * 1024),
+        ),
       );
     } catch (err) {
       return toErrorResponse(err);

@@ -1,5 +1,6 @@
 import {
   listMonitoringTargets,
+  queueTrainingReminders,
   recomputeCompliance,
   refreshDocumentStatuses,
   scanDomain,
@@ -15,6 +16,7 @@ import type { SystemPrisma } from '@atalaya/db/unsafe';
  */
 export async function runDailyJobs(prisma: SystemPrisma, now = new Date()) {
   const docs = await refreshDocumentStatuses(prisma, now);
+  const reminders = await queueTrainingReminders(prisma, now);
   // Monitoreo: reescaneo de dominios y sincronización de integraciones (errores por objetivo no cortan el job).
   const targets = await listMonitoringTargets(prisma);
   for (const d of targets.domains) {
@@ -32,7 +34,7 @@ export async function runDailyJobs(prisma: SystemPrisma, now = new Date()) {
     await syncAutomatedTasks(db, o.id, now);
   }
   console.log(
-    `[worker] job diario: ${docs.changed}/${docs.checked} documentos cambiaron de estado; ${orgs.length} organizaciones recalculadas`,
+    `[worker] job diario: ${reminders.reminded} recordatorios de capacitación; ${docs.changed}/${docs.checked} documentos cambiaron de estado; ${orgs.length} organizaciones recalculadas`,
   );
   return { ...docs, organizations: orgs.length };
 }

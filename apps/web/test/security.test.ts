@@ -54,3 +54,25 @@ describe('routeBucket', () => {
     ).toBe('POST:/api/v1/documents/:id/versions');
   });
 });
+
+describe('readJsonLimited', () => {
+  it('corta al superar el tope aunque no haya Content-Length', async () => {
+    const { readJsonLimited } = await import('../lib/read-json');
+    const big = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000)));
+        c.close();
+      },
+    });
+    const req = new Request('http://x', {
+      method: 'POST',
+      body: big,
+      duplex: 'half',
+    } as RequestInit);
+    await expect(readJsonLimited(req, 5000)).rejects.toMatchObject({
+      message: 'payload_too_large',
+    });
+    const ok = new Request('http://x', { method: 'POST', body: JSON.stringify({ a: 1 }) });
+    await expect(readJsonLimited(ok, 5000)).resolves.toEqual({ a: 1 });
+  });
+});

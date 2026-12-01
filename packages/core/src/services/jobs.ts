@@ -2,6 +2,7 @@
  * Jobs de sistema (sin tenant): los ejecuta el worker sobre todas las organizaciones.
  * Único archivo de servicios de dominio con acceso al cliente sin alcance (eslint UNSAFE_ALLOWED).
  */
+import { createHash } from 'node:crypto';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
 import { documentStatus } from '../documents/lifecycle';
 
@@ -73,4 +74,135 @@ export async function listMonitoringTargets(prisma: SystemPrisma) {
     }),
   ]);
   return { domains, integrations };
+}
+
+// ── Notificaciones (las crea el worker a partir de eventos) ─────────────
+
+export interface NotificationToSend {
+  userId: string;
+  email: string;
+  name: string | null;
+  sendEmail: boolean;
+}
+
+/** Owners y admins activos de la organización. */
+export async function managersOf(prisma: SystemPrisma, organizationId: string): Promise<string[]> {
+  const rows = await prisma.membership.findMany({
+    where: { organizationId, status: 'active', role: { in: ['owner', 'admin'] } },
+    select: { userId: true },
+  });
+  return rows.map((r) => r.userId);
+}
+
+/**
+ * Crea una notificación por destinatario (miembros activos de esa organización) y
+ * devuelve a quién enviarle además un correo según sus preferencias.
+ */
+export async function createNotifications(
+  prisma: SystemPrisma,
+  organizationId: string,
+  userIds: readonly string[],
+  type: string,
+  payload: { title: string; body?: string },
+  link: string | null,
+): Promise<NotificationToSend[]> {
+  const unique = [...new Set(userIds)];
+  if (unique.length === 0) return [];
+  const members = await prisma.membership.findMany({
+    where: { organizationId, status: 'active', userId: { in: unique } },
+    include: { user: { select: { id: true, email: true, name: true } } },
+  });
+  const prefs = await prisma.userPreference.findMany({
+    where: { organizationId, userId: { in: unique }, key: 'notifications.email' },
+  });
+  const out: NotificationToSend[] = [];
+  for (const m of members) {
+    await prisma.notification.create({
+      data: { organizationId, userId: m.userId, type, payload: { ...payload }, link },
+    });
+    const disabled =
+      ((prefs.find((p) => p.userId === m.userId)?.value ?? {}) as { disabled?: string[] })
+        .disabled ?? [];
+    out.push({
+      userId: m.userId,
+      email: m.user.email,
+      name: m.user.name,
+      sendEmail: !disabled.includes(type),
+    });
+  }
+  return out;
+}
+
+export async function markNotificationEmailed(
+  prisma: SystemPrisma,
+  organizationId: string,
+  userId: string,
+  type: string,
+) {
+  await prisma.notification.updateMany({
+    where: { organizationId, userId, type, emailedAt: null },
+    data: { emailedAt: new Date() },
+  });
+}
+
+// ── Recordatorios de capacitación ───────────────────────────────────────
+
+export const TRAINING_REMINDER_EVERY_DAYS = 3;
+export const TRAINING_MAX_REMINDERS = 3;
+
+/**
+ * Job diario: reenvía el enlace a quienes no han aprobado (máximo 3 recordatorios,
+ * cada 3 días). Como solo se guarda el hash del token, cada recordatorio genera un
+ * enlace nuevo (el anterior deja de servir; el correo lo indica).
+ */
+export async function queueTrainingReminders(prisma: SystemPrisma, now = new Date()) {
+  const { randomBytes } = await import('node:crypto');
+  const before = new Date(now.getTime() - TRAINING_REMINDER_EVERY_DAYS * 86_400_000);
+  const due = await prisma.trainingAssignment.findMany({
+    where: {
+      status: { in: ['sent', 'started', 'failed'] },
+      remindersSent: { lt: TRAINING_MAX_REMINDERS },
+      updatedAt: { lt: before },
+      person: { status: 'active' },
+    },
+    include: {
+      person: { select: { firstName: true, lastName: true, email: true } },
+      campaign: {
+        include: {
+          training: { select: { title: true } },
+          organization: { select: { name: true } },
+        },
+      },
+    },
+    take: 500,
+  });
+  for (const a of due) {
+    const token = randomBytes(24).toString('base64url');
+    await prisma.$transaction([
+      prisma.trainingAssignment.update({
+        where: { id: a.id },
+        data: {
+          tokenHash: createHash('sha256').update(token).digest('hex'),
+          remindersSent: { increment: 1 },
+        },
+      }),
+      prisma.domainEvent.create({
+        data: {
+          organizationId: a.organizationId,
+          type: 'training.assigned',
+          payload: {
+            assignmentId: a.id,
+            email: a.person.email,
+            personName: `${a.person.firstName} ${a.person.lastName}`,
+            trainingTitle: a.campaign.training.title,
+            organizationName: a.campaign.organization.name,
+            dueAt: a.campaign.dueAt?.toISOString().slice(0, 10) ?? null,
+            reminder: a.remindersSent + 1,
+            token,
+          },
+        },
+      }),
+    ]);
+  }
+  return { reminded: due.length };
 }

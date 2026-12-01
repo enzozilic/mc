@@ -27,11 +27,13 @@ export function UserMenu({ user, role, currentOrgId, organizations }: Props) {
 
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger
-        aria-label={t('userMenu')}
-        className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface-2"
-      >
-        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg">
+      {/* Sin aria-label: el nombre accesible debe incluir el texto visible (WCAG 2.5.3). */}
+      <DropdownMenu.Trigger className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface-2">
+        <span className="sr-only">{t('userMenu')}</span>
+        <span
+          aria-hidden
+          className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg"
+        >
           {initials}
         </span>
         <span className="hidden text-left text-xs leading-tight md:block">

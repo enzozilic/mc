@@ -70,3 +70,5 @@ export async function readJson(req: Request): Promise<unknown> {
     throw new DomainError('validation', 'invalid_json');
   }
 }
+
+export { readJsonLimited } from './read-json';

@@ -970,5 +970,24 @@
       "noFindings": "No findings.",
       "save": "Save"
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications: {count} unread",
+    "markAll": "Mark all as read",
+    "empty": "You have no notifications.",
+    "seeAll": "See all",
+    "unread": "Unread",
+    "emailTitle": "Email alerts",
+    "emailHelp": "Notifications always show up here; choose which ones you also want by email.",
+    "save": "Save",
+    "saved": "Preferences saved",
+    "types": {
+      "task_assigned": "A task is assigned to you",
+      "incident_created": "Critical or high incident",
+      "document_expired": "Document expired",
+      "integration_failed": "Integration failure"
+    }
   }
 }

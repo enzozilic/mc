@@ -4,11 +4,19 @@ import {
   recomputeCompliance,
   scanDomain,
   syncIntegration,
+  createNotifications,
+  managersOf,
+  markNotificationEmailed,
   syncAutomatedTasks,
 } from '@atalaya/core';
 import { forTenant } from '@atalaya/db';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
-import { invitationEmail, trainingEmail, type MailProvider } from '@atalaya/email';
+import {
+  invitationEmail,
+  notificationEmail,
+  trainingEmail,
+  type MailProvider,
+} from '@atalaya/email';
 import type { ClaimedEvent } from './relay';
 
 export interface HandlerDeps {
@@ -81,6 +89,7 @@ interface TrainingAssignedPayload {
   trainingTitle: string;
   organizationName: string;
   dueAt: string | null;
+  reminder?: number;
   token?: string;
 }
 
@@ -96,6 +105,7 @@ async function onTrainingAssigned(event: ClaimedEvent, deps: HandlerDeps) {
       trainingTitle: p.trainingTitle,
       organizationName: p.organizationName,
       dueAt: p.dueAt,
+      reminder: p.reminder,
     }),
   );
   await deps.prisma.trainingAssignment.updateMany({
@@ -119,16 +129,141 @@ async function onIntegrationSync(event: ClaimedEvent, deps: HandlerDeps) {
   );
 }
 
+/** Crea las notificaciones y envía los correos permitidos por cada persona. */
+async function notify(
+  event: ClaimedEvent,
+  deps: HandlerDeps,
+  userIds: string[],
+  type: string,
+  payload: { title: string; body?: string },
+  path: string,
+) {
+  const org = await deps.prisma.organization.findUnique({
+    where: { id: event.organizationId },
+    select: { name: true },
+  });
+  const recipients = await createNotifications(
+    deps.prisma,
+    event.organizationId,
+    userIds,
+    type,
+    payload,
+    path,
+  );
+  const url = `${deps.appUrl.replace(/\/$/, '')}${path}`;
+  for (const r of recipients.filter((x) => x.sendEmail)) {
+    await deps.mail.send(
+      notificationEmail({
+        appName: deps.appName,
+        to: r.email,
+        title: payload.title,
+        body: payload.body,
+        url,
+        organizationName: org?.name ?? '',
+      }),
+    );
+    await markNotificationEmailed(deps.prisma, event.organizationId, r.userId, type);
+  }
+}
+
+async function onTaskAssigned(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { taskId: string; membershipId: string; title: string };
+  const m = await deps.prisma.membership.findUnique({
+    where: { id: p.membershipId },
+    select: { userId: true },
+  });
+  if (!m) return;
+  await notify(
+    event,
+    deps,
+    [m.userId],
+    'task.assigned',
+    { title: `Te asignaron una tarea: ${p.title}` },
+    '/tasks?mine=1',
+  );
+}
+
+async function onIncidentCreated(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { incidentId: string; severity: string };
+  if (p.severity !== 'critical' && p.severity !== 'high') return;
+  const inc = await deps.prisma.incident.findUnique({
+    where: { id: p.incidentId },
+    select: { code: true, title: true, owner: { select: { userId: true } } },
+  });
+  if (!inc) return;
+  const users = [
+    ...(await managersOf(deps.prisma, event.organizationId)),
+    ...(inc.owner ? [inc.owner.userId] : []),
+  ];
+  const sev = p.severity === 'critical' ? 'crítico' : 'alto';
+  await notify(
+    event,
+    deps,
+    users,
+    'incident.created',
+    { title: `Incidente ${sev} ${inc.code}: ${inc.title}` },
+    `/incidents/${p.incidentId}`,
+  );
+}
+
+async function onDocumentStatusChanged(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { documentId: string; to: string };
+  if (p.to !== 'expired') return;
+  const doc = await deps.prisma.document.findUnique({
+    where: { id: p.documentId },
+    select: { name: true, owner: { select: { userId: true } } },
+  });
+  if (!doc) return;
+  const users = [
+    ...(await managersOf(deps.prisma, event.organizationId)),
+    ...(doc.owner ? [doc.owner.userId] : []),
+  ];
+  await notify(
+    event,
+    deps,
+    users,
+    'document.expired',
+    {
+      title: `Documento vencido: ${doc.name}`,
+      body: 'Sube una nueva versión o usa «Mantener documentación».',
+    },
+    `/documents/${p.documentId}`,
+  );
+}
+
+async function onIntegrationFailed(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { provider: string; error: string };
+  const names: Record<string, string> = { mdm: 'Bitdefender GravityZone', github: 'GitHub' };
+  await notify(
+    event,
+    deps,
+    await managersOf(deps.prisma, event.organizationId),
+    'integration.failed',
+    { title: `Falló la sincronización de ${names[p.provider] ?? p.provider}`, body: p.error },
+    '/settings/integrations',
+  );
+}
+
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
   [MEMBER_INVITED_EVENT]: onMemberInvited,
   'domain.added': onDomainAdded,
   'training.assigned': onTrainingAssigned,
   'integration.sync_requested': onIntegrationSync,
-  ...Object.fromEntries(COMPLIANCE_EVENTS.map((t) => [t, onComplianceRelevant])),
+  'task.assigned': onTaskAssigned,
+  'incident.created': onIncidentCreated,
+  'document.status_changed': onDocumentStatusChanged,
+  'integration.failed': onIntegrationFailed,
 };
 
+const COMPLIANCE_SET = new Set<string>(COMPLIANCE_EVENTS);
+
+/**
+ * Despacha un evento: su manejador propio (si tiene) y, si afecta al cumplimiento,
+ * el recálculo. Un mismo evento puede necesitar ambos (p. ej. `document.status_changed`
+ * notifica y recalcula).
+ */
 export async function handleDomainEvent(event: ClaimedEvent, deps: HandlerDeps): Promise<void> {
   const handler = HANDLERS[event.type];
-  if (!handler) return; // eventos sin consumidor todavía (fases siguientes)
-  await handler(event, deps);
+  if (handler) await handler(event, deps);
+  if (COMPLIANCE_SET.has(event.type)) await onComplianceRelevant(event, deps);
 }

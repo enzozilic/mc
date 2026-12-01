@@ -152,6 +152,13 @@ export async function createTask(ctx: RequestContext, raw: unknown) {
       },
     });
     await audit(tx, ctx, { action: 'task.created', entityType: 'Task', entityId: t.id, after: t });
+    if (t.assigneeMembershipId && t.assigneeMembershipId !== ctx.membership.id) {
+      await emitEvent(tx, ctx, 'task.assigned', {
+        taskId: t.id,
+        membershipId: t.assigneeMembershipId,
+        title: t.title,
+      });
+    }
     return t;
   });
 }
@@ -180,6 +187,15 @@ export async function updateTask(ctx: RequestContext, id: string, raw: unknown) 
       before,
       after: t,
     });
+    const reassigned =
+      t.assigneeMembershipId && t.assigneeMembershipId !== before.assigneeMembershipId;
+    if (reassigned && t.assigneeMembershipId !== ctx.membership.id) {
+      await emitEvent(tx, ctx, 'task.assigned', {
+        taskId: t.id,
+        membershipId: t.assigneeMembershipId,
+        title: t.title,
+      });
+    }
     return t;
   });
 }
@@ -406,7 +422,7 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
     const ruleBy = new Map(rules.map((r) => [r.category, r]));
     for (const d of plan.create) {
       const rule = ruleBy.get(d.category);
-      await tx.task.create({
+      const created = await tx.task.create({
         data: {
           organizationId,
           title: d.title.slice(0, 200),
@@ -421,6 +437,20 @@ export async function syncAutomatedTasks(db: TenantDb, organizationId: string, n
           sourceId: d.sourceId,
         },
       });
+      if (created.assigneeMembershipId) {
+        await tx.domainEvent.create({
+          data: {
+            organizationId,
+            type: 'task.assigned',
+            payload: {
+              taskId: created.id,
+              membershipId: created.assigneeMembershipId,
+              title: created.title,
+              automated: true,
+            },
+          },
+        });
+      }
     }
     if (plan.complete.length > 0) {
       await tx.task.updateMany({
