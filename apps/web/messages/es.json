@@ -710,7 +710,7 @@
     "revoke": "Revocar",
     "revoked": "Revocado",
     "tokenOnce": "Copia este token ahora: no se volverá a mostrar.",
-    "ingestHelp": "Envía POST /api/v1/ingest/devices con Authorization: Bearer <token> y { \"devices\": [{ \"hostname\", \"os\", \"ownerEmail\", \"diskEncrypted\", \"antivirus\", \"upToDate\", \"screenLock\" }] }.",
+    "ingestHelp": "Envía POST /api/v1/ingest/devices con Authorization: Bearer TOKEN y este cuerpo:",
     "lastUsed": "Último uso",
     "integrations": "Integraciones",
     "connect": "Conectar",
@@ -742,7 +742,8 @@
     "gzScreenLock": "GravityZone no informa el bloqueo de pantalla: ese chequeo queda «Sin datos» para sus equipos.",
     "altIngest": "Alternativa: API de ingesta",
     "syncing": "Sincronizando equipos… (puede tardar unos minutos)",
-    "noOwner": "Sin asignar"
+    "noOwner": "Sin asignar",
+    "device": "Equipo"
   },
   "trust": {
     "status": {
@@ -929,7 +930,7 @@
       "edit": "Editar",
       "back": "Volver",
       "created": "Registrado",
-      "ingestHelp": "Para registrarlos desde un SIEM o EDR, crea un token de ingesta de incidentes y envía POST /api/v1/ingest/incidents con { \"incidents\": [{ \"title\", \"severity\", \"description\" }] }.",
+      "ingestHelp": "Para registrarlos desde un SIEM o EDR, crea un token de ingesta de incidentes y envía POST /api/v1/ingest/incidents con Authorization: Bearer TOKEN y este cuerpo:",
       "tokens": "Tokens de ingesta de incidentes"
     },
     "pentest": {

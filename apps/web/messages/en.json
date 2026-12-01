@@ -710,7 +710,7 @@
     "revoke": "Revoke",
     "revoked": "Revoked",
     "tokenOnce": "Copy this token now: it will not be shown again.",
-    "ingestHelp": "Send POST /api/v1/ingest/devices with Authorization: Bearer <token> and { \"devices\": [{ \"hostname\", \"os\", \"ownerEmail\", \"diskEncrypted\", \"antivirus\", \"upToDate\", \"screenLock\" }] }.",
+    "ingestHelp": "Send POST /api/v1/ingest/devices with Authorization: Bearer TOKEN and this body:",
     "lastUsed": "Last used",
     "integrations": "Integrations",
     "connect": "Connect",
@@ -742,7 +742,8 @@
     "gzScreenLock": "GravityZone does not report screen lock: that check shows \"No data\" for its devices.",
     "altIngest": "Alternative: ingest API",
     "syncing": "Syncing devices… (may take a few minutes)",
-    "noOwner": "Unassigned"
+    "noOwner": "Unassigned",
+    "device": "Device"
   },
   "trust": {
     "status": {
@@ -929,7 +930,7 @@
       "edit": "Edit",
       "back": "Back",
       "created": "Recorded",
-      "ingestHelp": "To record them from a SIEM or EDR, create an incidents ingest token and send POST /api/v1/ingest/incidents with { \"incidents\": [{ \"title\", \"severity\", \"description\" }] }.",
+      "ingestHelp": "To record them from a SIEM or EDR, create an incidents ingest token and send POST /api/v1/ingest/incidents with Authorization: Bearer TOKEN and this body:",
       "tokens": "Incident ingest tokens"
     },
     "pentest": {

@@ -74,7 +74,7 @@ export default async function DevicesPage() {
         <Table>
           <thead>
             <tr>
-              <Th>{t('hostname')}</Th>
+              <Th>{t('device')}</Th>
               <Th>{t('owner')}</Th>
               {COLUMNS.map(([, k]) => (
                 <Th key={k}>{t(k)}</Th>
@@ -156,6 +156,11 @@ export default async function DevicesPage() {
           {t('altIngest')} · {t('tokens')}
         </h2>
         <p className="text-xs text-muted">{t('ingestHelp')}</p>
+        <pre className="overflow-x-auto rounded bg-surface-2 p-2 text-xs">
+          {
+            '{ "devices": [{ "hostname": "…", "os": "…", "ownerEmail": "…", "diskEncrypted": true, "antivirus": true, "upToDate": true, "screenLock": true }] }'
+          }
+        </pre>
         <CreateTokenForm disabledReason={manage} />
         <ul className="space-y-1 text-sm">
           {tokens.map((tk) => (
