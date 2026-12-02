@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { TenantDb, TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
-import { audit, emitEvent } from '../audit';
+import { audit, emitEvent, type AuditActor } from '../audit';
 import { DomainError } from '../lib/errors';
 import { inSequence } from '../lib/sequence';
 import { optionalDateInput } from '../lib/input';
@@ -141,6 +141,14 @@ export async function createTraining(ctx: RequestContext, raw: unknown) {
   });
 }
 
+export const RECURRENCES = ['quarterly', 'semiannual', 'annual'] as const;
+export type Recurrence = (typeof RECURRENCES)[number];
+export const RECURRENCE_MONTHS: Record<Recurrence, number> = {
+  quarterly: 3,
+  semiannual: 6,
+  annual: 12,
+};
+
 export const trainingCampaignSchema = z.object({
   trainingId: z.string().min(1),
   name: z.string().trim().min(3).max(120),
@@ -148,69 +156,164 @@ export const trainingCampaignSchema = z.object({
   /** Vacío = todo el personal activo. */
   departmentIds: z.array(z.string().min(1)).max(50).optional(),
   personIds: z.array(z.string().min(1)).max(2000).optional(),
+  /** Se relanza sola cada N meses (a quienes estén activos en ese momento). */
+  recurrence: z
+    .enum(RECURRENCES)
+    .nullish()
+    .or(z.literal('').transform(() => null)),
 });
+type CampaignInput = z.infer<typeof trainingCampaignSchema>;
+
+interface StoredRecurrence {
+  every: Recurrence;
+  departmentIds?: string[];
+  personIds?: string[];
+}
+export function parseRecurrence(raw: string | null): StoredRecurrence | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as StoredRecurrence;
+    return RECURRENCES.includes(v.every) ? v : null;
+  } catch {
+    return RECURRENCES.includes(raw as Recurrence) ? { every: raw as Recurrence } : null;
+  }
+}
 
 /**
  * Lanza una campaña: una asignación por persona activa en alcance, cada una con un
  * enlace único (token con hash) que se envía por correo (evento en el outbox).
+ * La usa la web (con usuario) y el job de recurrencia (sistema).
  */
+export async function launchCampaignIn(
+  tx: TenantTx,
+  actor: AuditActor,
+  organizationName: string,
+  input: CampaignInput,
+  at?: Date,
+) {
+  const training = await tx.training.findFirst({
+    where: { id: input.trainingId },
+    include: { _count: { select: { questions: true } } },
+  });
+  if (!training) throw new DomainError('not_found');
+  if (training._count.questions === 0)
+    throw new DomainError('validation', 'training_needs_questions');
+  const people = await tx.person.findMany({
+    where: {
+      status: 'active',
+      ...(input.personIds?.length ? { id: { in: input.personIds } } : {}),
+      ...(input.departmentIds?.length ? { departmentId: { in: input.departmentIds } } : {}),
+    },
+  });
+  if (people.length === 0) throw new DomainError('validation', 'no_people_in_scope');
+  const recurrence: StoredRecurrence | null = input.recurrence
+    ? {
+        every: input.recurrence,
+        ...(input.departmentIds?.length ? { departmentIds: input.departmentIds } : {}),
+        ...(input.personIds?.length ? { personIds: input.personIds } : {}),
+      }
+    : null;
+  const campaign = await tx.trainingCampaign.create({
+    data: {
+      organizationId: actor.organization.id,
+      trainingId: training.id,
+      name: input.name,
+      dueAt: input.dueAt ?? null,
+      recurrence: recurrence ? JSON.stringify(recurrence) : null,
+      ...(at ? { createdAt: at } : {}),
+    },
+  });
+  for (const p of people) {
+    const token = randomBytes(24).toString('base64url');
+    const a = await tx.trainingAssignment.create({
+      data: {
+        organizationId: actor.organization.id,
+        campaignId: campaign.id,
+        personId: p.id,
+        tokenHash: hashShareToken(token),
+        status: 'pending',
+      },
+    });
+    // El token en claro viaja solo en el outbox y el worker lo borra tras enviar (D-13).
+    await emitEvent(tx, actor, TRAINING_ASSIGNED_EVENT, {
+      assignmentId: a.id,
+      email: p.email,
+      personName: `${p.firstName} ${p.lastName}`,
+      trainingTitle: training.title,
+      organizationName,
+      dueAt: input.dueAt?.toISOString().slice(0, 10) ?? null,
+      token,
+    });
+  }
+  await audit(tx, actor, {
+    action: 'training.campaign_launched',
+    entityType: 'TrainingCampaign',
+    entityId: campaign.id,
+    after: { name: input.name, people: people.length, recurrence: input.recurrence ?? null },
+  });
+  await changed(tx, actor.organization.id, 'trainings');
+  return { campaign, assigned: people.length };
+}
+
 export async function launchTrainingCampaign(ctx: RequestContext, raw: unknown) {
   requirePermission(ctx, 'sgsi:write');
   const input = trainingCampaignSchema.parse(raw);
-  return ctx.db.run(async (tx) => {
-    const training = await tx.training.findFirst({
-      where: { id: input.trainingId },
-      include: { _count: { select: { questions: true } } },
-    });
-    if (!training) throw new DomainError('not_found');
-    if (training._count.questions === 0)
-      throw new DomainError('validation', 'training_needs_questions');
-    const people = await tx.person.findMany({
-      where: {
-        status: 'active',
-        ...(input.personIds?.length ? { id: { in: input.personIds } } : {}),
-        ...(input.departmentIds?.length ? { departmentId: { in: input.departmentIds } } : {}),
-      },
-    });
-    if (people.length === 0) throw new DomainError('validation', 'no_people_in_scope');
-    const campaign = await tx.trainingCampaign.create({
-      data: {
-        organizationId: ctx.organization.id,
-        trainingId: training.id,
-        name: input.name,
-        dueAt: input.dueAt ?? null,
-      },
-    });
-    for (const p of people) {
-      const token = randomBytes(24).toString('base64url');
-      const a = await tx.trainingAssignment.create({
-        data: {
-          organizationId: ctx.organization.id,
-          campaignId: campaign.id,
-          personId: p.id,
-          tokenHash: hashShareToken(token),
-          status: 'pending',
-        },
+  return ctx.db.run((tx) => launchCampaignIn(tx, ctx, ctx.organization.name, input));
+}
+
+const addMonths = (d: Date, n: number) => {
+  const r = new Date(d);
+  r.setUTCMonth(r.getUTCMonth() + n);
+  return r;
+};
+
+/**
+ * Job diario (por organización): relanza las campañas recurrentes que cumplieron
+ * su periodo. La anterior deja de ser recurrente (la nueva hereda la recurrencia),
+ * así cada periodo se lanza una sola vez aunque el job corra varias veces.
+ */
+export async function relaunchRecurringCampaigns(
+  db: TenantDb,
+  organizationId: string,
+  now = new Date(),
+) {
+  return db.run(async (tx) => {
+    const org = await tx.organization.findFirst({ select: { name: true } });
+    const rows = await tx.trainingCampaign.findMany({ where: { recurrence: { not: null } } });
+    let launched = 0;
+    for (const c of rows) {
+      const rec = parseRecurrence(c.recurrence);
+      if (!rec || addMonths(c.createdAt, RECURRENCE_MONTHS[rec.every]) > now) continue;
+      // Reserva el periodo antes de lanzar (idempotencia ante ejecuciones concurrentes).
+      const claimed = await tx.trainingCampaign.updateMany({
+        where: { id: c.id, recurrence: c.recurrence },
+        data: { recurrence: null },
       });
-      // El token en claro viaja solo en el outbox y el worker lo borra tras enviar (D-13).
-      await emitEvent(tx, ctx, TRAINING_ASSIGNED_EVENT, {
-        assignmentId: a.id,
-        email: p.email,
-        personName: `${p.firstName} ${p.lastName}`,
-        trainingTitle: training.title,
-        organizationName: ctx.organization.name,
-        dueAt: input.dueAt?.toISOString().slice(0, 10) ?? null,
-        token,
-      });
+      if (claimed.count === 0) continue;
+      const dueOffset = c.dueAt ? c.dueAt.getTime() - c.createdAt.getTime() : null;
+      const period = now.toISOString().slice(0, 7);
+      try {
+        await launchCampaignIn(
+          tx,
+          { organization: { id: organizationId } } as AuditActor,
+          org?.name ?? '',
+          {
+            trainingId: c.trainingId,
+            name: `${c.name.replace(/ \(\d{4}-\d{2}\)$/, '')} (${period})`,
+            dueAt: dueOffset !== null ? new Date(now.getTime() + dueOffset) : null,
+            departmentIds: rec.departmentIds,
+            personIds: rec.personIds,
+            recurrence: rec.every,
+          },
+          now,
+        );
+        launched++;
+      } catch (e) {
+        // Sin personas en alcance o capacitación borrada: se deja de repetir.
+        if (!(e instanceof DomainError)) throw e;
+      }
     }
-    await audit(tx, ctx, {
-      action: 'training.campaign_launched',
-      entityType: 'TrainingCampaign',
-      entityId: campaign.id,
-      after: { name: input.name, people: people.length },
-    });
-    await changed(tx, ctx.organization.id, 'trainings');
-    return { campaign, assigned: people.length };
+    return { launched };
   });
 }
 

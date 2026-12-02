@@ -16,6 +16,7 @@ import {
   ingestIncidents,
   isCvssVector,
   launchTrainingCampaign,
+  relaunchRecurringCampaigns,
   listTasks,
   listTrainings,
   parseQuizText,
@@ -265,5 +266,29 @@ describe('Pentesting', () => {
     expect(a88.evidencesMet).toBe(before + 1);
     await syncAutomatedTasks(owner.db, owner.organization.id);
     expect(await listTasks(owner, { category: 'pentest' })).toHaveLength(0);
+  });
+
+  it('campañas recurrentes: se relanzan una vez por periodo', async () => {
+    const { trainings } = await listTrainings(owner);
+    const base = trainings.find((t) => t.organizationId === null)!;
+    const { campaign } = await launchTrainingCampaign(owner, {
+      trainingId: base.id,
+      name: 'Concientización',
+      recurrence: 'quarterly',
+    });
+    const db = owner.db;
+    const orgId = owner.organization.id;
+    expect((await relaunchRecurringCampaigns(db, orgId, new Date())).launched).toBe(0);
+    const later = new Date(campaign.createdAt.getTime() + 95 * 86_400_000);
+    expect((await relaunchRecurringCampaigns(db, orgId, later)).launched).toBe(1);
+    expect((await relaunchRecurringCampaigns(db, orgId, later)).launched).toBe(0);
+    const all = await prisma.trainingCampaign.findMany({
+      where: { organizationId: orgId, name: { startsWith: 'Concientización' } },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(all).toHaveLength(2);
+    expect(all[0]!.recurrence).toBeNull();
+    expect(all[1]!.name).toMatch(/^Concientización \(\d{4}-\d{2}\)$/);
+    expect(JSON.parse(all[1]!.recurrence!)).toEqual({ every: 'quarterly' });
   });
 });

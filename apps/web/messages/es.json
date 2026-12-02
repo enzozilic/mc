@@ -940,7 +940,14 @@
         "passed": "Aprobado",
         "failed": "Reprobado"
       },
-      "back": "Volver"
+      "back": "Volver",
+      "recurrence": "Repetir",
+      "repeats": "se repite {every}",
+      "every": {
+        "quarterly": "cada 3 meses",
+        "semiannual": "cada 6 meses",
+        "annual": "cada año"
+      }
     },
     "public": {
       "hello": "Hola {name}",

@@ -940,7 +940,14 @@
         "passed": "Passed",
         "failed": "Failed"
       },
-      "back": "Back"
+      "back": "Back",
+      "recurrence": "Repeat",
+      "repeats": "repeats {every}",
+      "every": {
+        "quarterly": "every 3 months",
+        "semiannual": "every 6 months",
+        "annual": "every year"
+      }
     },
     "public": {
       "hello": "Hi {name}",

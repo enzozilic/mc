@@ -3,6 +3,7 @@ import {
   queueTrainingReminders,
   recomputeCompliance,
   refreshDocumentStatuses,
+  relaunchRecurringCampaigns,
   scanDomain,
   syncAutomatedTasks,
   syncIntegration,
@@ -32,6 +33,9 @@ export async function runDailyJobs(prisma: SystemPrisma, now = new Date()) {
     const db = forTenant({ organizationId: o.id }, prisma);
     await recomputeCompliance(db, o.id, now);
     await syncAutomatedTasks(db, o.id, now);
+    await relaunchRecurringCampaigns(db, o.id, now).catch((e: Error) =>
+      console.warn(`[worker] campañas recurrentes de ${o.id} fallaron: ${e.message}`),
+    );
   }
   console.log(
     `[worker] job diario: ${reminders.reminded} recordatorios de capacitación; ${docs.changed}/${docs.checked} documentos cambiaron de estado; ${orgs.length} organizaciones recalculadas`,

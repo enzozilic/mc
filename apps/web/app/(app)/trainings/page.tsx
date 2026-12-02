@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { can, formatDateOnly, listTrainings } from '@atalaya/core';
+import { can, formatDateOnly, listTrainings, parseRecurrence, RECURRENCES } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { Disclosure, EntityForm } from '@/components/registers/client';
@@ -82,6 +82,12 @@ export default async function TrainingsPage() {
               { name: 'name', label: t('name'), type: 'text', required: true },
               { name: 'dueAt', label: t('dueAt'), type: 'date' },
               {
+                name: 'recurrence',
+                label: t('recurrence'),
+                type: 'select',
+                options: RECURRENCES.map((r) => ({ value: r, label: t(`every.${r}`) })),
+              },
+              {
                 name: 'departmentIds',
                 label: t('departments'),
                 type: 'multiselect',
@@ -111,6 +117,9 @@ export default async function TrainingsPage() {
                     <span className="text-xs text-muted">
                       {c.training.title}
                       {c.dueAt ? ` · ${t('dueAt')}: ${formatDateOnly(c.dueAt)}` : ''}
+                      {parseRecurrence(c.recurrence)
+                        ? ` · ${t('repeats', { every: t(`every.${parseRecurrence(c.recurrence)!.every}`) })}`
+                        : ''}
                     </span>
                   </div>
                   <ProgressBar
