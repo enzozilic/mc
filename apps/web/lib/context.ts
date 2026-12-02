@@ -1,4 +1,5 @@
 import 'server-only';
+import { clientIp } from './client-ip';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -62,7 +63,7 @@ async function buildContext(user: SessionUser): Promise<RequestContext | 'no-org
     organization: { id: org.id, name: org.name, slug: org.slug, timezone: org.timezone },
     membership: { id: membership.id, role: membership.role },
     db: forTenant({ organizationId: org.id, userId: user.id }),
-    ip: h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? null,
+    ip: clientIp(h),
     userAgent: h.get('user-agent'),
   };
 }

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { AuthError } from 'next-auth';
 import { z } from 'zod';
 import { signIn } from '@/auth';
+import { clientIp } from '@/lib/client-ip';
 import { rateLimit } from '@/lib/rate-limit';
 import { safeCallbackUrl } from '@/lib/safe-redirect';
 
@@ -22,7 +23,7 @@ export async function requestMagicLink(formData: FormData) {
   const { email } = parsed.data;
   const callbackUrl = safeCallbackUrl(parsed.data.callbackUrl);
 
-  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
+  const ip = clientIp(await headers());
   const [byIp, byEmail] = await Promise.all([
     rateLimit(`login:ip:${ip}`, 20, 15 * 60),
     rateLimit(`login:email:${email}`, 5, 15 * 60),

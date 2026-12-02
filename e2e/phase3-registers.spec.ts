@@ -39,7 +39,7 @@ test.describe.serial('Fase 3: Personal, Activos, Riesgos y Accesos', () => {
     await expect(page).toHaveURL(/\/onboarding/);
 
     await page.goto('/staff');
-    await page.getByText('Importar CSV', { exact: true }).click();
+    await page.getByText('Importar CSV o Excel', { exact: true }).click();
     await page
       .getByLabel('Archivo CSV')
       .setInputFiles({ name: 'personal.csv', mimeType: 'text/csv', buffer: csv });

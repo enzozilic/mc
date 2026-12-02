@@ -543,7 +543,10 @@
     "suggestedRisks": "Suggested risks ({count})",
     "suggestedRisksHint": "Based on your asset types. Adding one links its assets and Annex A controls; then rate it and define treatment.",
     "adopt": "Add",
-    "adopted": "Added"
+    "adopted": "Added",
+    "errors": {
+      "campaign_has_pending_items": "Some access entries are not reviewed yet."
+    }
   },
   "workspace": {
     "category": {

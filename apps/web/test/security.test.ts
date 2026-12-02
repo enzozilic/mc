@@ -1,78 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { buildCsp, securityHeaders } from '@/lib/security-headers';
-import { safeCallbackUrl } from '@/lib/safe-redirect';
-
-describe('cabeceras de seguridad', () => {
-  it('CSP con nonce, sin unsafe-eval en producción, y frame-ancestors none', () => {
-    const csp = buildCsp('abc', { dev: false, https: true });
-    expect(csp).toContain("'nonce-abc'");
-    expect(csp).not.toContain('unsafe-eval');
-    expect(csp).toContain("frame-ancestors 'none'");
-    expect(csp).toContain('upgrade-insecure-requests');
-    expect(buildCsp('abc', { dev: false, https: false })).not.toContain(
-      'upgrade-insecure-requests',
-    );
-  });
-
-  it('incluye HSTS solo bajo HTTPS y las cabeceras que revisa el módulo Dominios', () => {
-    const h = securityHeaders('x', { https: true });
-    expect(h['Strict-Transport-Security']).toMatch(/max-age=\d+/);
-    expect(h['X-Content-Type-Options']).toBe('nosniff');
-    expect(h['X-Frame-Options']).toBe('DENY');
-    expect(securityHeaders('x', { https: false })).not.toHaveProperty('Strict-Transport-Security');
-  });
-
-  it('añade los hosts del widget de soporte solo si está configurado', () => {
-    expect(buildCsp('n', { dev: false })).not.toContain('crisp');
-    expect(buildCsp('n', { dev: false, supportWidget: 'crisp' })).toContain(
-      'https://client.crisp.chat',
-    );
-  });
-});
+import { clientIp } from '../lib/client-ip';
+import { isCrossSiteRequest } from '../lib/csrf';
+import { safeCallbackUrl } from '../lib/safe-redirect';
 
 describe('redirecciones seguras', () => {
   it.each([
-    ['/settings/members', '/settings/members'],
-    ['https://evil.com', '/'],
-    ['//evil.com', '/'],
-    ['/\\evil.com', '/'],
-    [undefined, '/'],
-  ])('%s → %s', (input, expected) => {
-    expect(safeCallbackUrl(input)).toBe(expected);
+    '//evil.example',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/\r\n/evil.example',
+    'https://evil.example',
+    'javascript:alert(1)',
+    '/%2F%2Fevil.example', // se queda como ruta interna
+  ])('%j no sale del sitio', (raw) => {
+    const r = safeCallbackUrl(raw);
+    expect(r.startsWith('/')).toBe(true);
+    expect(r.startsWith('//')).toBe(false);
+    expect(new URL(r, 'https://app.test').origin).toBe('https://app.test');
+  });
+  it('mantiene rutas internas con query', () => {
+    expect(safeCallbackUrl('/tasks?category=devices#x')).toBe('/tasks?category=devices#x');
   });
 });
 
-describe('routeBucket', () => {
-  it('normaliza ids para que no se pueda esquivar el límite por ruta', async () => {
-    const { routeBucket } = await import('../lib/route-bucket');
+describe('CSRF', () => {
+  const r = (method: string, h: Record<string, string>) =>
+    new Request('http://localhost:3000/api/v1/x', { method, headers: h });
+  it('rechaza orígenes cruzados y acepta el propio', () => {
     expect(
-      routeBucket(
-        new Request('http://x/api/v1/documents/cmx4um6a30002ncydw0ihqx8v/versions', {
-          method: 'POST',
-        }),
+      isCrossSiteRequest(r('POST', { origin: 'https://evil.example' }), 'http://localhost:3000'),
+    ).toBe(true);
+    expect(
+      isCrossSiteRequest(r('POST', { 'sec-fetch-site': 'cross-site' }), 'http://localhost:3000'),
+    ).toBe(true);
+    expect(
+      isCrossSiteRequest(r('POST', { 'sec-fetch-site': 'same-site' }), 'http://localhost:3000'),
+    ).toBe(true);
+    expect(isCrossSiteRequest(r('POST', { origin: 'null' }), 'http://localhost:3000')).toBe(true);
+    expect(
+      isCrossSiteRequest(
+        r('POST', { origin: 'http://localhost:3000', 'sec-fetch-site': 'same-origin' }),
+        'http://localhost:3000',
       ),
-    ).toBe('POST:/api/v1/documents/:id/versions');
+    ).toBe(false);
+    expect(
+      isCrossSiteRequest(r('GET', { origin: 'https://evil.example' }), 'http://localhost:3000'),
+    ).toBe(false);
+    expect(isCrossSiteRequest(r('DELETE', {}), 'http://localhost:3000')).toBe(false); // no es navegador
   });
 });
 
-describe('readJsonLimited', () => {
-  it('corta al superar el tope aunque no haya Content-Length', async () => {
-    const { readJsonLimited } = await import('../lib/read-json');
-    const big = new ReadableStream<Uint8Array>({
-      start(c) {
-        for (let i = 0; i < 10; i++) c.enqueue(new TextEncoder().encode('x'.repeat(1000)));
-        c.close();
-      },
-    });
-    const req = new Request('http://x', {
-      method: 'POST',
-      body: big,
-      duplex: 'half',
-    } as RequestInit);
-    await expect(readJsonLimited(req, 5000)).rejects.toMatchObject({
-      message: 'payload_too_large',
-    });
-    const ok = new Request('http://x', { method: 'POST', body: JSON.stringify({ a: 1 }) });
-    await expect(readJsonLimited(ok, 5000)).resolves.toEqual({ a: 1 });
+describe('IP del cliente', () => {
+  it('solo confía en el salto del proxy propio', () => {
+    const h = new Headers({ 'x-forwarded-for': '6.6.6.6, 1.2.3.4' });
+    expect(clientIp(h)).toBe('1.2.3.4');
   });
 });

@@ -9,6 +9,8 @@ import {
 } from '@atalaya/core';
 import { TenantViolationError } from '@atalaya/db';
 import { getApiContext } from './context';
+import { isCrossSiteRequest } from './csrf';
+import { env } from './env';
 import { rateLimit } from './rate-limit';
 import { routeBucket } from './route-bucket';
 
@@ -38,6 +40,7 @@ export function withContext<P = Record<string, string>>(
 ) {
   return async (req: Request, route: { params: Promise<P> }) => {
     try {
+      if (isCrossSiteRequest(req, env.appUrl)) return jsonError(403, 'cross_site_request');
       const ctx = await getApiContext();
       requirePermission(ctx, permission);
       if (req.method !== 'GET') {

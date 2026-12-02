@@ -6,6 +6,7 @@ import { formatDate } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
 import { CONTROL_TONE, ProgressBar, ToneBadge } from '@/components/sgsi/badges';
 import { AccessRequestForm } from '@/components/trust/access-request';
+import { clientIp } from '@/lib/client-ip';
 import { env } from '@/lib/env';
 import { loadPublicTrust } from '@/lib/public-trust';
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 
 export default async function PublicTrustPage({ params, searchParams }: Props) {
   const [{ slug }, { t: token }, h] = await Promise.all([params, searchParams, headers()]);
-  const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip');
+  const ip = clientIp(h);
   const report = await loadPublicTrust(slug, token ?? null, {
     ip: ip ?? null,
     userAgent: h.get('user-agent'),

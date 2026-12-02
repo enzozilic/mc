@@ -543,7 +543,10 @@
     "suggestedRisks": "Riesgos sugeridos ({count})",
     "suggestedRisksHint": "Según los tipos de activo que registraste. Al agregarlos se vinculan sus activos y controles del Anexo A; luego valora y define el tratamiento.",
     "adopt": "Agregar",
-    "adopted": "Agregado"
+    "adopted": "Agregado",
+    "errors": {
+      "campaign_has_pending_items": "Hay accesos sin revisar."
+    }
   },
   "workspace": {
     "category": {
