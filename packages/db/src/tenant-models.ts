@@ -54,6 +54,7 @@ export const TENANT_MODELS = [
   'TrustFaq',
   'TrustCustomReport',
   'ShareLink',
+  'TrustAccessRequest',
   'ShareLinkVisit',
   'AuditExport',
   'PentestProject',

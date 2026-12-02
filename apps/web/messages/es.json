@@ -315,7 +315,8 @@
       "not_oauth": "Esta integración no usa inicio de sesión.",
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
       "xlsx_invalid": "El archivo Excel no es válido.",
-      "risk_already_adopted": "Ese riesgo ya está en tu registro."
+      "risk_already_adopted": "Ese riesgo ya está en tu registro.",
+      "already_decided": "Esta solicitud ya fue resuelta."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -875,7 +876,34 @@
       "notFound": "Este reporte no existe o no está disponible.",
       "sharedNote": "Estás viendo este reporte mediante un enlace compartido.",
       "poweredBy": "Reporte de cumplimiento generado con {app}",
-      "normNote": "Se muestran solo los números y títulos de los controles de la norma."
+      "normNote": "Se muestran solo los números y títulos de los controles de la norma.",
+      "requestTitle": "Solicitar acceso a documentos",
+      "requestHint": "Algunos documentos se comparten solo bajo acuerdo de confidencialidad. Si aprueban tu solicitud, recibirás un enlace personal por correo.",
+      "requestName": "Nombre",
+      "requestEmail": "Correo de trabajo",
+      "requestCompany": "Empresa",
+      "requestReason": "Motivo (opcional)",
+      "ndaTitle": "Acuerdo de confidencialidad",
+      "ndaAccept": "Leí y acepto el acuerdo de confidencialidad.",
+      "requestSubmit": "Enviar solicitud",
+      "requestSent": "Solicitud enviada. Te escribiremos al correo indicado si es aprobada.",
+      "requestErrors": {
+        "rate_limited": "Demasiadas solicitudes. Intenta más tarde.",
+        "nda_changed": "El acuerdo cambió mientras completabas el formulario. Recarga la página.",
+        "validation": "Revisa los datos del formulario.",
+        "error": "No se pudo enviar la solicitud."
+      }
+    },
+    "ndaText": "Acuerdo de confidencialidad (vacío = texto por defecto)",
+    "requests": "Solicitudes de acceso ({count} pendientes)",
+    "noRequests": "Nadie ha solicitado acceso todavía. El formulario aparece en el reporte publicado.",
+    "ndaAccepted": "NDA aceptado (v{version})",
+    "approve7d": "Aprobar (7 días)",
+    "reject": "Rechazar",
+    "requestStatus": {
+      "pending": "Pendiente",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
     }
   },
   "auditView": {
@@ -1056,7 +1084,8 @@
       "incident_created": "Incidente crítico o alto",
       "document_expired": "Documento vencido",
       "integration_failed": "Falla de una integración",
-      "comment_created": "Comentan en algo que tienes a cargo"
+      "comment_created": "Comentan en algo que tienes a cargo",
+      "trust_access_requested": "Alguien solicita acceso al reporte"
     }
   },
   "controlEvidence": {

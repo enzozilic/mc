@@ -1,6 +1,12 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { can, formatDate, getTrustEditor } from '@atalaya/core';
+import {
+  can,
+  formatDate,
+  formatDateTime,
+  getTrustEditor,
+  listTrustAccessRequests,
+} from '@atalaya/core';
 import { buttonVariants, Card, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { Disclosure, EntityForm, RowAction } from '@/components/registers/client';
@@ -16,10 +22,11 @@ const isPast = (d: Date | null) => d !== null && d.getTime() <= Date.now();
 export default async function TrustReportPage() {
   const ctx = await getPageContext();
   if (!can(ctx.membership.role, 'trustReport:read')) return <ModulePage moduleKey="trustReport" />;
-  const [ed, t, reason] = await Promise.all([
+  const [ed, t, reason, requests] = await Promise.all([
     getTrustEditor(ctx),
     getTranslations('trust'),
     reasonResolver(ctx),
+    can(ctx.membership.role, 'trustReport:share') ? listTrustAccessRequests(ctx) : [],
   ]);
   const edit = reason('trustReport:edit');
   const share = reason('trustReport:share');
@@ -61,6 +68,7 @@ export default async function TrustReportPage() {
             { name: 'website', label: t('website'), type: 'url' },
             { name: 'contactEmail', label: t('contactEmail'), type: 'email' },
             { name: 'description', label: t('description'), type: 'textarea' },
+            { name: 'ndaText', label: t('ndaText'), type: 'textarea' },
           ]}
           url="/api/v1/trust/profile"
           method="PATCH"
@@ -71,6 +79,7 @@ export default async function TrustReportPage() {
             website: ed.profile.website ?? '',
             contactEmail: ed.profile.contactEmail ?? '',
             description: ed.profile.description ?? '',
+            ndaText: (ed.profile as { ndaText?: string }).ndaText ?? '',
           }}
           disabledReason={edit}
         />
@@ -188,6 +197,54 @@ export default async function TrustReportPage() {
           </Disclosure>
         </Card>
       </div>
+
+      {can(ctx.membership.role, 'trustReport:share') ? (
+        <Card className="space-y-3">
+          <h2 className="font-semibold">
+            {t('requests', { count: requests.filter((r) => r.status === 'pending').length })}
+          </h2>
+          {requests.length === 0 ? <p className="text-sm text-muted">{t('noRequests')}</p> : null}
+          <ul className="divide-y divide-border">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium">
+                    {r.name} · {r.company}
+                  </p>
+                  <p className="text-muted">
+                    {r.email} · {formatDateTime(r.createdAt, tz)} ·{' '}
+                    {t('ndaAccepted', { version: r.ndaVersion })}
+                  </p>
+                  {r.reason ? <p className="whitespace-pre-wrap">{r.reason}</p> : null}
+                </div>
+                {r.status === 'pending' ? (
+                  <div className="flex gap-2">
+                    <RowAction
+                      url={`/api/v1/trust/requests/${r.id}`}
+                      method="PATCH"
+                      body={{ decision: 'approve', expiresIn: '7d' }}
+                      label={t('approve7d')}
+                      variant="primary"
+                      disabledReason={share}
+                    />
+                    <RowAction
+                      url={`/api/v1/trust/requests/${r.id}`}
+                      method="PATCH"
+                      body={{ decision: 'reject' }}
+                      label={t('reject')}
+                      disabledReason={share}
+                    />
+                  </div>
+                ) : (
+                  <ToneBadge tone={r.status === 'approved' ? 'success' : 'neutral'}>
+                    {t(`requestStatus.${r.status}`)}
+                  </ToneBadge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card className="space-y-3">
         <h2 className="font-semibold">{t('links')}</h2>

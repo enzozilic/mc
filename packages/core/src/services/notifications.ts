@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   'document.expired',
   'integration.failed',
   'comment.created',
+  'trust.access_requested',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -85,17 +86,18 @@ export async function getEmailPreferences(ctx: RequestContext) {
   >;
 }
 
+/** Tipos omitidos (p. ej. nuevos) quedan activados. */
 export const emailPrefsSchema = z.object(
-  Object.fromEntries(NOTIFICATION_TYPES.map((t) => [t, z.boolean()])) as Record<
+  Object.fromEntries(NOTIFICATION_TYPES.map((t) => [t, z.boolean().optional()])) as Record<
     NotificationType,
-    z.ZodBoolean
+    z.ZodOptional<z.ZodBoolean>
   >,
 );
 
 /** Cada persona decide qué tipos le llegan por correo (in-app siempre llegan). */
 export async function setEmailPreferences(ctx: RequestContext, raw: unknown) {
   const prefs = emailPrefsSchema.parse(raw);
-  const disabled = NOTIFICATION_TYPES.filter((t) => !prefs[t]);
+  const disabled = NOTIFICATION_TYPES.filter((t) => prefs[t] === false);
   return ctx.db.run((tx) =>
     tx.userPreference.upsert({
       where: {

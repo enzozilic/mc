@@ -5,6 +5,7 @@ import { ShieldCheck } from 'lucide-react';
 import { formatDate } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
 import { CONTROL_TONE, ProgressBar, ToneBadge } from '@/components/sgsi/badges';
+import { AccessRequestForm } from '@/components/trust/access-request';
 import { env } from '@/lib/env';
 import { loadPublicTrust } from '@/lib/public-trust';
 
@@ -208,6 +209,17 @@ export default async function PublicTrustPage({ params, searchParams }: Props) {
               <p className="mt-2 whitespace-pre-line text-sm text-muted">{f.answer}</p>
             </details>
           ))}
+        </section>
+      ) : null}
+      {report.access === 'public' ? (
+        <section className="space-y-3" aria-labelledby="request-access">
+          <h2 id="request-access" className="text-xl font-semibold">
+            {t('requestTitle')}
+          </h2>
+          <p className="text-sm text-muted">{t('requestHint')}</p>
+          <Card>
+            <AccessRequestForm slug={report.slug} nda={report.nda} />
+          </Card>
         </section>
       ) : null}
       <footer className="pt-6 text-center text-xs text-muted">

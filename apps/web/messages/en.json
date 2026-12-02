@@ -315,7 +315,8 @@
       "not_oauth": "This integration does not use sign-in.",
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
       "xlsx_invalid": "Invalid Excel file.",
-      "risk_already_adopted": "That risk is already in your register."
+      "risk_already_adopted": "That risk is already in your register.",
+      "already_decided": "Already decided."
     },
     "docStatus": {
       "draft": "Draft",
@@ -875,7 +876,34 @@
       "notFound": "This report does not exist or is not available.",
       "sharedNote": "You are viewing this report through a share link.",
       "poweredBy": "Trust report generated with {app}",
-      "normNote": "Only control numbers and titles of the standard are shown."
+      "normNote": "Only control numbers and titles of the standard are shown.",
+      "requestTitle": "Request document access",
+      "requestHint": "Some documents are shared only under NDA. If approved, you will receive a personal link by email.",
+      "requestName": "Name",
+      "requestEmail": "Work email",
+      "requestCompany": "Company",
+      "requestReason": "Reason (optional)",
+      "ndaTitle": "Non-disclosure agreement",
+      "ndaAccept": "I have read and accept the NDA.",
+      "requestSubmit": "Send request",
+      "requestSent": "Request sent. You will get an email if it is approved.",
+      "requestErrors": {
+        "rate_limited": "Too many requests. Try later.",
+        "nda_changed": "The NDA changed. Reload the page.",
+        "validation": "Check the form fields.",
+        "error": "Could not send the request."
+      }
+    },
+    "ndaText": "NDA text (empty = default)",
+    "requests": "Access requests ({count} pending)",
+    "noRequests": "No requests yet. The form appears on the published report.",
+    "ndaAccepted": "NDA accepted (v{version})",
+    "approve7d": "Approve (7 days)",
+    "reject": "Reject",
+    "requestStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected"
     }
   },
   "auditView": {
@@ -1056,7 +1084,8 @@
       "incident_created": "Critical or high incident",
       "document_expired": "Document expired",
       "integration_failed": "Integration failure",
-      "comment_created": "Someone comments on something you own"
+      "comment_created": "Someone comments on something you own",
+      "trust_access_requested": "Someone requests report access"
     }
   },
   "controlEvidence": {

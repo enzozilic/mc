@@ -24,6 +24,10 @@ import {
   setTrustDocument,
   setTrustFramework,
   setTrustPublished,
+  requestTrustAccess,
+  decideTrustAccess,
+  listTrustAccessRequests,
+  ndaFor,
   updateTrustProfile,
   uploadDocumentVersion,
   approveDocument,
@@ -240,5 +244,63 @@ describe('Auditoría', () => {
     await expect(buildAuditPackage(sales, async () => new Uint8Array())).rejects.toMatchObject({
       code: 'forbidden',
     });
+  });
+});
+
+describe('solicitudes de acceso con NDA', () => {
+  it('pide acceso, notifica, aprueba con enlace personal y no repite', async () => {
+    await setTrustPublished(owner, { published: true });
+    const report = await prisma.trustReport.findFirstOrThrow({
+      where: { organizationId: owner.organization.id },
+    });
+    const nda = ndaFor((report.companyProfile as { ndaText?: string }).ndaText);
+    const base = {
+      name: 'Carla Compras',
+      email: 'Carla@Cliente.cl',
+      company: 'Cliente SpA',
+      acceptNda: true,
+      ndaVersion: nda.version,
+    };
+    // Sin aceptar el NDA, con versión vieja o con el campo trampa lleno: rechazado.
+    await expect(
+      requestTrustAccess(prisma, report.slug, { ...base, acceptNda: false }),
+    ).rejects.toThrow();
+    await expect(
+      requestTrustAccess(prisma, report.slug, { ...base, ndaVersion: '000000000000' }),
+    ).rejects.toMatchObject({ message: 'nda_changed' });
+    await expect(
+      requestTrustAccess(prisma, report.slug, { ...base, website: 'http://spam' }),
+    ).rejects.toThrow();
+    await expect(requestTrustAccess(prisma, 'no-existe', base)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+
+    expect(await requestTrustAccess(prisma, report.slug, base, { ip: '1.2.3.4' })).toEqual({
+      ok: true,
+    });
+    // Repetida: misma respuesta, sin duplicar.
+    expect(await requestTrustAccess(prisma, report.slug, base)).toEqual({ ok: true });
+    const list = await listTrustAccessRequests(owner);
+    expect(list).toHaveLength(1);
+    expect(list[0]!.email).toBe('carla@cliente.cl');
+    expect(list[0]!.ipHash).not.toContain('1.2.3.4');
+    expect(await prisma.domainEvent.count({ where: { type: 'trust.access_requested' } })).toBe(1);
+
+    await expect(listTrustAccessRequests(auditor)).rejects.toThrow();
+    await decideTrustAccess(owner, list[0]!.id, { decision: 'approve' });
+    await expect(
+      decideTrustAccess(owner, list[0]!.id, { decision: 'reject' }),
+    ).rejects.toMatchObject({ message: 'already_decided' });
+    const ev = await prisma.domainEvent.findFirstOrThrow({
+      where: { type: 'trust.access_approved' },
+    });
+    const token = (ev.payload as { token: string }).token;
+    const view = await getPublicTrustReport(prisma, report.slug, token);
+    expect(view?.access).toBe('link');
+    const link = await prisma.shareLink.findFirstOrThrow({
+      where: { id: (await listTrustAccessRequests(owner))[0]!.shareLinkId! },
+    });
+    expect(link.recipients).toEqual(['carla@cliente.cl']);
+    expect(link.expiresAt).not.toBeNull();
   });
 });

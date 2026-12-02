@@ -15,6 +15,7 @@ import {
   invitationEmail,
   notificationEmail,
   trainingEmail,
+  trustAccessEmail,
   type MailProvider,
 } from '@atalaya/email';
 import type { ClaimedEvent } from './relay';
@@ -261,6 +262,45 @@ async function onCommentCreated(event: ClaimedEvent, deps: HandlerDeps) {
   );
 }
 
+async function onTrustAccessRequested(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { name: string; company: string };
+  await notify(
+    event,
+    deps,
+    await managersOf(deps.prisma, event.organizationId),
+    'trust.access_requested',
+    { title: `${p.name} (${p.company}) solicita acceso al reporte de cumplimiento` },
+    '/trust-report',
+  );
+}
+
+async function onTrustAccessApproved(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as {
+    email: string;
+    name: string;
+    organizationName: string;
+    slug: string;
+    expiresAt: string | null;
+    token?: string;
+  };
+  if (!p.token) return; // ya enviado y depurado
+  await deps.mail.send(
+    trustAccessEmail({
+      appName: deps.appName,
+      to: p.email,
+      url: `${deps.appUrl.replace(/\/$/, '')}/trust/${encodeURIComponent(p.slug)}?t=${p.token}`,
+      name: p.name,
+      organizationName: p.organizationName,
+      expiresAt: p.expiresAt,
+    }),
+  );
+  const { token: _omit, ...scrubbed } = p;
+  await deps.prisma.domainEvent.update({
+    where: { id: event.id },
+    data: { payload: { ...scrubbed } },
+  });
+}
+
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
   [MEMBER_INVITED_EVENT]: onMemberInvited,
   'domain.added': onDomainAdded,
@@ -271,6 +311,8 @@ const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void
   'document.status_changed': onDocumentStatusChanged,
   'integration.failed': onIntegrationFailed,
   'comment.created': onCommentCreated,
+  'trust.access_requested': onTrustAccessRequested,
+  'trust.access_approved': onTrustAccessApproved,
 };
 
 const COMPLIANCE_SET = new Set<string>(COMPLIANCE_EVENTS);

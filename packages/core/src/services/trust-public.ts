@@ -9,7 +9,88 @@
 import { createHash } from 'node:crypto';
 import type { SystemPrisma } from '@atalaya/db/unsafe';
 import { complianceScore, type ControlStatusValue } from '../compliance/engine';
+import { z } from 'zod';
+import { DomainError } from '../lib/errors';
 import { hashShareToken } from './trust';
+
+export const DEFAULT_NDA_TEXT =
+  'Me comprometo a usar la información de este reporte y sus documentos solo para evaluar la relación comercial con la organización, a no divulgarla a terceros sin su autorización escrita y a eliminarla cuando ya no sea necesaria. Esta obligación de confidencialidad se mantiene por dos años desde el acceso.';
+
+/** Texto vigente del NDA y su versión (huella del texto aceptado). */
+export function ndaFor(text?: string | null) {
+  const t = text?.trim() || DEFAULT_NDA_TEXT;
+  return { agreement: t, version: createHash('sha256').update(t).digest('hex').slice(0, 12) };
+}
+
+export const TRUST_ACCESS_REQUESTED_EVENT = 'trust.access_requested';
+const MAX_PENDING_PER_REPORT = 200;
+
+export const trustAccessRequestSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.email().trim().toLowerCase().max(200),
+  company: z.string().trim().min(2).max(160),
+  reason: z.string().trim().max(1000).optional().nullable(),
+  acceptNda: z.literal(true),
+  ndaVersion: z.string().regex(/^[a-f0-9]{12}$/),
+  /** Campo trampa: los humanos no lo ven (anti-bots). */
+  website: z.string().max(0).optional(),
+});
+
+/**
+ * Solicitud pública de acceso (reporte publicado). No revela si el correo ya
+ * solicitó: siempre responde igual. El NDA aceptado debe ser la versión vigente.
+ */
+export async function requestTrustAccess(
+  prisma: SystemPrisma,
+  slug: string,
+  raw: unknown,
+  visitor: { ip?: string | null } = {},
+  now = new Date(),
+) {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) throw new DomainError('not_found');
+  const report = await prisma.trustReport.findUnique({ where: { slug } });
+  if (!report || report.status !== 'published') throw new DomainError('not_found');
+  const input = trustAccessRequestSchema.parse(raw);
+  const nda = ndaFor((report.companyProfile as { ndaText?: string }).ndaText);
+  if (input.ndaVersion !== nda.version) throw new DomainError('conflict', 'nda_changed');
+  const organizationId = report.organizationId;
+  const [dup, pending] = await Promise.all([
+    prisma.trustAccessRequest.findFirst({
+      where: { organizationId, trustReportId: report.id, email: input.email, status: 'pending' },
+    }),
+    prisma.trustAccessRequest.count({
+      where: { organizationId, trustReportId: report.id, status: 'pending' },
+    }),
+  ]);
+  if (dup) return { ok: true };
+  if (pending >= MAX_PENDING_PER_REPORT) throw new DomainError('rate_limited');
+  const salt = process.env.AUTH_SECRET ?? '';
+  await prisma.$transaction(async (tx) => {
+    const r = await tx.trustAccessRequest.create({
+      data: {
+        organizationId,
+        trustReportId: report.id,
+        name: input.name,
+        email: input.email,
+        company: input.company,
+        reason: input.reason ?? null,
+        ndaVersion: nda.version,
+        ndaAcceptedAt: now,
+        ipHash: visitor.ip
+          ? createHash('sha256').update(`${salt}:${visitor.ip}`).digest('hex').slice(0, 32)
+          : null,
+      },
+    });
+    await tx.domainEvent.create({
+      data: {
+        organizationId,
+        type: TRUST_ACCESS_REQUESTED_EVENT,
+        payload: { requestId: r.id, name: input.name, company: input.company },
+      },
+    });
+  });
+  return { ok: true };
+}
 
 export type TrustAccess = 'public' | 'link';
 
@@ -148,10 +229,14 @@ export async function getPublicTrustReport(
     description?: string;
     website?: string;
     contactEmail?: string;
+    ndaText?: string;
   };
+  const nda = ndaFor(profile.ndaText);
   return {
     access,
     slug: report.slug,
+    /** Acuerdo que acepta quien solicita acceso a los documentos restringidos. */
+    nda,
     company: {
       name: profile.name ?? org.name,
       description: profile.description ?? null,

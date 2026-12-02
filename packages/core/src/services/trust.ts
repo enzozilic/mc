@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
-import { audit } from '../audit';
+import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
 import { inSequence } from '../lib/sequence';
 
@@ -102,6 +102,8 @@ export const trustProfileSchema = z.object({
   description: z.string().trim().max(2000).optional().nullable(),
   website: optionalUrl,
   contactEmail: z.preprocess((v) => (v === '' ? null : v), z.email().nullable().optional()),
+  /** NDA propio (vacío = texto por defecto). Cambiarlo invalida formularios abiertos. */
+  ndaText: z.string().trim().max(20_000).optional().nullable(),
 });
 
 export async function updateTrustProfile(ctx: RequestContext, raw: unknown) {
@@ -344,6 +346,83 @@ export async function createShareLink(ctx: RequestContext, raw: unknown, now = n
       after: { name: input.name, expiresAt: link.expiresAt },
     });
     return { id: link.id, slug: r.slug, token, expiresAt: link.expiresAt };
+  });
+}
+
+export const TRUST_ACCESS_APPROVED_EVENT = 'trust.access_approved';
+
+export async function listTrustAccessRequests(ctx: RequestContext) {
+  requirePermission(ctx, 'trustReport:share');
+  return ctx.db.run((tx) =>
+    tx.trustAccessRequest.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),
+  );
+}
+
+export const trustAccessDecisionSchema = z.object({
+  decision: z.enum(['approve', 'reject']),
+  expiresIn: z.enum(['24h', '7d', 'never']).default('7d'),
+});
+
+/**
+ * Aprueba (crea un enlace personal y se lo envía por correo al solicitante) o
+ * rechaza una solicitud pendiente.
+ */
+export async function decideTrustAccess(
+  ctx: RequestContext,
+  id: string,
+  raw: unknown,
+  now = new Date(),
+) {
+  requirePermission(ctx, 'trustReport:share');
+  const input = trustAccessDecisionSchema.parse(raw);
+  return ctx.db.run(async (tx) => {
+    const req = await tx.trustAccessRequest.findUnique({ where: { id } });
+    if (!req) throw new DomainError('not_found');
+    if (req.status !== 'pending') throw new DomainError('conflict', 'already_decided');
+    let shareLinkId: string | null = null;
+    if (input.decision === 'approve') {
+      const report = await tx.trustReport.findUniqueOrThrow({ where: { id: req.trustReportId } });
+      const token = randomBytes(24).toString('base64url');
+      const ms = EXPIRY_MS[input.expiresIn];
+      const link = await tx.shareLink.create({
+        data: {
+          organizationId: ctx.organization.id,
+          trustReportId: report.id,
+          name: `Solicitud: ${req.company} (${req.email})`.slice(0, 120),
+          tokenHash: hashShareToken(token),
+          recipients: [req.email],
+          expiresAt: ms ? new Date(now.getTime() + ms) : null,
+          createdById: ctx.user.id,
+        },
+      });
+      shareLinkId = link.id;
+      // El token en claro viaja solo en el outbox; el worker lo borra tras enviar (D-13).
+      await emitEvent(tx, ctx, TRUST_ACCESS_APPROVED_EVENT, {
+        requestId: req.id,
+        email: req.email,
+        name: req.name,
+        organizationName: ctx.organization.name,
+        slug: report.slug,
+        expiresAt: link.expiresAt?.toISOString() ?? null,
+        token,
+      });
+    }
+    const updated = await tx.trustAccessRequest.update({
+      where: { id },
+      data: {
+        status: input.decision === 'approve' ? 'approved' : 'rejected',
+        decidedById: ctx.user.id,
+        decidedAt: now,
+        shareLinkId,
+      },
+    });
+    await audit(tx, ctx, {
+      action: `trust.access_${input.decision === 'approve' ? 'approved' : 'rejected'}`,
+      entityType: 'TrustAccessRequest',
+      entityId: id,
+      after: { email: req.email, company: req.company, shareLinkId },
+    });
+    return updated;
   });
 }
 

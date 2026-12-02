@@ -155,6 +155,7 @@ model Organization {
   trustItems             TrustItem[]
   trustFaqs              TrustFaq[]
   trustCustomReports     TrustCustomReport[]
+  trustAccessRequests    TrustAccessRequest[]
   shareLinks             ShareLink[]
   shareLinkVisits        ShareLinkVisit[]
   auditExports           AuditExport[]
@@ -1410,13 +1411,45 @@ model TrustReport {
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
-  organization  Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  frameworks    TrustReportFramework[]
-  documents     TrustReportDocument[]
-  categories    TrustCategory[]
-  faqs          TrustFaq[]
-  customReports TrustCustomReport[]
-  shareLinks    ShareLink[]
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  frameworks     TrustReportFramework[]
+  documents      TrustReportDocument[]
+  categories     TrustCategory[]
+  faqs           TrustFaq[]
+  customReports  TrustCustomReport[]
+  shareLinks     ShareLink[]
+  accessRequests TrustAccessRequest[]
+}
+
+enum TrustAccessStatus {
+  pending
+  approved
+  rejected
+}
+
+/// Solicitud de acceso al reporte desde la página pública, con aceptación de NDA.
+model TrustAccessRequest {
+  id             String            @id @default(cuid())
+  organizationId String
+  trustReportId  String
+  name           String
+  email          String
+  company        String
+  reason         String?
+  ndaVersion     String
+  ndaAcceptedAt  DateTime
+  ipHash         String?
+  status         TrustAccessStatus @default(pending)
+  decidedById    String?
+  decidedAt      DateTime?
+  shareLinkId    String?
+  createdAt      DateTime          @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  trustReport  TrustReport  @relation(fields: [trustReportId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([trustReportId, email])
 }
 
 model TrustReportFramework {

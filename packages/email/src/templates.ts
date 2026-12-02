@@ -120,3 +120,27 @@ export function notificationEmail(p: {
     text: `${p.title}\n${p.body ?? ''}\n${p.url}`,
   };
 }
+
+export function trustAccessEmail(p: {
+  appName: string;
+  to: string;
+  url: string;
+  name: string;
+  organizationName: string;
+  expiresAt?: string | null;
+}): MailMessage {
+  const exp = p.expiresAt
+    ? ` El enlace vence el ${p.expiresAt.slice(0, 10).split('-').reverse().join('-')}.`
+    : '';
+  return {
+    to: p.to,
+    subject: `Acceso aprobado: reporte de cumplimiento de ${p.organizationName}`,
+    html: layout(
+      p.appName,
+      `Reporte de cumplimiento de ${p.organizationName}`,
+      `<p>Hola ${escapeHtml(p.name)}:</p><p><strong>${escapeHtml(p.organizationName)}</strong> aprobó tu solicitud de acceso. El enlace es personal y está sujeto al acuerdo de confidencialidad que aceptaste.${escapeHtml(exp)}</p>`,
+      { label: 'Ver reporte', url: p.url },
+    ),
+    text: `Hola ${p.name}: ${p.organizationName} aprobó tu solicitud. Enlace personal: ${p.url}.${exp}`,
+  };
+}
