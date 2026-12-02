@@ -6,6 +6,7 @@ import {
   formatDate,
   listAssets,
   listMatrixSnapshots,
+  listRiskSuggestions,
   listRisks,
   listStaff,
 } from '@atalaya/core';
@@ -34,14 +35,16 @@ const LEVEL_TONE = {
 export default async function RisksPage() {
   const ctx = await getPageContext();
   if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="risks" />;
-  const [{ risks, config }, assets, [people], snapshots, t, reason] = await Promise.all([
-    listRisks(ctx),
-    listAssets(ctx),
-    listStaff(ctx),
-    listMatrixSnapshots(ctx, 'risks'),
-    getTranslations('registers'),
-    reasonResolver(ctx),
-  ]);
+  const [{ risks, config }, assets, [people], snapshots, t, reason, suggestions] =
+    await Promise.all([
+      listRisks(ctx),
+      listAssets(ctx),
+      listStaff(ctx),
+      listMatrixSnapshots(ctx, 'risks'),
+      getTranslations('registers'),
+      reasonResolver(ctx),
+      listRiskSuggestions(ctx),
+    ]);
   const write = reason('sgsi:write');
   const personOpts = people
     .filter((p) => p.status === 'active')
@@ -200,6 +203,34 @@ export default async function RisksPage() {
           </tbody>
         </Table>
       )}
+      <Disclosure
+        summary={t('suggestedRisks', { count: suggestions.filter((x) => !x.adopted).length })}
+      >
+        <p className="mb-3 text-sm text-muted">{t('suggestedRisksHint')}</p>
+        <ul className="divide-y divide-border">
+          {suggestions.map((sg) => (
+            <li key={sg.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{sg.name}</p>
+                <p className="text-sm text-muted">{sg.description}</p>
+                <p className="text-xs text-muted">
+                  {t(`assetType.${sg.assetType}`)} · {sg.controls.join(', ')}
+                </p>
+              </div>
+              {sg.adopted ? (
+                <ToneBadge tone="success">{t('adopted')}</ToneBadge>
+              ) : (
+                <RowAction
+                  url="/api/v1/risks/suggestions"
+                  label={t('adopt')}
+                  body={{ key: sg.key }}
+                  disabledReason={write}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
     </ModulePage>
   );
 }

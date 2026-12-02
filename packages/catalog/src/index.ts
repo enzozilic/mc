@@ -5,3 +5,4 @@ export * from './implementation';
 export * from './checks';
 export * from './operations';
 export * from './evidence-suggestions';
+export * from './risk-catalog';

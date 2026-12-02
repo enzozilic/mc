@@ -4,6 +4,7 @@
  * cumplimiento (evidencias de tipo `matrix`).
  */
 import { z } from 'zod';
+import { RISK_CATALOG } from '@atalaya/catalog';
 import { createXlsx, isZip, readXlsxRows } from '../lib/xlsx';
 import type { Prisma, TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
@@ -483,16 +484,31 @@ function checkLevels(cfg: { size: number }, input: Record<string, unknown>) {
   }
 }
 
-export async function createRisk(ctx: RequestContext, raw: unknown) {
+export async function createRisk(
+  ctx: RequestContext,
+  raw: unknown,
+  internal: { catalogItemId?: string } = {},
+) {
   requirePermission(ctx, 'sgsi:write');
   const { assetIds, controlCodes, ...input } = riskSchema.parse(raw);
   return ctx.db.run(async (tx) => {
+    if (internal.catalogItemId) {
+      const dup = await tx.risk.findFirst({
+        where: { catalogItemId: internal.catalogItemId, deletedAt: null },
+      });
+      if (dup) throw new DomainError('conflict', 'risk_already_adopted');
+    }
     checkLevels(await riskConfig(tx), input);
     await assertPerson(tx, input.ownerPersonId);
     await assertPerson(tx, input.treatmentResponsibleId);
     const code = await nextCode(tx, ctx.organization.id, 'R');
     const r = await tx.risk.create({
-      data: { organizationId: ctx.organization.id, code, ...input },
+      data: {
+        organizationId: ctx.organization.id,
+        code,
+        ...input,
+        catalogItemId: internal.catalogItemId ?? null,
+      },
     });
     await writeRiskRelations(tx, ctx.organization.id, r.id, { assetIds, controlCodes });
     await changed(tx, ctx, 'risks', {
@@ -503,6 +519,66 @@ export async function createRisk(ctx: RequestContext, raw: unknown) {
     });
     return r;
   });
+}
+
+// ── Catálogo de riesgos sugeridos ─────────────────────────────────────────
+
+const catalogKey = (e: { assetType: string; name: string }) => `${e.assetType}:${e.name}`;
+
+/**
+ * Riesgos sugeridos para los tipos de activo que la organización tiene
+ * registrados (o todos si aún no hay activos), marcando los ya adoptados.
+ */
+export async function listRiskSuggestions(ctx: RequestContext) {
+  requirePermission(ctx, 'sgsi:read');
+  return ctx.db.run(async (tx) => {
+    const [assets, adopted] = await inSequence([
+      tx.asset.findMany({ where: { deletedAt: null }, select: { type: true } }),
+      tx.risk.findMany({
+        where: { deletedAt: null, catalogItemId: { not: null } },
+        select: { catalogItem: { select: { assetType: true, name: true } } },
+      }),
+    ]);
+    const types = new Set(assets.map((a) => a.type as string));
+    const taken = new Set(adopted.map((r) => r.catalogItem && catalogKey(r.catalogItem)));
+    return RISK_CATALOG.filter((e) => types.size === 0 || types.has(e.assetType)).map((e) => ({
+      key: catalogKey(e),
+      ...e,
+      adopted: taken.has(catalogKey(e)),
+    }));
+  });
+}
+
+/** Adopta un riesgo del catálogo: lo crea con sus controles y los activos de ese tipo. */
+export async function adoptRiskSuggestion(ctx: RequestContext, raw: unknown) {
+  requirePermission(ctx, 'sgsi:write');
+  const { key } = z.object({ key: z.string().max(300) }).parse(raw);
+  const entry = RISK_CATALOG.find((e) => catalogKey(e) === key);
+  if (!entry) throw new DomainError('not_found');
+  const { itemId, assetIds } = await ctx.db.run(async (tx) => {
+    // Catálogo global de solo lectura (lo carga el seed de plataforma).
+    const item = await tx.riskCatalogItem.findUnique({
+      where: { assetType_name: { assetType: entry.assetType, name: entry.name } },
+    });
+    if (!item) throw new DomainError('not_found');
+    const assets = await tx.asset.findMany({
+      where: { deletedAt: null, type: entry.assetType },
+      select: { id: true },
+      take: 500,
+    });
+    return { itemId: item.id, assetIds: assets.map((a) => a.id) };
+  });
+  return createRisk(
+    ctx,
+    {
+      name: entry.name,
+      description: entry.description,
+      assetTypes: [entry.assetType],
+      assetIds,
+      controlCodes: entry.controls,
+    },
+    { catalogItemId: itemId },
+  );
 }
 
 export async function updateRisk(ctx: RequestContext, id: string, raw: unknown) {

@@ -314,7 +314,8 @@
       "aws_invalid_role_arn": "ARN de rol inválido.",
       "not_oauth": "Esta integración no usa inicio de sesión.",
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
-      "xlsx_invalid": "El archivo Excel no es válido."
+      "xlsx_invalid": "El archivo Excel no es válido.",
+      "risk_already_adopted": "Ese riesgo ya está en tu registro."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -537,7 +538,11 @@
     "versions": "Versiones",
     "back": "Volver",
     "items": "{count} accesos",
-    "downloadXlsx": "Descargar Excel"
+    "downloadXlsx": "Descargar Excel",
+    "suggestedRisks": "Riesgos sugeridos ({count})",
+    "suggestedRisksHint": "Según los tipos de activo que registraste. Al agregarlos se vinculan sus activos y controles del Anexo A; luego valora y define el tratamiento.",
+    "adopt": "Agregar",
+    "adopted": "Agregado"
   },
   "workspace": {
     "category": {

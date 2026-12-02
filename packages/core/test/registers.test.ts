@@ -19,6 +19,8 @@ import {
   getComplianceOverview,
   grantAccess,
   importStaff,
+  listRiskSuggestions,
+  adoptRiskSuggestion,
   createXlsx,
   exportSoaXlsx,
   exportMatrixXlsx,
@@ -382,5 +384,19 @@ describe('Personal, Activos, Riesgos y Accesos', () => {
     const m = readXlsxRows(await exportMatrixXlsx(viewer, 'assets'));
     expect(m[0]!.length).toBeGreaterThan(1);
     expect(await prisma.person.count({ where: { email: 'caro@acme.cl' } })).toBe(1);
+  });
+
+  it('catálogo de riesgos: sugiere por tipo de activo y adopta una sola vez', async () => {
+    const list = await listRiskSuggestions(viewer);
+    expect(list.length).toBeGreaterThan(0);
+    const sg = list.find((x) => !x.adopted)!;
+    const r = await adoptRiskSuggestion(owner, { key: sg.key });
+    const ctrls = await prisma.riskTreatmentControl.count({ where: { riskId: r.id } });
+    expect(ctrls).toBe(sg.controls.length);
+    await expect(adoptRiskSuggestion(owner, { key: sg.key })).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    expect((await listRiskSuggestions(viewer)).find((x) => x.key === sg.key)?.adopted).toBe(true);
+    await expect(adoptRiskSuggestion(viewer, { key: sg.key })).rejects.toThrow();
   });
 });

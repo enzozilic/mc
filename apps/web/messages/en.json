@@ -314,7 +314,8 @@
       "aws_invalid_role_arn": "Invalid role ARN.",
       "not_oauth": "This integration does not use sign-in.",
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
-      "xlsx_invalid": "Invalid Excel file."
+      "xlsx_invalid": "Invalid Excel file.",
+      "risk_already_adopted": "That risk is already in your register."
     },
     "docStatus": {
       "draft": "Draft",
@@ -537,7 +538,11 @@
     "versions": "Versions",
     "back": "Back",
     "items": "{count} access entries",
-    "downloadXlsx": "Download Excel"
+    "downloadXlsx": "Download Excel",
+    "suggestedRisks": "Suggested risks ({count})",
+    "suggestedRisksHint": "Based on your asset types. Adding one links its assets and Annex A controls; then rate it and define treatment.",
+    "adopt": "Add",
+    "adopted": "Added"
   },
   "workspace": {
     "category": {

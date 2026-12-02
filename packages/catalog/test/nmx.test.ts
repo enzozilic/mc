@@ -144,3 +144,16 @@ describe.skipIf(!hasFullCatalog())('extracción completa (*.full.json, local)', 
     for (const c of leaves) expect(c.text.length, c.code).toBeGreaterThan(40);
   });
 });
+
+describe('catálogo de riesgos', () => {
+  it('solo referencia controles existentes del Anexo A', async () => {
+    const { RISK_CATALOG } = await import('../src/risk-catalog');
+    const codes = new Set(
+      loadNmxIndex().controls.map((c: { code: string }) =>
+        c.code.startsWith('A.') ? c.code : `A.${c.code}`,
+      ),
+    );
+    for (const e of RISK_CATALOG)
+      for (const c of e.controls) expect(codes, `${e.name}: ${c}`).toContain(c);
+  });
+});

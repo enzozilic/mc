@@ -11,6 +11,7 @@ import {
   DEFAULT_RISK_MATRIX,
   DEMO_DEPARTMENTS,
   PLANS,
+  RISK_CATALOG,
 } from '@atalaya/catalog';
 
 import { seedBaseTrainings, seedNmxCatalog } from './catalog';
@@ -47,6 +48,13 @@ export async function seedPlatform(prisma: SystemPrisma) {
         },
       });
     }
+  }
+  for (const r of RISK_CATALOG) {
+    await prisma.riskCatalogItem.upsert({
+      where: { assetType_name: { assetType: r.assetType, name: r.name } },
+      update: { description: r.description },
+      create: { assetType: r.assetType, name: r.name, description: r.description },
+    });
   }
 }
 
