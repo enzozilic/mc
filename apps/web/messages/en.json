@@ -799,7 +799,12 @@
     "awsManual1": "and create it in CloudFormation → Create stack → Upload a template file.",
     "awsManual2": "When it finishes, enter your AWS account number here.",
     "awsAccountOrArn": "AWS account number (12 digits) or role ARN",
-    "awsAdvanced": "Create the role manually (advanced)"
+    "awsAdvanced": "Create the role manually (advanced)",
+    "peopleSyncOn": "Staff is synced from this directory. Suspended accounts are reported; offboard them in Staff.",
+    "peopleSyncOff": "You can fill the Staff register automatically from this directory.",
+    "peopleSyncResult": "Last sync: {created} new, {updated} linked, {suspended} suspended in the directory.",
+    "peopleSyncEnable": "Sync staff",
+    "peopleSyncDisable": "Stop syncing staff"
   },
   "trust": {
     "status": {

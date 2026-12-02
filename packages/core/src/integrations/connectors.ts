@@ -7,11 +7,27 @@ import type { CheckOutcomeResult } from '../monitoring/domains';
 import { runGithubChecks } from '../monitoring/checks';
 import type { FetchLike, OAuthProvider } from './oauth';
 
+/** Persona del directorio (Google Workspace / Entra ID) para sincronizar el personal. */
+export interface DirectoryPerson {
+  externalId: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  department: string | null;
+  position: string | null;
+  active: boolean;
+}
+
 export interface ConnectorRun {
   results: CheckOutcomeResult[];
   /** Nombre de la cuenta conectada (dominio, organización, tenant…). */
   account: string;
+  /** Directorio de personas (solo si la organización activó la sincronización). */
+  people?: DirectoryPerson[];
 }
+
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 160) : null);
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Json = Record<string, unknown>;
 
@@ -104,8 +120,26 @@ export async function runGoogleWorkspace(
   const domain =
     String(active[0]?.primaryEmail ?? users[0]?.primaryEmail ?? '').split('@')[1] ??
     'Google Workspace';
+  const people: DirectoryPerson[] = users
+    .map((u) => {
+      const name = (u.name ?? {}) as Json;
+      const org = (((u.organizations as Json[]) ?? []).find((o) => o.primary) ??
+        ((u.organizations as Json[]) ?? [])[0] ??
+        {}) as Json;
+      return {
+        externalId: String(u.id ?? ''),
+        email: String(u.primaryEmail ?? '').toLowerCase(),
+        firstName: str(name.givenName) ?? String(u.primaryEmail ?? '').split('@')[0]!,
+        lastName: str(name.familyName) ?? '',
+        department: str(org.department),
+        position: str(org.title),
+        active: u.suspended !== true && u.archived !== true,
+      };
+    })
+    .filter((p) => p.externalId && EMAIL_RE.test(p.email));
   return {
     account: domain,
+    people,
     results: [
       without2sv.length === 0
         ? pass('gws.users_2sv', { users: active.length })
@@ -174,7 +208,32 @@ export async function runMicrosoft365(token: string, fetchImpl: FetchLike): Prom
         : fail('m365.mfa_enforced');
     }),
   ]);
-  return { account, results };
+  let people: DirectoryPerson[] | undefined;
+  try {
+    const rows: Json[] = [];
+    let url: string | null =
+      'https://graph.microsoft.com/v1.0/users?$select=id,givenName,surname,displayName,mail,userPrincipalName,department,jobTitle,accountEnabled,userType&$top=999';
+    while (url && rows.length < 50_000) {
+      const r: Json = await get(url);
+      rows.push(...((r.value as Json[]) ?? []));
+      url = typeof r['@odata.nextLink'] === 'string' ? (r['@odata.nextLink'] as string) : null;
+    }
+    people = rows
+      .filter((u) => u.userType !== 'Guest')
+      .map((u) => ({
+        externalId: String(u.id ?? ''),
+        email: String(u.mail ?? u.userPrincipalName ?? '').toLowerCase(),
+        firstName: str(u.givenName) ?? str(u.displayName) ?? '',
+        lastName: str(u.surname) ?? '',
+        department: str(u.department),
+        position: str(u.jobTitle),
+        active: u.accountEnabled !== false,
+      }))
+      .filter((p) => p.externalId && p.firstName && EMAIL_RE.test(p.email));
+  } catch {
+    people = undefined; // Sin permiso de lectura del directorio: solo chequeos.
+  }
+  return { account, results, people };
 }
 
 // ── Azure (Resource Manager) ────────────────────────────────────────────

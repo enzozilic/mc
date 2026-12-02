@@ -160,6 +160,8 @@ export async function setIntegrationTarget(ctx: RequestContext, provider: string
         .regex(/^[A-Za-z0-9-]{1,39}$/)
         .optional(),
       site: z.string().max(100).optional(),
+      /** Directorio → Personal (Google Workspace / Microsoft 365). */
+      syncPeople: z.boolean().optional(),
     })
     .parse(raw);
   return ctx.db.run(async (tx) => {
@@ -172,7 +174,11 @@ export async function setIntegrationTarget(ctx: RequestContext, provider: string
       where: { id: integ.id },
       data: {
         encryptedCredentials: new Uint8Array(encryptJson(next)),
-        config: { ...((integ.config as object) ?? {}), syncing: true },
+        config: {
+          ...((integ.config as object) ?? {}),
+          syncing: true,
+          ...(input.syncPeople !== undefined ? { syncPeople: input.syncPeople } : {}),
+        },
       },
     });
     await audit(tx, ctx, {

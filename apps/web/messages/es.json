@@ -799,7 +799,12 @@
     "awsManual1": "y créala en CloudFormation → Crear pila → Cargar un archivo de plantilla.",
     "awsManual2": "Cuando termine, escribe aquí tu número de cuenta AWS.",
     "awsAccountOrArn": "Número de cuenta AWS (12 dígitos) o ARN del rol",
-    "awsAdvanced": "Crear el rol a mano (avanzado)"
+    "awsAdvanced": "Crear el rol a mano (avanzado)",
+    "peopleSyncOn": "El personal se sincroniza desde este directorio (altas y cargos). Las cuentas suspendidas se informan; la baja la haces tú en Personal.",
+    "peopleSyncOff": "Puedes llenar el registro de Personal automáticamente desde este directorio.",
+    "peopleSyncResult": "Última sincronización: {created} nuevas, {updated} vinculadas, {suspended} suspendidas en el directorio.",
+    "peopleSyncEnable": "Sincronizar personal",
+    "peopleSyncDisable": "Dejar de sincronizar personal"
   },
   "trust": {
     "status": {

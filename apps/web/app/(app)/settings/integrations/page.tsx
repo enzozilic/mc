@@ -140,6 +140,27 @@ export default async function IntegrationsPage({
                     />
                   </Disclosure>
                 ) : null}
+                {i.provider === 'google_workspace' || i.provider === 'microsoft_365' ? (
+                  <div className="space-y-1 rounded-md bg-surface-2 p-2 text-xs">
+                    <p>{i.syncPeople ? t('peopleSyncOn') : t('peopleSyncOff')}</p>
+                    {i.syncPeople && i.people ? (
+                      <p className="text-muted">
+                        {t('peopleSyncResult', {
+                          created: i.people.created,
+                          updated: i.people.updated,
+                          suspended: i.people.suspended,
+                        })}
+                      </p>
+                    ) : null}
+                    <RowAction
+                      url={`/api/v1/integrations/${i.provider}/target`}
+                      method="PATCH"
+                      body={{ syncPeople: !i.syncPeople }}
+                      label={i.syncPeople ? t('peopleSyncDisable') : t('peopleSyncEnable')}
+                      disabledReason={manage}
+                    />
+                  </div>
+                ) : null}
               </div>
             ) : i.auth === 'oauth' ? (
               i.configured ? (

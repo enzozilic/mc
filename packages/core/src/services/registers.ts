@@ -9,7 +9,7 @@ import { createXlsx, isZip, readXlsxRows } from '../lib/xlsx';
 import type { Prisma, TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
-import { audit, emitEvent } from '../audit';
+import { audit, emitEvent, type AuditActor } from '../audit';
 import { DomainError } from '../lib/errors';
 import { optionalDateInput, requiredDateInput } from '../lib/input';
 import { inSequence } from '../lib/sequence';
@@ -264,6 +264,96 @@ export async function importStaff(
     });
     return { ...preview, created, updated, applied: true };
   });
+}
+
+/**
+ * Sincroniza el personal desde un directorio (Google Workspace / Microsoft 365):
+ * crea a quienes faltan, vincula por correo a los existentes y actualiza cargo y
+ * departamento. No da de baja automáticamente: las cuentas suspendidas en el
+ * directorio se informan para que la organización haga el offboarding con sus reglas.
+ */
+export async function syncDirectoryPeople(
+  tx: TenantTx,
+  organizationId: string,
+  source: string,
+  people: readonly {
+    externalId: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    department: string | null;
+    position: string | null;
+    active: boolean;
+  }[],
+) {
+  const existing = await tx.person.findMany();
+  const byExt = new Map(
+    existing.filter((p) => p.externalSource === source).map((p) => [p.externalId, p]),
+  );
+  const byEmail = new Map(existing.map((p) => [p.email.toLowerCase(), p]));
+  const deps = new Map((await tx.department.findMany()).map((d) => [d.name.toLowerCase(), d.id]));
+  const depId = async (name: string | null) => {
+    if (!name) return undefined;
+    const k = name.toLowerCase();
+    if (!deps.has(k)) {
+      const d = await tx.department.create({ data: { organizationId, name } });
+      deps.set(k, d.id);
+    }
+    return deps.get(k);
+  };
+  let created = 0;
+  let updated = 0;
+  const suspended: string[] = [];
+  for (const p of people.slice(0, 20_000)) {
+    const match = byExt.get(p.externalId) ?? byEmail.get(p.email);
+    if (!p.active) {
+      if (match && match.status === 'active') suspended.push(p.email);
+      continue;
+    }
+    const departmentId = await depId(p.department);
+    if (match) {
+      await tx.person.update({
+        where: { id: match.id },
+        data: {
+          externalSource: source,
+          externalId: p.externalId,
+          ...(p.position ? { position: p.position } : {}),
+          ...(departmentId ? { departmentId } : {}),
+        },
+      });
+      updated += 1;
+    } else {
+      await tx.person.create({
+        data: {
+          organizationId,
+          email: p.email,
+          firstName: p.firstName,
+          lastName: p.lastName || '—',
+          position: p.position,
+          departmentId: departmentId ?? null,
+          externalSource: source,
+          externalId: p.externalId,
+        },
+      });
+      byEmail.set(p.email, { email: p.email } as never);
+      created += 1;
+    }
+  }
+  if (created + updated > 0) {
+    const actor = { organization: { id: organizationId } } as AuditActor;
+    await audit(tx, actor, {
+      action: 'person.directory_synced',
+      entityType: 'Person',
+      entityId: organizationId,
+      after: { source, created, updated, suspended: suspended.length },
+    });
+    await emitEvent(tx, actor, 'register.changed', {
+      matrix: 'staff',
+      action: 'person.directory_synced',
+      entityId: organizationId,
+    });
+  }
+  return { created, updated, suspended: suspended.length, suspendedEmails: suspended.slice(0, 50) };
 }
 
 // ── Activos ──────────────────────────────────────────────────────────────

@@ -31,7 +31,8 @@ import {
   type FetchLike,
   type OAuthTokens,
 } from '../integrations/oauth';
-import { OAUTH_RUNNERS } from '../integrations/connectors';
+import { OAUTH_RUNNERS, type DirectoryPerson } from '../integrations/connectors';
+import { syncDirectoryPeople } from './registers';
 import { oauthConfigured as oauthConfiguredFor } from '../integrations/oauth';
 import { platformAwsAccount } from '../integrations/aws';
 
@@ -526,6 +527,13 @@ export async function listIntegrations(ctx: RequestContext) {
       account: typeof config.account === 'string' ? config.account : null,
       devices: typeof config.devices === 'number' ? config.devices : null,
       syncing: config.syncing === true,
+      syncPeople: config.syncPeople === true,
+      people: (config.people ?? null) as {
+        created: number;
+        updated: number;
+        suspended: number;
+        suspendedEmails?: string[];
+      } | null,
       configured:
         p.auth === 'oauth'
           ? isOAuthProvider(p.provider) && oauthConfiguredFor(p.provider)
@@ -545,6 +553,7 @@ interface ConnectorResult {
   account?: string;
   /** Credenciales actualizadas (p. ej. tokens renovados) para volver a cifrar. */
   updatedCreds?: Record<string, unknown>;
+  people?: DirectoryPerson[];
 }
 
 export interface ConnectorInject {
@@ -579,7 +588,14 @@ async function runConnector(
       fetchImpl,
       (creds.config ?? {}) as Record<string, unknown>,
     );
-    return { results: run.results, devices: null, account: run.account, updatedCreds: updated };
+    const syncPeople = ((creds.config ?? {}) as { syncPeople?: boolean }).syncPeople === true;
+    return {
+      results: run.results,
+      devices: null,
+      account: run.account,
+      updatedCreds: updated,
+      ...(syncPeople && run.people ? { people: run.people } : {}),
+    };
   }
   if (creds.kind === 'aws') {
     const c = creds as unknown as AwsRoleCredentials;
@@ -622,6 +638,9 @@ async function persistRun(
       await tx.checkResult.deleteMany({ where: { integrationId, targetRef: { not: target } } });
       await recordCheckResults(tx, organizationId, target, run.results, { integrationId });
     }
+    const peopleSync = run.people
+      ? await syncDirectoryPeople(tx, organizationId, p, run.people)
+      : null;
     await tx.integration.update({
       where: { id: integrationId },
       data: {
@@ -633,8 +652,10 @@ async function persistRun(
           : {}),
         config: {
           ...(prevConfig.externalId ? { externalId: prevConfig.externalId } : {}),
+          ...(prevConfig.syncPeople ? { syncPeople: true } : {}),
           account,
           ...(run.devices ? { devices: run.devices.length } : {}),
+          ...(peopleSync ? { people: peopleSync } : {}),
         },
       },
     });

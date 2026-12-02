@@ -27,6 +27,7 @@ import {
   signState,
   startOAuth,
   syncIntegration,
+  setIntegrationTarget,
   verifyState,
   type FetchLike,
   type RequestContext,
@@ -478,6 +479,60 @@ describe('flujo completo de conexión', () => {
     expect(
       await prisma.checkResult.count({ where: { integrationId: row.id, status: 'pass' } }),
     ).toBe(3);
+    // Sin activar la sincronización del directorio no se toca el personal.
+    expect(await prisma.person.count({ where: { organizationId: owner.organization.id } })).toBe(0);
+    await expect(
+      setIntegrationTarget(editor, 'google_workspace', { syncPeople: true }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    await setIntegrationTarget(owner, 'google_workspace', { syncPeople: true });
+    await owner.db.run((tx) =>
+      tx.person.create({
+        data: {
+          organizationId: owner.organization.id,
+          email: 'ana@acme.cl',
+          firstName: 'Ana',
+          lastName: 'Previa',
+        },
+      }),
+    );
+    const dir = {
+      'https://admin.googleapis.com/admin/directory/v1/users': {
+        users: [
+          {
+            id: 'g1',
+            primaryEmail: 'ANA@acme.cl',
+            name: { givenName: 'Ana', familyName: 'P' },
+            isEnrolledIn2Sv: true,
+            lastLoginTime: new Date().toISOString(),
+          },
+          {
+            id: 'g2',
+            primaryEmail: 'beto@acme.cl',
+            name: { givenName: 'Beto', familyName: 'Soto' },
+            organizations: [{ primary: true, department: 'Ventas', title: 'Ejecutivo' }],
+            isEnrolledIn2Sv: true,
+            lastLoginTime: new Date().toISOString(),
+          },
+          { id: 'g3', primaryEmail: 'ex@acme.cl', suspended: true, name: { givenName: 'Ex' } },
+          { id: 'g4', primaryEmail: 'no-es-correo', name: { givenName: 'X' } },
+        ],
+      },
+    };
+    await syncIntegration(owner.db, row.id, { fetch: fake(dir) });
+    const people = await prisma.person.findMany({
+      where: { organizationId: owner.organization.id },
+      include: { department: true },
+      orderBy: { email: 'asc' },
+    });
+    expect(people.map((p) => [p.email, p.externalId, p.lastName])).toEqual([
+      ['ana@acme.cl', 'g1', 'Previa'], // existente: se vincula sin pisar su nombre
+      ['beto@acme.cl', 'g2', 'Soto'],
+    ]);
+    expect(people[1]!.department?.name).toBe('Ventas');
+    expect(people[1]!.position).toBe('Ejecutivo');
+    // Idempotente.
+    await syncIntegration(owner.db, row.id, { fetch: fake(dir) });
+    expect(await prisma.person.count({ where: { organizationId: owner.organization.id } })).toBe(2);
   });
 
   it('AWS: ExternalId estable por organización y conexión validada', async () => {
