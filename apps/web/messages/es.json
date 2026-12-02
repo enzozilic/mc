@@ -546,6 +546,13 @@
     "adopted": "Agregado",
     "errors": {
       "campaign_has_pending_items": "Hay accesos sin revisar."
+    },
+    "heatmap": {
+      "inherent": "Mapa de calor — riesgo inherente",
+      "residual": "Mapa de calor — riesgo residual",
+      "impact": "Impacto",
+      "probability": "Probabilidad",
+      "unrated": "{count, plural, one {# riesgo sin valorar} other {# riesgos sin valorar}}"
     }
   },
   "workspace": {

@@ -10,7 +10,7 @@ import {
   listRisks,
   listStaff,
 } from '@atalaya/core';
-import { EmptyState, Table, Td, Th } from '@atalaya/ui';
+import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import {
   Disclosure,
@@ -19,6 +19,7 @@ import {
   RowAction,
   type FieldSpec,
 } from '@/components/registers/client';
+import { RiskHeatmap } from '@/components/registers/heatmap';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
@@ -99,6 +100,29 @@ export default async function RisksPage() {
   return (
     <ModulePage moduleKey="risks">
       <p className="text-xs text-muted">{t('scaleHelp')}</p>
+      {risks.length > 0 ? (
+        <Card className="grid gap-6 md:grid-cols-2">
+          {(['inherent', 'residual'] as const).map((k) => (
+            <RiskHeatmap
+              key={k}
+              title={t(`heatmap.${k}`)}
+              config={config}
+              labels={{
+                impact: t('heatmap.impact'),
+                probability: t('heatmap.probability'),
+                unrated: (count) => t('heatmap.unrated', { count }),
+              }}
+              risks={risks.map((r) => ({
+                id: r.id,
+                code: r.code,
+                name: r.name,
+                impact: k === 'inherent' ? r.inherentImpact : r.residualImpact,
+                probability: k === 'inherent' ? r.inherentProbability : r.residualProbability,
+              }))}
+            />
+          ))}
+        </Card>
+      ) : null}
       <Disclosure summary={t('newRisk')}>
         <EntityForm
           fields={fields}

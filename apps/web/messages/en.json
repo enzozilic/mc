@@ -546,6 +546,13 @@
     "adopted": "Added",
     "errors": {
       "campaign_has_pending_items": "Some access entries are not reviewed yet."
+    },
+    "heatmap": {
+      "inherent": "Heat map — inherent risk",
+      "residual": "Heat map — residual risk",
+      "impact": "Impact",
+      "probability": "Probability",
+      "unrated": "{count, plural, one {# unrated risk} other {# unrated risks}}"
     }
   },
   "workspace": {
