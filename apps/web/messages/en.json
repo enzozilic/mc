@@ -313,7 +313,8 @@
       "oauth_denied": "Sign-in was cancelled or permissions were not granted.",
       "aws_invalid_role_arn": "Invalid role ARN.",
       "not_oauth": "This integration does not use sign-in.",
-      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo."
+      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
+      "xlsx_invalid": "Invalid Excel file."
     },
     "docStatus": {
       "draft": "Draft",
@@ -374,7 +375,8 @@
       "noComments": "No comments yet.",
       "newComment": "New comment",
       "addComment": "Comment",
-      "deleteComment": "Delete"
+      "deleteComment": "Delete",
+      "downloadSoa": "Download Statement of Applicability (Excel)"
     }
   },
   "registers": {
@@ -487,7 +489,7 @@
       "high": "High up to"
     },
     "newPerson": "Add person",
-    "importCsv": "Import CSV",
+    "importCsv": "Import CSV or Excel",
     "importHelp": "Columns: First name, Last name, Email and optionally Department, Position and Hire date (dd-mm-yyyy). Separator , or ;. Existing people are updated by email.",
     "csvFile": "CSV file",
     "preview": "Preview",
@@ -534,7 +536,8 @@
     "exclude": "Remove",
     "versions": "Versions",
     "back": "Back",
-    "items": "{count} access entries"
+    "items": "{count} access entries",
+    "downloadXlsx": "Download Excel"
   },
   "workspace": {
     "category": {

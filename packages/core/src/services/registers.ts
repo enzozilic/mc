@@ -4,6 +4,7 @@
  * cumplimiento (evidencias de tipo `matrix`).
  */
 import { z } from 'zod';
+import { createXlsx, isZip, readXlsxRows } from '../lib/xlsx';
 import type { Prisma, TenantTx } from '@atalaya/db';
 import type { RequestContext } from '../context';
 import { requirePermission } from '../context';
@@ -182,13 +183,31 @@ export async function createDepartment(ctx: RequestContext, raw: unknown) {
   });
 }
 
+/** Primera hoja de un XLSX como CSV (mismo validador que el CSV). */
+function xlsxToCsv(bytes: Uint8Array): string {
+  if (!isZip(bytes)) return new TextDecoder().decode(bytes);
+  try {
+    return toCsv(readXlsxRows(bytes, 2100));
+  } catch (e) {
+    throw new DomainError(
+      'validation',
+      (e as Error).message === 'xlsx_too_large' ? 'file_too_large' : 'xlsx_invalid',
+    );
+  }
+}
+
 /**
- * Importación de personal desde CSV. `dryRun` devuelve la vista previa; al
+ * Importación de personal desde CSV o XLSX. `dryRun` devuelve la vista previa; al
  * confirmar, crea las personas nuevas, actualiza las existentes (por correo) y
  * crea los departamentos que falten. Todo o nada.
  */
-export async function importStaff(ctx: RequestContext, csv: string, opts: { dryRun: boolean }) {
+export async function importStaff(
+  ctx: RequestContext,
+  file: string | Uint8Array,
+  opts: { dryRun: boolean },
+) {
   requirePermission(ctx, 'sgsi:write');
+  const csv = typeof file === 'string' ? file : xlsxToCsv(file);
   const preview = previewPeopleImport(csv);
   if (opts.dryRun || preview.errors.length > 0) {
     return { ...preview, created: 0, updated: 0, applied: false };
@@ -924,6 +943,15 @@ export async function compareMatrix(
 
 /** CSV de la matriz actual (o de una versión guardada). */
 export async function exportMatrixCsv(ctx: RequestContext, rawMatrix: unknown, version?: number) {
+  return toCsv(await matrixTable(ctx, rawMatrix, version));
+}
+
+export async function exportMatrixXlsx(ctx: RequestContext, rawMatrix: unknown, version?: number) {
+  const table = await matrixTable(ctx, rawMatrix, version);
+  return createXlsx([{ name: matrixSchema.parse(rawMatrix), rows: table }]);
+}
+
+async function matrixTable(ctx: RequestContext, rawMatrix: unknown, version?: number) {
   requirePermission(ctx, 'sgsi:read');
   const matrix = matrixSchema.parse(rawMatrix);
   const rows = await ctx.db.run(async (tx) => {
@@ -933,7 +961,7 @@ export async function exportMatrixCsv(ctx: RequestContext, rawMatrix: unknown, v
     return s.data as unknown as SnapshotRow[];
   });
   const headers = rows.length > 0 ? Object.keys(rows[0]!) : ['code'];
-  return toCsv([headers, ...rows.map((r) => headers.map((h) => r[h]))]);
+  return [headers, ...rows.map((r) => headers.map((h) => r[h]))];
 }
 
 // ── Configuración ────────────────────────────────────────────────────────

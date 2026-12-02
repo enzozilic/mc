@@ -312,7 +312,7 @@ export function CsvImport({ url, disabledReason }: { url: string; disabledReason
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="file"
-          accept=".csv,text/csv"
+          accept=".csv,text/csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           aria-label={t('csvFile')}
           className="text-sm"
           disabled={!!disabledReason}
@@ -394,6 +394,12 @@ export function MatrixVersions({
           href={`/api/v1/matrices/${matrix}/export`}
         >
           {t('downloadCsv')}
+        </a>
+        <a
+          className="text-sm text-primary hover:underline"
+          href={`/api/v1/matrices/${matrix}/export?format=xlsx`}
+        >
+          {t('downloadXlsx')}
         </a>
         {versions.length > 0 ? (
           <>

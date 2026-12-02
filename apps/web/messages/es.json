@@ -313,7 +313,8 @@
       "oauth_denied": "Se canceló el inicio de sesión o no se aceptaron los permisos.",
       "aws_invalid_role_arn": "ARN de rol inválido.",
       "not_oauth": "Esta integración no usa inicio de sesión.",
-      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo."
+      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
+      "xlsx_invalid": "El archivo Excel no es válido."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -374,7 +375,8 @@
       "noComments": "Aún no hay comentarios.",
       "newComment": "Nuevo comentario",
       "addComment": "Comentar",
-      "deleteComment": "Eliminar"
+      "deleteComment": "Eliminar",
+      "downloadSoa": "Descargar Declaración de Aplicabilidad (Excel)"
     }
   },
   "registers": {
@@ -487,7 +489,7 @@
       "high": "Alto hasta"
     },
     "newPerson": "Agregar persona",
-    "importCsv": "Importar CSV",
+    "importCsv": "Importar CSV o Excel",
     "importHelp": "Columnas: Nombre, Apellido, Correo y opcionalmente Departamento, Cargo y Fecha de ingreso (dd-mm-aaaa). Separador , o ;. Las personas existentes se actualizan por correo.",
     "csvFile": "Archivo CSV",
     "preview": "Vista previa",
@@ -534,7 +536,8 @@
     "exclude": "Quitar",
     "versions": "Versiones",
     "back": "Volver",
-    "items": "{count} accesos"
+    "items": "{count} accesos",
+    "downloadXlsx": "Descargar Excel"
   },
   "workspace": {
     "category": {

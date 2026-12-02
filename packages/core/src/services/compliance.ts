@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createXlsx } from '../lib/xlsx';
 import { inSequence } from '../lib/sequence';
 import { PRIMARY_FRAMEWORK_KEY } from '@atalaya/catalog';
 import type { TenantDb, TenantTx } from '@atalaya/db';
@@ -427,4 +428,62 @@ export async function setControlApplicability(
     await emitEvent(tx, ctx, 'control.applicability_changed', { requirementId });
     return after;
   });
+}
+
+const IMPL_LABEL: Record<string, string> = {
+  planned: 'Planificado',
+  in_progress: 'En curso',
+  implemented: 'Implementado',
+  not_applicable: 'No aplica',
+};
+const STATUS_LABEL: Record<string, string> = {
+  compliant: 'Cumple',
+  partial: 'Parcial',
+  non_compliant: 'No cumple',
+  not_applicable: 'No aplica',
+};
+
+/**
+ * Declaración de Aplicabilidad (SoA) en XLSX: los 93 controles del Anexo A con
+ * aplicabilidad, justificación, estado de implementación y de cumplimiento.
+ */
+export async function exportSoaXlsx(ctx: RequestContext) {
+  const ov = await getComplianceOverview(ctx);
+  const header = [
+    'Control',
+    'Título',
+    'Tema',
+    '¿Aplica?',
+    'Justificación',
+    'Implementación',
+    'Cumplimiento',
+    'Evidencias',
+  ];
+  const rows = ov.themes.flatMap((t) =>
+    t.items.map((c) => [
+      c.code,
+      c.title,
+      t.title,
+      c.applicable ? 'Sí' : 'No',
+      c.justification ?? '',
+      IMPL_LABEL[c.implementationStatus] ?? c.implementationStatus,
+      STATUS_LABEL[c.status] ?? c.status,
+      `${c.evidencesMet}/${c.evidencesTotal}`,
+    ]),
+  );
+  const info = [
+    ['Organización', ctx.organization.name],
+    ['Generado', new Date().toISOString().slice(0, 10)],
+    ['Controles', rows.length],
+    ['Aplicables', rows.filter((r) => r[3] === 'Sí').length],
+    ['Puntaje de controles', `${ov.controlsScore}%`],
+  ];
+  return createXlsx([
+    {
+      name: 'Declaración de Aplicabilidad',
+      rows: [header, ...rows],
+      widths: [10, 50, 22, 9, 50, 15, 13, 11],
+    },
+    { name: 'Resumen', rows: [['Campo', 'Valor'], ...info], widths: [24, 40] },
+  ]);
 }

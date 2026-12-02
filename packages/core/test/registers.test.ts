@@ -19,6 +19,10 @@ import {
   getComplianceOverview,
   grantAccess,
   importStaff,
+  createXlsx,
+  exportSoaXlsx,
+  exportMatrixXlsx,
+  readXlsxRows,
   listAccess,
   listRisks,
   matrixComplete,
@@ -352,5 +356,31 @@ describe('Personal, Activos, Riesgos y Accesos', () => {
     const db = forTenant({ organizationId: other.org.id, userId: other.user.id }, prisma);
     expect(await db.run((tx) => tx.asset.findMany())).toHaveLength(0);
     expect(await db.run((tx) => tx.person.findMany())).toHaveLength(0);
+  });
+
+  it('Excel: importa personal desde XLSX y exporta SoA y matriz', async () => {
+    const xlsx = createXlsx([
+      {
+        name: 'Personal',
+        rows: [
+          ['Nombre', 'Apellido', 'Correo', 'Departamento'],
+          ['Caro', 'Díaz', 'caro@acme.cl', 'Tecnología'],
+        ],
+      },
+    ]);
+    const res = await importStaff(owner, xlsx, { dryRun: false });
+    expect(res).toEqual(expect.objectContaining({ applied: true, created: 1 }));
+    await expect(
+      importStaff(owner, Uint8Array.from([0x50, 0x4b, 3, 4, 0, 0]), { dryRun: true }),
+    ).rejects.toMatchObject({ code: 'validation' });
+
+    const soa = readXlsxRows(await exportSoaXlsx(viewer));
+    expect(soa[0]).toEqual(expect.arrayContaining(['Control', '¿Aplica?', 'Justificación']));
+    expect(soa).toHaveLength(94); // encabezado + 93 controles
+    expect(soa[1]![0]).toBe('A.5.1');
+
+    const m = readXlsxRows(await exportMatrixXlsx(viewer, 'assets'));
+    expect(m[0]!.length).toBeGreaterThan(1);
+    expect(await prisma.person.count({ where: { email: 'caro@acme.cl' } })).toBe(1);
   });
 });

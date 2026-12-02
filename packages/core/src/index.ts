@@ -41,3 +41,4 @@ export * from './integrations/connectors';
 export * from './integrations/aws';
 export * from './services/integrations';
 export * from './services/comments';
+export * from './lib/xlsx';

@@ -32,11 +32,19 @@ export default async function CompliancePage() {
     <ModulePage
       moduleKey="compliance"
       actions={
-        <PostButton
-          url="/api/v1/compliance/recompute"
-          label={t('recompute')}
-          disabledReason={writeReason}
-        />
+        <div className="flex items-center gap-3">
+          <a
+            href="/api/v1/compliance/soa"
+            className="text-sm text-primary underline underline-offset-4"
+          >
+            {t('downloadSoa')}
+          </a>
+          <PostButton
+            url="/api/v1/compliance/recompute"
+            label={t('recompute')}
+            disabledReason={writeReason}
+          />
+        </div>
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
