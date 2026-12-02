@@ -9,12 +9,15 @@ import {
   DomainError,
   formatDateTime,
   getActivity,
+  listMembers,
   type ActivityState,
 } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { ACTIVITY_TONE, ToneBadge } from '@/components/sgsi/badges';
 import { LinkForm, TransitionButtons, UploadForm } from '@/components/sgsi/client';
+import { PatchSelect } from '@/components/registers/client';
+import { CommentsSection } from '@/components/sgsi/comments-section';
 import { getPageContext } from '@/lib/context';
 
 export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
@@ -41,6 +44,9 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
       : trules('requiresRoles', { roles: c.requiredRoles.map((r) => tr(r)).join(', ') });
   };
   const writeReason = reasonFor('sgsi:write');
+  const members = can(ctx.membership.role, 'members:read')
+    ? (await listMembers(ctx)).members.filter((m) => m.status === 'active')
+    : [];
   const done = completedSteps(activity.state);
   const tpl = activity.activityTemplate;
 
@@ -59,6 +65,18 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
             <p className="text-sm text-muted">{tpl.description}</p>
           </div>
           <ToneBadge tone={ACTIVITY_TONE[activity.state]!}>{ts(activity.state)}</ToneBadge>
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted">{t('owner')}:</span>
+          <PatchSelect
+            url={`/api/v1/activities/${activity.id}/settings`}
+            field="ownerMembershipId"
+            value={activity.ownerMembershipId}
+            label={t('owner')}
+            emptyLabel={t('noOwner')}
+            disabledReason={writeReason}
+            options={members.map((m) => ({ value: m.id, label: m.user.name ?? m.user.email }))}
+          />
         </div>
         <ol className="grid gap-2 sm:grid-cols-7" aria-label={t('history')}>
           {ACTIVITY_STEPS.map((s) => {
@@ -173,6 +191,12 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           ))}
         </ul>
       </Card>
+      <CommentsSection
+        ctx={ctx}
+        entityType="OrgActivity"
+        entityId={activity.id}
+        disabledReason={reasonFor('comments:create')}
+      />
     </ModulePage>
   );
 }

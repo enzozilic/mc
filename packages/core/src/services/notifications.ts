@@ -11,6 +11,7 @@ export const NOTIFICATION_TYPES = [
   'incident.created',
   'document.expired',
   'integration.failed',
+  'comment.created',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

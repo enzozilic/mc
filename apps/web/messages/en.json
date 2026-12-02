@@ -312,7 +312,8 @@
       "oauth_state_mismatch": "The connection session is invalid or expired. Try again.",
       "oauth_denied": "Sign-in was cancelled or permissions were not granted.",
       "aws_invalid_role_arn": "Invalid role ARN.",
-      "not_oauth": "This integration does not use sign-in."
+      "not_oauth": "This integration does not use sign-in.",
+      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo."
     },
     "docStatus": {
       "draft": "Draft",
@@ -368,7 +369,12 @@
       "noLinks": "No links",
       "noHistory": "No activity",
       "code": "Code",
-      "file": "File"
+      "file": "File",
+      "comments": "Comments",
+      "noComments": "No comments yet.",
+      "newComment": "New comment",
+      "addComment": "Comment",
+      "deleteComment": "Delete"
     }
   },
   "registers": {
@@ -1029,7 +1035,8 @@
       "task_assigned": "A task is assigned to you",
       "incident_created": "Critical or high incident",
       "document_expired": "Document expired",
-      "integration_failed": "Integration failure"
+      "integration_failed": "Integration failure",
+      "comment_created": "Someone comments on something you own"
     }
   },
   "controlEvidence": {

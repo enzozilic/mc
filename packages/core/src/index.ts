@@ -40,3 +40,4 @@ export * from './integrations/oauth';
 export * from './integrations/connectors';
 export * from './integrations/aws';
 export * from './services/integrations';
+export * from './services/comments';

@@ -244,6 +244,23 @@ async function onIntegrationFailed(event: ClaimedEvent, deps: HandlerDeps) {
   );
 }
 
+async function onCommentCreated(event: ClaimedEvent, deps: HandlerDeps) {
+  const p = event.payload as { membershipId: string; title: string; author: string; link: string };
+  const m = await deps.prisma.membership.findUnique({
+    where: { id: p.membershipId },
+    select: { userId: true },
+  });
+  if (!m) return;
+  await notify(
+    event,
+    deps,
+    [m.userId],
+    'comment.created',
+    { title: `${p.author} comentó en «${p.title}»` },
+    p.link,
+  );
+}
+
 const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void>> = {
   [MEMBER_INVITED_EVENT]: onMemberInvited,
   'domain.added': onDomainAdded,
@@ -253,6 +270,7 @@ const HANDLERS: Record<string, (e: ClaimedEvent, d: HandlerDeps) => Promise<void
   'incident.created': onIncidentCreated,
   'document.status_changed': onDocumentStatusChanged,
   'integration.failed': onIntegrationFailed,
+  'comment.created': onCommentCreated,
 };
 
 const COMPLIANCE_SET = new Set<string>(COMPLIANCE_EVENTS);

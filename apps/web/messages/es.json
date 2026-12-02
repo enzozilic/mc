@@ -312,7 +312,8 @@
       "oauth_state_mismatch": "La sesión de conexión no es válida o venció. Intenta de nuevo.",
       "oauth_denied": "Se canceló el inicio de sesión o no se aceptaron los permisos.",
       "aws_invalid_role_arn": "ARN de rol inválido.",
-      "not_oauth": "Esta integración no usa inicio de sesión."
+      "not_oauth": "Esta integración no usa inicio de sesión.",
+      "not_comment_author": "Solo quien escribió el comentario puede eliminarlo."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -368,7 +369,12 @@
       "noLinks": "Sin enlaces",
       "noHistory": "Sin movimientos",
       "code": "Código",
-      "file": "Archivo"
+      "file": "Archivo",
+      "comments": "Comentarios",
+      "noComments": "Aún no hay comentarios.",
+      "newComment": "Nuevo comentario",
+      "addComment": "Comentar",
+      "deleteComment": "Eliminar"
     }
   },
   "registers": {
@@ -1029,7 +1035,8 @@
       "task_assigned": "Te asignan una tarea",
       "incident_created": "Incidente crítico o alto",
       "document_expired": "Documento vencido",
-      "integration_failed": "Falla de una integración"
+      "integration_failed": "Falla de una integración",
+      "comment_created": "Comentan en algo que tienes a cargo"
     }
   },
   "controlEvidence": {
