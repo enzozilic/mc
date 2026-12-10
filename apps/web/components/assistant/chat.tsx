@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUp, RotateCcw, Square } from 'lucide-react';
 import { Button, Spinner } from '@atalaya/ui';
+import { Markdown } from './markdown';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -103,11 +104,19 @@ export function AssistantChat() {
               className={
                 m.role === 'user'
                   ? 'ml-8 rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-fg'
-                  : 'mr-4 rounded-lg rounded-bl-sm bg-surface-2 px-3 py-2 text-sm whitespace-pre-wrap'
+                  : 'mr-4 rounded-lg rounded-bl-sm bg-surface-2 px-3 py-2 text-sm'
               }
             >
               <span className="sr-only">{m.role === 'user' ? t('you') : t('assistant')}: </span>
-              {m.content || (busy && i === messages.length - 1 ? <Spinner /> : null)}
+              {m.content ? (
+                m.role === 'assistant' ? (
+                  <Markdown text={m.content} />
+                ) : (
+                  <span className="whitespace-pre-wrap">{m.content}</span>
+                )
+              ) : busy && i === messages.length - 1 ? (
+                <Spinner />
+              ) : null}
             </div>
           ))
         )}
