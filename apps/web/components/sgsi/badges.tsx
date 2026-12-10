@@ -1,6 +1,6 @@
 import { Badge } from '@atalaya/ui';
 
-type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'primary';
+type Tone = 'neutral' | 'success' | 'warning' | 'danger' | 'primary' | 'info';
 
 export const ACTIVITY_TONE: Record<string, Tone> = {
   not_started: 'neutral',
@@ -28,7 +28,12 @@ export const CONTROL_TONE: Record<string, Tone> = {
 };
 
 export function ToneBadge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
-  return <Badge tone={tone}>{children}</Badge>;
+  // El punto acompaña al color para que el estado no dependa solo del tono.
+  return (
+    <Badge tone={tone} dot={tone !== 'neutral'}>
+      {children}
+    </Badge>
+  );
 }
 
 export function ProgressBar({ percent, label }: { percent: number; label: string }) {

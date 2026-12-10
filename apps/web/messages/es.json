@@ -13,7 +13,13 @@
     "phase": "Fase {phase} del plan",
     "howToUse": "¿Cómo utilizar el módulo?",
     "backHome": "Volver al inicio",
-    "error": "Ocurrió un error. Inténtalo de nuevo."
+    "error": "Ocurrió un error. Inténtalo de nuevo.",
+    "toastSaved": "Cambios guardados",
+    "toastError": "No se pudo completar la acción",
+    "moreActions": "Más acciones",
+    "openMenu": "Abrir menú",
+    "breadcrumb": "Ruta de navegación",
+    "retry": "Reintentar"
   },
   "nav": {
     "shortcuts": "Accesos directos",

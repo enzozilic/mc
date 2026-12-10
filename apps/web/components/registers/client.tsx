@@ -1,8 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button, ExplainedButton, FieldError, Input, Label, Select } from '@atalaya/ui';
+import { ChevronRight, Plus } from 'lucide-react';
+import {
+  Button,
+  type ButtonProps,
+  Dialog,
+  DialogTrigger,
+  ExplainedButton,
+  FieldError,
+  Input,
+  Label,
+  Select,
+  SheetContent,
+  Textarea,
+} from '@atalaya/ui';
 import { useApi } from '@/components/sgsi/client';
 
 export type FieldSpec =
@@ -75,26 +88,29 @@ export function EntityForm({
   resetOnSuccess?: boolean;
 }) {
   const { call, pending, error } = useApi();
+  const sheet = useContext(SheetContext);
   const [values, setValues] = useState<Values>(initial);
   const set = (k: string, v: Values[string]) => setValues((s) => ({ ...s, [k]: v }));
   const id = (f: FieldSpec) => `${url.replace(/\W/g, '-')}-${f.name}`;
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      className={sheet ? 'grid gap-4 sm:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}
       onSubmit={(e) => {
         e.preventDefault();
-        call(
-          method,
-          url,
-          { ...extraBody, ...toBody(fields, values) },
-          () => resetOnSuccess && setValues(initial),
-        );
+        call(method, url, { ...extraBody, ...toBody(fields, values) }, () => {
+          if (resetOnSuccess) setValues(initial);
+          sheet?.close();
+        });
       }}
     >
       {fields.map((f) => (
         <div
           key={f.name}
-          className={f.type === 'textarea' ? 'space-y-1 sm:col-span-2 lg:col-span-3' : 'space-y-1'}
+          className={
+            f.type === 'textarea' || f.type === 'multiselect'
+              ? 'space-y-1.5 sm:col-span-2 lg:col-span-3'
+              : 'space-y-1.5'
+          }
         >
           {f.type === 'checkbox' ? (
             <label className="flex items-center gap-2 pt-6 text-sm">
@@ -106,7 +122,9 @@ export function EntityForm({
               {f.label}
             </label>
           ) : (
-            <Label htmlFor={id(f)}>{f.label}</Label>
+            <Label htmlFor={id(f)} required={'required' in f && f.required}>
+              {f.label}
+            </Label>
           )}
           {f.type === 'select' ? (
             <Select
@@ -155,9 +173,8 @@ export function EntityForm({
               )}
             </div>
           ) : f.type === 'textarea' ? (
-            <textarea
+            <Textarea
               id={id(f)}
-              className="min-h-20 w-full rounded-md border border-border bg-surface p-2 text-sm"
               value={String(values[f.name] ?? '')}
               required={f.required}
               onChange={(e) => set(f.name, e.target.value)}
@@ -178,11 +195,17 @@ export function EntityForm({
           )}
         </div>
       ))}
-      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
-        <ExplainedButton type="submit" disabled={pending} disabledReason={disabledReason}>
+      <div
+        className={
+          sheet
+            ? 'flex flex-col-reverse gap-3 border-t border-border pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-end'
+            : 'flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-3'
+        }
+      >
+        <FieldError>{error}</FieldError>
+        <ExplainedButton type="submit" loading={pending} disabledReason={disabledReason}>
           {submitLabel}
         </ExplainedButton>
-        <FieldError>{error}</FieldError>
       </div>
     </form>
   );
@@ -472,10 +495,58 @@ export function MatrixVersions({
 /** Ítems colapsables (detalle/edición) sin depender de un diálogo modal. */
 export function Disclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-md border border-border bg-surface p-3 [&_summary]:cursor-pointer">
-      <summary className="text-sm font-medium text-primary">{summary}</summary>
-      <div className="mt-3">{children}</div>
+    <details className="group rounded-lg border border-border bg-surface shadow-xs [&[open]>summary]:border-b [&[open]>summary]:border-border">
+      <summary className="flex list-none items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          aria-hidden
+          className="size-4 text-muted transition-transform duration-200 group-open:rotate-90"
+        />
+        {summary}
+      </summary>
+      <div className="animate-fade-in p-4">{children}</div>
     </details>
+  );
+}
+
+const SheetContext = createContext<{ close: () => void } | null>(null);
+
+/**
+ * Acción que abre un panel lateral (hoja inferior en móvil) con un formulario.
+ * El EntityForm de adentro cierra el panel al guardar con éxito.
+ */
+export function ActionSheet({
+  label,
+  title,
+  description,
+  children,
+  variant = 'primary',
+  icon = 'plus',
+  size = 'md',
+}: {
+  label: string;
+  title?: string;
+  description?: string;
+  children: React.ReactNode;
+  variant?: ButtonProps['variant'];
+  icon?: 'plus' | 'none';
+  size?: ButtonProps['size'];
+}) {
+  const [open, setOpen] = useState(false);
+  const tc = useTranslations('common');
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant={variant} size={size}>
+          {icon === 'plus' ? <Plus aria-hidden /> : null}
+          {label}
+        </Button>
+      </DialogTrigger>
+      <SheetContent title={title ?? label} description={description} closeLabel={tc('close')}>
+        <SheetContext.Provider value={{ close: () => setOpen(false) }}>
+          {children}
+        </SheetContext.Provider>
+      </SheetContent>
+    </Dialog>
   );
 }
 

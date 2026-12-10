@@ -7,7 +7,7 @@ import { unreadNotificationCount } from '@atalaya/core';
 import { NotificationsBell } from '@/components/shell/notifications-bell';
 import { FloatingActions } from '@/components/shell/floating';
 import { GlobalSearch } from '@/components/shell/global-search';
-import { Sidebar } from '@/components/shell/sidebar';
+import { MobileNav, Sidebar } from '@/components/shell/sidebar';
 import { UserMenu } from '@/components/shell/user-menu';
 import { getPageContext, getUserOrganizations } from '@/lib/context';
 import { env } from '@/lib/env';
@@ -41,7 +41,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         initialCollapsed={jar.get(SIDEBAR_COOKIE)?.value === 'collapsed'}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/85 px-3 backdrop-blur-md sm:gap-3 sm:px-4">
+          <MobileNav appName={env.appName} shortcuts={nav.shortcuts} groups={nav.groups} />
           {can(ctx.membership.role, 'search:use') ? (
             <GlobalSearch appName={env.appName} />
           ) : (
@@ -54,7 +55,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               href="/help"
               aria-label={t('help')}
               title={t('help')}
-              className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-fg"
+              className="grid size-9 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg"
             >
               <CircleHelp aria-hidden className="size-5" />
             </Link>
@@ -63,7 +64,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 href={settingsHref}
                 aria-label={t('settings')}
                 title={t('settings')}
-                className="rounded-md p-2 text-muted hover:bg-surface-2 hover:text-fg"
+                className="grid size-9 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-fg"
               >
                 <Settings aria-hidden className="size-5" />
               </Link>
@@ -80,7 +81,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             />
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="flex-1 p-6 focus:outline-none">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="flex-1 px-4 pt-5 pb-24 focus:outline-none sm:px-6 sm:pt-6 lg:px-8"
+        >
           {children}
         </main>
       </div>

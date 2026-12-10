@@ -13,7 +13,13 @@
     "phase": "Plan phase {phase}",
     "howToUse": "How to use this module?",
     "backHome": "Back to home",
-    "error": "Something went wrong. Try again."
+    "error": "Something went wrong. Try again.",
+    "toastSaved": "Changes saved",
+    "toastError": "The action could not be completed",
+    "moreActions": "More actions",
+    "openMenu": "Open menu",
+    "breadcrumb": "Breadcrumb",
+    "retry": "Try again"
   },
   "nav": {
     "shortcuts": "Shortcuts",

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button, ExplainedButton, FieldError, Input, Label } from '@atalaya/ui';
+import { Button, ExplainedButton, FieldError, Input, Label, toast } from '@atalaya/ui';
 
 type Body = FormData | Record<string, unknown> | undefined;
 
@@ -41,9 +41,12 @@ export function useApi() {
         const causeKey = cause ? `cause.${cause.replace(/[^a-z0-9_]/gi, '_').slice(0, 60)}` : null;
         const causeText = cause ? (causeKey && t.has(causeKey) ? t(causeKey) : cause) : null;
         const base = t.has(code) ? t(code) : (zodMsg ?? tc('error'));
-        setError(causeText ? `${base} ${causeText}` : base);
+        const message = causeText ? `${base} ${causeText}` : base;
+        setError(message);
+        toast(tc('toastError'), { tone: 'error', description: message });
         return;
       }
+      if (method !== 'GET') toast(tc('toastSaved'));
       onOk?.();
       router.refresh();
     });
