@@ -43,7 +43,7 @@ export function FloatingActions({
         <div
           role="dialog"
           aria-label={t('assistant')}
-          className="w-[min(24rem,calc(100vw-2.5rem))] animate-scale-in rounded-xl border border-border bg-surface p-4 shadow-lg"
+          className="w-[min(28rem,calc(100vw-2.5rem))] animate-scale-in rounded-xl border border-border bg-surface p-4 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">

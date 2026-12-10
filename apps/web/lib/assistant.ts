@@ -32,6 +32,7 @@ export async function buildSystemPrompt(ctx: RequestContext, appName: string) {
     'Cuando sugieras una acción en la plataforma, nombra el módulo (Implementación, Documentos, Riesgos, Activos, Accesos, Tareas, Cumplimiento, etc.).',
     'Si no sabes algo o depende del auditor, dilo. No inventes cifras de la organización: usa solo el resumen de abajo.',
     'No eres asesoría legal. No pidas ni repitas contraseñas, llaves ni datos personales sensibles.',
+    'Formato: Markdown simple (párrafos cortos, listas, **negritas**, tablas pequeñas si ayudan). Nunca uses LaTeX ni signos $: escribe símbolos directos como →, ×, ≤, ≥.',
   ];
   if (can(ctx.membership.role, 'commandCenter:read')) {
     try {
