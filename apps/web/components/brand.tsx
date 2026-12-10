@@ -1,33 +1,32 @@
 /**
  * Marca Panoptes: inspirada en Argus Panoptes, el gigante de los cien ojos que nunca
- * dormía. Un ojo central vigila y una corona de ojos menores lo rodea: muchas miradas,
- * una sola guardia.
+ * dormía. Un ojo abierto con un iris de seis segmentos (las muchas miradas en una sola
+ * guardia). Formas gruesas en una grilla de 32 para que se lea nítido desde 16 px.
  */
 export function BrandMark({ className = 'size-7' }: { className?: string }) {
-  const ring = Array.from({ length: 8 }, (_, i) => {
-    const a = (Math.PI * 2 * i) / 8 - Math.PI / 2;
-    return { x: 32 + Math.cos(a) * 20, y: 32 + Math.sin(a) * 20 };
-  });
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="var(--brand-bg, #15191b)" />
-      {ring.map((p, i) => (
-        <circle
-          key={i}
-          cx={p.x.toFixed(2)}
-          cy={p.y.toFixed(2)}
-          r="2.6"
-          fill="var(--brand-dots, #34d399)"
-          opacity={i % 2 ? 0.55 : 1}
-        />
-      ))}
+    <svg
+      viewBox="0 0 32 32"
+      className={className}
+      aria-hidden="true"
+      shapeRendering="geometricPrecision"
+    >
+      <rect width="32" height="32" rx="8" fill="var(--brand-bg, #047857)" />
       <path
-        d="M17 32c4.5-7 9.5-10.5 15-10.5S42.5 25 47 32c-4.5 7-9.5 10.5-15 10.5S21.5 39 17 32Z"
-        fill="#eceff0"
+        d="M4 16C7.6 10.4 11.6 8 16 8s8.4 2.4 12 8c-3.6 5.6-7.6 8-12 8s-8.4-2.4-12-8Z"
+        fill="#ffffff"
       />
-      <circle cx="32" cy="32" r="6.5" fill="#047857" />
-      <circle cx="32" cy="32" r="2.8" fill="#04140d" />
-      <circle cx="34.2" cy="29.8" r="1.3" fill="#eceff0" />
+      <circle cx="16" cy="16" r="6" fill="var(--brand-dots, #34d399)" />
+      <circle
+        cx="16"
+        cy="16"
+        r="4.2"
+        fill="none"
+        stroke="var(--brand-bg, #047857)"
+        strokeWidth="1.6"
+        strokeDasharray="2.2 2.2"
+      />
+      <circle cx="16" cy="16" r="2.4" fill="#0d1011" />
     </svg>
   );
 }

@@ -1,8 +1,9 @@
 # Sistema de diseño de Panoptes
 
 **Marca.** Panoptes toma su nombre de Argus Panoptes, el gigante de los cien ojos que nunca
-dormía. El logo (`components/brand.tsx`, `app/icon.svg`) es un ojo central rodeado por una
-corona de ocho ojos menores: muchas miradas, una sola guardia. Paleta esmeralda + grafito.
+dormía. El logo (`components/brand.tsx`, `app/icon.svg`) es un ojo abierto con un iris de seis
+segmentos: muchas miradas, una sola guardia. Formas gruesas en una grilla de 32 para leerse
+nítido desde 16 px; fondo esmeralda en claro y grafito en oscuro (`--brand-bg`, `--brand-dots`). Paleta esmeralda + grafito.
 
 Guía breve para mantener la interfaz consistente. Los tokens viven en
 `packages/ui/src/styles.css` y los componentes base en `packages/ui/src/components`.
