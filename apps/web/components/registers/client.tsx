@@ -123,24 +123,37 @@ export function EntityForm({
               ))}
             </Select>
           ) : f.type === 'multiselect' ? (
-            <select
+            <div
               id={id(f)}
-              multiple
-              className="min-h-24 w-full rounded-md border border-border bg-surface p-1 text-sm"
-              value={(values[f.name] as string[] | undefined) ?? []}
-              onChange={(e) =>
-                set(
-                  f.name,
-                  Array.from(e.target.selectedOptions, (o) => o.value),
-                )
-              }
+              role="group"
+              aria-label={f.label}
+              className="max-h-52 space-y-1 overflow-y-auto rounded-md border border-border bg-surface p-2 text-sm"
             >
-              {f.options.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+              {f.options.length === 0 ? (
+                <p className="text-muted">—</p>
+              ) : (
+                f.options.map((o) => {
+                  const selected = (values[f.name] as string[] | undefined) ?? [];
+                  return (
+                    <label key={o.value} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(o.value)}
+                        onChange={(e) =>
+                          set(
+                            f.name,
+                            e.target.checked
+                              ? [...selected, o.value]
+                              : selected.filter((v) => v !== o.value),
+                          )
+                        }
+                      />
+                      {o.label}
+                    </label>
+                  );
+                })
+              )}
+            </div>
           ) : f.type === 'textarea' ? (
             <textarea
               id={id(f)}
