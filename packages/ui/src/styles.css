@@ -148,9 +148,9 @@
   --elev-md: 0 6px 16px -4px rgb(14 28 34 / 0.12), 0 2px 4px rgb(14 28 34 / 0.05);
   --elev-lg: 0 20px 40px -12px rgb(14 28 34 / 0.25);
   --font-sans-family:
-    var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    var(--font-sans-brand), 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono-family:
-    var(--font-jetbrains), 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    var(--font-mono-brand), 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   color-scheme: light;
 }
 

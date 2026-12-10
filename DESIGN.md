@@ -49,7 +49,7 @@ lo verifican con axe en las vistas principales.
 
 ### Tipografía
 
-- **Inter** (UI) y **JetBrains Mono** (códigos como `A1-2026`, `A.8.24`), cargadas con
+- **IBM Plex Sans** (UI) y **IBM Plex Mono** (códigos como `A1-2026`, `A.8.24`), cargadas con
   `next/font` en `app/layout.tsx` (sin saltos de diseño).
 - Escala: 12 · 13 · 14 · 16 · 18 · 22 · 28 px. Títulos con `text-wrap: balance`.
 
