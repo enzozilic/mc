@@ -224,8 +224,16 @@ describe('Personal, Activos, Riesgos y Accesos', () => {
     expect(laptop.code).toBe(`A1-${year}`);
     expect(crm.code).toBe(`A2-${year}`);
     await expect(updateAsset(owner, laptop.id, { inAccessMatrix: true })).rejects.toMatchObject({
-      message: 'only_applications_in_access_matrix',
+      message: 'only_systems_in_access_matrix',
     });
+    // Un servicio con cuentas (p. ej. AWS) sí puede entrar a la matriz.
+    const aws = await createAsset(owner, { name: 'AWS', type: 'service', inAccessMatrix: true });
+    expect(aws.inAccessMatrix).toBe(true);
+    await expect(updateAsset(owner, aws.id, { type: 'hardware' })).rejects.toMatchObject({
+      message: 'only_systems_in_access_matrix',
+    });
+    await updateAsset(owner, aws.id, { inAccessMatrix: false });
+    await deleteAsset(owner, aws.id);
 
     expect((await controlStatus('A.5.9'))?.evidencesMet).toBe(0);
     for (const a of [laptop, crm]) {

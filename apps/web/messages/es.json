@@ -263,7 +263,6 @@
       "forbidden": "Tu rol no permite esta acción.",
       "person_email_taken": "Ya existe una persona con ese correo.",
       "already_terminated": "La persona ya está dada de baja.",
-      "only_applications_in_access_matrix": "Solo los activos de tipo Aplicación pueden estar en la matriz de accesos.",
       "asset_has_active_access": "El activo tiene accesos activos; revócalos primero.",
       "value_out_of_scale": "Valor fuera de la escala de la matriz de riesgos.",
       "control_not_found": "Código de control inexistente (usa p. ej. 8.24 o A.5.15).",
@@ -316,7 +315,8 @@
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
       "xlsx_invalid": "El archivo Excel no es válido.",
       "risk_already_adopted": "Ese riesgo ya está en tu registro.",
-      "already_decided": "Esta solicitud ya fue resuelta."
+      "already_decided": "Esta solicitud ya fue resuelta.",
+      "only_systems_in_access_matrix": "Solo los activos de tipo Servicio, Software o Aplicación pueden estar en la matriz de accesos."
     },
     "docStatus": {
       "draft": "Borrador",
@@ -532,8 +532,8 @@
     "settingsSaved": "Configuración guardada",
     "riskMatrix": "Matriz de riesgos",
     "scaleHelp": "Impacto y probabilidad van de 1 al tamaño de la escala; el puntaje es impacto × probabilidad.",
-    "accessSystems": "Aplicaciones en la matriz de accesos",
-    "noApplications": "No hay activos de tipo Aplicación.",
+    "accessSystems": "Sistemas en la matriz de accesos",
+    "noApplications": "No hay activos de tipo Servicio, Software o Aplicación.",
     "include": "Incluir",
     "exclude": "Quitar",
     "versions": "Versiones",
@@ -553,7 +553,17 @@
       "impact": "Impacto",
       "probability": "Probabilidad",
       "unrated": "{count, plural, one {# riesgo sin valorar} other {# riesgos sin valorar}}"
-    }
+    },
+    "assetTypeHelp": {
+      "hardware": "Equipos físicos: notebooks, servidores, celulares, impresoras.",
+      "physical_location": "Lugares con información o equipos: oficinas, bodegas, sala de servidores.",
+      "human_resource": "Personas o roles clave para la operación.",
+      "service": "Proveedores externos de los que dependes: AWS, Google Cloud, hosting, internet. Si tienen cuentas de usuario, pueden ir a la matriz de accesos.",
+      "software": "Programas instalados o licenciados: Office, antivirus, sistema operativo, ERP en servidor propio.",
+      "application": "Sistemas donde las personas tienen cuenta y permisos: Google Workspace, Slack, CRM, desarrollos propios.",
+      "other": "Información y otros activos: bases de datos, contratos, datos personales."
+    },
+    "assetTypeGuide": "¿Qué tipo elegir?"
   },
   "workspace": {
     "category": {

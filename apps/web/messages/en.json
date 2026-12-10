@@ -263,7 +263,6 @@
       "forbidden": "Your role does not allow this action.",
       "person_email_taken": "A person with that email already exists.",
       "already_terminated": "The person is already terminated.",
-      "only_applications_in_access_matrix": "Only Application assets can be in the access matrix.",
       "asset_has_active_access": "The asset has active access; revoke it first.",
       "value_out_of_scale": "Value outside the risk matrix scale.",
       "control_not_found": "Unknown control code (e.g. 8.24 or A.5.15).",
@@ -316,7 +315,8 @@
       "not_comment_author": "Solo quien escribió el comentario puede eliminarlo.",
       "xlsx_invalid": "Invalid Excel file.",
       "risk_already_adopted": "That risk is already in your register.",
-      "already_decided": "Already decided."
+      "already_decided": "Already decided.",
+      "only_systems_in_access_matrix": "Only Service, Software or Application assets can be in the access matrix."
     },
     "docStatus": {
       "draft": "Draft",
@@ -532,8 +532,8 @@
     "settingsSaved": "Settings saved",
     "riskMatrix": "Risk matrix",
     "scaleHelp": "Impact and probability go from 1 to the scale size; score is impact × probability.",
-    "accessSystems": "Applications in the access matrix",
-    "noApplications": "There are no Application assets.",
+    "accessSystems": "Systems in the access matrix",
+    "noApplications": "There are no Service, Software or Application assets.",
     "include": "Include",
     "exclude": "Remove",
     "versions": "Versions",
@@ -553,7 +553,17 @@
       "impact": "Impact",
       "probability": "Probability",
       "unrated": "{count, plural, one {# unrated risk} other {# unrated risks}}"
-    }
+    },
+    "assetTypeHelp": {
+      "hardware": "Physical equipment: laptops, servers, phones, printers.",
+      "physical_location": "Places holding information or equipment: offices, warehouses, server rooms.",
+      "human_resource": "People or roles key to operations.",
+      "service": "External providers you depend on: AWS, Google Cloud, hosting, internet. If they have user accounts, they can go in the access matrix.",
+      "software": "Installed or licensed programs: Office, antivirus, operating system, on-premise ERP.",
+      "application": "Systems where people have accounts and permissions: Google Workspace, Slack, CRM, in-house apps.",
+      "other": "Information and other assets: databases, contracts, personal data."
+    },
+    "assetTypeGuide": "Which type should I choose?"
   },
   "workspace": {
     "category": {

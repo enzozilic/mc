@@ -12,6 +12,7 @@ import {
   listStaff,
 } from '@atalaya/core';
 import { EmptyState, Table, Td, Th } from '@atalaya/ui';
+import { AssetTypeGuide } from '@/components/registers/asset-type-guide';
 import { ModulePage } from '@/components/module-page';
 import {
   Disclosure,
@@ -83,6 +84,7 @@ export default async function AssetsPage() {
           submitLabel={t('newAsset')}
           disabledReason={write}
         />
+        <AssetTypeGuide types={ASSET_TYPES.filter((a) => settings.assetTypes.includes(a))} />
       </Disclosure>
       <Disclosure summary={t('versions')}>
         <MatrixVersions

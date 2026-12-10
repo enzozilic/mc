@@ -392,9 +392,16 @@ export async function listAssets(ctx: RequestContext) {
   return assets.map((a) => ({ ...a, gaps: assetGaps(a) }));
 }
 
+/** Tipos de activo con cuentas de usuario: pueden entrar a la matriz de accesos (A.5.18). */
+export const ACCESS_SYSTEM_TYPES = ['service', 'software', 'application'] as const;
+const isAccessSystem = (type: string) => (ACCESS_SYSTEM_TYPES as readonly string[]).includes(type);
+
 export async function createAsset(ctx: RequestContext, raw: unknown) {
   requirePermission(ctx, 'sgsi:write');
   const input = assetSchema.parse(raw);
+  if (input.inAccessMatrix && !isAccessSystem(input.type)) {
+    throw new DomainError('validation', 'only_systems_in_access_matrix');
+  }
   return ctx.db.run(async (tx) => {
     await assertPerson(tx, input.ownerPersonId);
     const code = await nextCode(tx, ctx.organization.id, 'A');
@@ -424,8 +431,8 @@ export async function updateAsset(ctx: RequestContext, id: string, raw: unknown)
     if (!before) throw new DomainError('not_found');
     await assertPerson(tx, input.ownerPersonId);
     const type = input.type ?? before.type;
-    if (input.inAccessMatrix && type !== 'application') {
-      throw new DomainError('validation', 'only_applications_in_access_matrix');
+    if ((input.inAccessMatrix ?? before.inAccessMatrix) && !isAccessSystem(type)) {
+      throw new DomainError('validation', 'only_systems_in_access_matrix');
     }
     const a = await tx.asset.update({ where: { id }, data: input });
     await changed(tx, ctx, 'assets', {

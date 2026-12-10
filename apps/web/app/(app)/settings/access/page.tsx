@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { can, listAssets } from '@atalaya/core';
+import { ACCESS_SYSTEM_TYPES, can, listAssets } from '@atalaya/core';
 import { Card, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { RowAction } from '@/components/registers/client';
@@ -18,7 +18,7 @@ export default async function AccessSettingsPage() {
     reasonResolver(ctx),
   ]);
   const write = reason('sgsi:write');
-  const apps = assets.filter((a) => a.type === 'application');
+  const apps = assets.filter((a) => (ACCESS_SYSTEM_TYPES as readonly string[]).includes(a.type));
   return (
     <ModulePage moduleKey="accessSettings">
       <Card className="space-y-3">
@@ -31,6 +31,7 @@ export default async function AccessSettingsPage() {
               <tr>
                 <Th>{t('f.code')}</Th>
                 <Th>{t('f.name')}</Th>
+                <Th>{t('f.type')}</Th>
                 <Th>{t('f.inAccessMatrix')}</Th>
                 <Th />
               </tr>
@@ -40,6 +41,7 @@ export default async function AccessSettingsPage() {
                 <tr key={a.id}>
                   <Td className="font-mono text-xs">{a.code}</Td>
                   <Td>{a.name}</Td>
+                  <Td>{t(`assetType.${a.type}`)}</Td>
                   <Td>{a.inAccessMatrix ? <ToneBadge tone="success">✓</ToneBadge> : '—'}</Td>
                   <Td>
                     <RowAction

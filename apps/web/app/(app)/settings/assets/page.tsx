@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { ASSET_TYPES, can, getRegisterSettings } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
+import { AssetTypeGuide } from '@/components/registers/asset-type-guide';
 import { ModulePage } from '@/components/module-page';
 import { EntityForm } from '@/components/registers/client';
 import { getPageContext } from '@/lib/context';
@@ -39,6 +40,7 @@ export default async function AssetSettingsPage() {
           initial={{ assetTypes: settings.assetTypes }}
           disabledReason={manage}
         />
+        <AssetTypeGuide types={ASSET_TYPES} />
       </Card>
       <Card className="space-y-3">
         <h2 className="font-semibold">{t('riskMatrix')}</h2>
