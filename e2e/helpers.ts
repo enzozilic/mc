@@ -21,7 +21,9 @@ export async function waitForEmailLink(to: string, match: RegExp, after: Date): 
 
 export async function signInWithMagicLink(page: Page, email: string, callbackUrl?: string) {
   const startedAt = new Date(Date.now() - 1000);
-  await page.goto(callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/login');
+  await page.goto(
+    callbackUrl ? `/login/link?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/login/link',
+  );
   await page.getByLabel('Correo electrónico').fill(email);
   await page.getByRole('button', { name: 'Enviar enlace' }).click();
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();

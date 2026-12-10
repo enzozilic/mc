@@ -5,6 +5,7 @@ import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   DomainError,
+  joinOrganizationsByDomain,
   listUserOrganizations,
   resolveMembership,
   touchLastSeen,
@@ -50,7 +51,10 @@ async function buildContext(user: SessionUser): Promise<RequestContext | 'no-org
   const preferred = jar.get(ORG_COOKIE)?.value;
   let membership = preferred ? await resolveMembership(prisma, user.id, preferred) : null;
   if (!membership) {
-    const orgs = await getUserOrganizations(user.id);
+    let orgs = await getUserOrganizations(user.id);
+    // Primera vez de alguien con correo de un dominio permitido: entra a esa organización.
+    if (orgs.length === 0 && (await joinOrganizationsByDomain(prisma, user)) > 0)
+      orgs = await listUserOrganizations(prisma, user.id);
     const first = orgs[0];
     if (!first) return 'no-org';
     membership = await resolveMembership(prisma, user.id, first.organizationId);

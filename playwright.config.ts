@@ -11,6 +11,8 @@ export const BASE_URL = `http://localhost:${PORT}`;
 const sharedEnv = {
   ...process.env,
   MAIL_PROVIDER: 'file',
+  // Las suites crean su propia organización con usuarios nuevos (sin dominios habilitados).
+  AUTH_OPEN_REGISTRATION: 'true',
   MAIL_FILE_DIR: MAIL_DIR,
   APP_URL: BASE_URL,
   AUTH_URL: BASE_URL,

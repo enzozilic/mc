@@ -25,6 +25,8 @@ model User {
   name            String?
   image           String?
   emailVerified   DateTime?
+  /// Hash scrypt de la contraseña (null si solo entra con Google, Microsoft o enlace).
+  passwordHash    String?
   isPlatformAdmin Boolean   @default(false)
   locale          String    @default("es")
   createdAt       DateTime  @default(now())
@@ -98,6 +100,10 @@ model Organization {
   slug       String    @unique
   timezone   String    @default("America/Santiago")
   locale     String    @default("es")
+  /// Dominios de correo con acceso (ej. "empresa.cl"). Los define el administrador de plataforma.
+  allowedDomains String[] @default([])
+  /// Rol con el que entra alguien de un dominio permitido la primera vez.
+  domainRole     MemberRole @default(viewer)
   logoFileId String?
   planId     String?
   deletedAt  DateTime?

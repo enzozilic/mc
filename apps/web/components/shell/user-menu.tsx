@@ -3,7 +3,8 @@
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, LogOut, Monitor, Moon, Sun } from 'lucide-react';
+import Link from 'next/link';
+import { Building2, Check, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { signOutAction, switchOrganizationAction } from './actions';
 
 interface Props {
@@ -11,9 +12,18 @@ interface Props {
   role: string;
   currentOrgId: string;
   organizations: { organizationId: string; name: string; role: string }[];
+  isPlatformAdmin?: boolean;
+  adminLabel?: string;
 }
 
-export function UserMenu({ user, role, currentOrgId, organizations }: Props) {
+export function UserMenu({
+  user,
+  role,
+  currentOrgId,
+  organizations,
+  isPlatformAdmin,
+  adminLabel,
+}: Props) {
   const t = useTranslations('topbar');
   const tc = useTranslations('common');
   const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
@@ -92,6 +102,19 @@ export function UserMenu({ user, role, currentOrgId, organizations }: Props) {
               ))}
             </>
           )}
+          {isPlatformAdmin ? (
+            <>
+              <DropdownMenu.Separator className="my-1 h-px bg-border" />
+              <DropdownMenu.Item asChild>
+                <Link
+                  href="/admin"
+                  className="flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm outline-none data-[highlighted]:bg-surface-2"
+                >
+                  <Building2 aria-hidden className="size-4" /> {adminLabel}
+                </Link>
+              </DropdownMenu.Item>
+            </>
+          ) : null}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Label className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
             {tc('theme')}

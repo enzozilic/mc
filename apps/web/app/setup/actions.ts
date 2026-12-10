@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createOrganization, createOrganizationSchema } from '@atalaya/core';
+import { createOrganization, createOrganizationSchema, openRegistration } from '@atalaya/core';
 import { getSystemPrisma } from '@atalaya/db/unsafe';
 import { getSessionUser } from '@/lib/context';
 import { ORG_COOKIE } from '@/lib/session-cookies';
@@ -17,9 +17,12 @@ export async function createOrganizationAction(
 ): Promise<SetupState> {
   const user = await getSessionUser();
   if (!user) redirect('/login');
+  // Solo el administrador de plataforma crea organizaciones (salvo registro abierto en pruebas).
+  if (!user.isPlatformAdmin && !openRegistration()) redirect('/setup');
   const parsed = createOrganizationSchema.safeParse({
     name: formData.get('name'),
     timezone: formData.get('timezone'),
+    allowedDomains: formData.get('allowedDomains') ?? '',
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
   const { organization } = await createOrganization(getSystemPrisma(), user.id, parsed.data);

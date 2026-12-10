@@ -17,12 +17,13 @@ import { SIDEBAR_COOKIE } from '@/lib/session-cookies';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await getPageContext();
-  const [orgs, jar, h, t, unread] = await Promise.all([
+  const [orgs, jar, h, t, unread, ta] = await Promise.all([
     getUserOrganizations(ctx.user.id),
     cookies(),
     headers(),
     getTranslations('topbar'),
     unreadNotificationCount(ctx),
+    getTranslations('admin'),
   ]);
   const nav = navForRole(ctx.membership.role);
   const settingsHref = nav.settings[0]?.href;
@@ -79,6 +80,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 name: o.name,
                 role: o.role,
               }))}
+              isPlatformAdmin={ctx.user.isPlatformAdmin}
+              adminLabel={ta('menu')}
             />
           </div>
         </header>

@@ -132,7 +132,7 @@
   },
   "auth": {
     "title": "Sign in",
-    "subtitle": "We will email you a sign-in link.",
+    "subtitle": "Use your work account.",
     "email": "Email",
     "sendLink": "Send link",
     "google": "Continue with Google",
@@ -142,7 +142,14 @@
     "errors": {
       "Verification": "The link expired or was already used. Request a new one.",
       "default": "We could not sign you in. Try again.",
-      "rate_limited": "Too many attempts. Wait a few minutes."
+      "rate_limited": "Too many attempts. Wait a few minutes.",
+      "invalid_credentials": "Wrong email or password.",
+      "access_denied": "Your email doesn't have access. Ask the administrator to enable your company's domain or invite you.",
+      "OAuthAccountNotLinked": "That email already has an account. Sign in with the method you used before (password, link or Google).",
+      "weak_password": "The password must have at least {min} characters and mix letters with numbers or symbols.",
+      "password_mismatch": "Passwords don't match.",
+      "invalid_email": "Invalid email.",
+      "invalid_token": "The link expired or was already used. Request a new one."
     },
     "brand": {
       "headline": "Your security management system, organized and audit-ready.",
@@ -150,7 +157,38 @@
       "p2": "Documents, risks and access always up to date and versioned.",
       "p3": "Alerts when something expires or falls out of compliance.",
       "footer": "Compliance and cybersecurity management for SMBs."
-    }
+    },
+    "microsoft": "Continue with Microsoft",
+    "orEmail": "or with your email",
+    "password": "Password",
+    "forgot": "Forgot your password?",
+    "signIn": "Sign in",
+    "noAccount": "Don't have an account?",
+    "createAccount": "Create account",
+    "haveAccount": "Already have an account?",
+    "useLink": "I'd rather get a sign-in link by email",
+    "linkTitle": "Sign in with a link",
+    "linkSubtitle": "We'll email you a sign-in link.",
+    "backToLogin": "Back to sign in",
+    "signupTitle": "Create your account",
+    "signupSubtitle": "Use your company email. Only enabled domains can sign in.",
+    "name": "Name",
+    "workEmail": "Work email",
+    "passwordHelp": "At least {min} characters, with letters and numbers or symbols.",
+    "confirmPassword": "Repeat password",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "We'll send you a link to create a new one.",
+    "sendResetLink": "Send link",
+    "forgotSent": "If the email has an account, we sent you a link. It expires in 1 hour.",
+    "resetTitle": "Create a new password",
+    "newPassword": "New password",
+    "savePassword": "Save and sign in",
+    "confirmTitle": "Confirm your email",
+    "confirmBody": "Confirm your address to activate your account.",
+    "confirmButton": "Confirm email and sign in",
+    "verifyBody": "We sent you a link to confirm your email. Open it to activate your account; it expires in 24 hours.",
+    "verifyResent": "We sent you a new link.",
+    "resend": "Resend link"
   },
   "setup": {
     "title": "Create your organization",
@@ -158,7 +196,13 @@
     "name": "Organization name",
     "timezone": "Time zone",
     "submit": "Create organization",
-    "pendingInvites": "Invited to an existing organization? Open your invitation link."
+    "pendingInvites": "Invited to an existing organization? Open your invitation link.",
+    "domains": "Domains with access",
+    "domainsHelp": "Anyone signing in with an email from these domains joins the organization. Separate them with commas. You can change them later.",
+    "noAccessTitle": "You don't have access yet",
+    "noAccessBody": "Your account ({email}) doesn't belong to any organization. Ask the administrator to enable your company's domain or send you an invitation.",
+    "signOut": "Sign out",
+    "help": "Help center"
   },
   "invite": {
     "title": "Invitation",
@@ -1201,5 +1245,26 @@
     "edit": "Edit",
     "save": "Save",
     "expired": "Expired"
+  },
+  "admin": {
+    "title": "Organizations",
+    "subtitle": "Platform administration: companies, domains with access and entry to each instance.",
+    "newOrg": "New organization",
+    "howItWorks": "Each company is a separate instance. Only emails from its domains (with the initial role you choose), invited people and platform admins can sign in.",
+    "search": "Search organization",
+    "organization": "Organization",
+    "access": "Domains with access · initial role",
+    "members": "Members",
+    "created": "Created",
+    "actions": "Actions",
+    "current": "(current)",
+    "noDomains": "No domains: only invited people can sign in",
+    "enter": "Enter",
+    "save": "Save",
+    "saved": "Saved",
+    "domainsOf": "Domains with access for {name}",
+    "roleOf": "Initial role in {name}",
+    "adminsNote": "Platform admins (PLATFORM_ADMIN_EMAILS): {list}. Entering an organization makes you owner there and is recorded in its audit log.",
+    "menu": "Manage organizations"
   }
 }

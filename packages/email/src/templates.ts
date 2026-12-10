@@ -144,3 +144,31 @@ export function trustAccessEmail(p: {
     text: `Hola ${p.name}: ${p.organizationName} aprobó tu solicitud. Enlace personal: ${p.url}.${exp}`,
   };
 }
+
+export function verifyEmailEmail(p: { appName: string; to: string; url: string }): MailMessage {
+  return {
+    to: p.to,
+    subject: `Confirma tu correo en ${p.appName}`,
+    html: layout(
+      p.appName,
+      'Confirma tu correo',
+      `<p>Confirma tu dirección para activar tu cuenta. El enlace vence en 24 horas.</p><p>Si no creaste una cuenta, ignora este mensaje.</p>`,
+      { label: 'Confirmar correo', url: p.url },
+    ),
+    text: `Confirma tu correo en ${p.appName}: ${p.url}\nEl enlace vence en 24 horas. Si no creaste una cuenta, ignora este mensaje.`,
+  };
+}
+
+export function passwordResetEmail(p: { appName: string; to: string; url: string }): MailMessage {
+  return {
+    to: p.to,
+    subject: `Restablece tu contraseña de ${p.appName}`,
+    html: layout(
+      p.appName,
+      'Restablece tu contraseña',
+      `<p>Usa este enlace para crear una contraseña nueva. Vence en 1 hora y solo sirve una vez.</p><p>Si no lo pediste, ignora este mensaje: tu contraseña no cambia.</p>`,
+      { label: 'Crear contraseña nueva', url: p.url },
+    ),
+    text: `Restablece tu contraseña de ${p.appName}: ${p.url}\nVence en 1 hora. Si no lo pediste, ignora este mensaje.`,
+  };
+}

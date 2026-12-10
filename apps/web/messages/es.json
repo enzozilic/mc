@@ -132,7 +132,7 @@
   },
   "auth": {
     "title": "Inicia sesión",
-    "subtitle": "Te enviaremos un enlace de acceso a tu correo.",
+    "subtitle": "Entra con tu cuenta de trabajo.",
     "email": "Correo electrónico",
     "sendLink": "Enviar enlace",
     "google": "Continuar con Google",
@@ -142,7 +142,14 @@
     "errors": {
       "Verification": "El enlace venció o ya fue usado. Solicita uno nuevo.",
       "default": "No pudimos iniciar sesión. Inténtalo de nuevo.",
-      "rate_limited": "Demasiados intentos. Espera unos minutos."
+      "rate_limited": "Demasiados intentos. Espera unos minutos.",
+      "invalid_credentials": "Correo o contraseña incorrectos.",
+      "access_denied": "Tu correo no tiene acceso. Pide al administrador que habilite el dominio de tu empresa o te invite.",
+      "OAuthAccountNotLinked": "Ese correo ya tiene una cuenta. Entra con el método que usaste antes (contraseña, enlace o Google).",
+      "weak_password": "La contraseña debe tener al menos {min} caracteres y combinar letras con números o símbolos.",
+      "password_mismatch": "Las contraseñas no coinciden.",
+      "invalid_email": "Correo inválido.",
+      "invalid_token": "El enlace venció o ya fue usado. Pide uno nuevo."
     },
     "brand": {
       "headline": "Tu sistema de gestión de seguridad, en orden y listo para auditar.",
@@ -150,7 +157,38 @@
       "p2": "Documentos, riesgos y accesos siempre actualizados y con versiones.",
       "p3": "Alertas cuando algo vence o deja de cumplir.",
       "footer": "Gestión de cumplimiento y ciberseguridad para pymes."
-    }
+    },
+    "microsoft": "Continuar con Microsoft",
+    "orEmail": "o con tu correo",
+    "password": "Contraseña",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "signIn": "Iniciar sesión",
+    "noAccount": "¿No tienes cuenta?",
+    "createAccount": "Crear cuenta",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "useLink": "Prefiero recibir un enlace de acceso por correo",
+    "linkTitle": "Entrar con un enlace",
+    "linkSubtitle": "Te enviaremos un enlace de acceso a tu correo.",
+    "backToLogin": "Volver a iniciar sesión",
+    "signupTitle": "Crea tu cuenta",
+    "signupSubtitle": "Usa el correo de tu empresa. Solo pueden entrar los dominios habilitados.",
+    "name": "Nombre",
+    "workEmail": "Correo de trabajo",
+    "passwordHelp": "Mínimo {min} caracteres, con letras y números o símbolos.",
+    "confirmPassword": "Repite la contraseña",
+    "forgotTitle": "Recupera tu contraseña",
+    "forgotSubtitle": "Te enviaremos un enlace para crear una nueva.",
+    "sendResetLink": "Enviar enlace",
+    "forgotSent": "Si el correo tiene una cuenta, te enviamos un enlace. Vence en 1 hora.",
+    "resetTitle": "Crea una contraseña nueva",
+    "newPassword": "Contraseña nueva",
+    "savePassword": "Guardar y entrar",
+    "confirmTitle": "Confirma tu correo",
+    "confirmBody": "Confirma tu dirección para activar tu cuenta.",
+    "confirmButton": "Confirmar correo y entrar",
+    "verifyBody": "Te enviamos un enlace para confirmar tu correo. Ábrelo para activar tu cuenta; vence en 24 horas.",
+    "verifyResent": "Te enviamos un enlace nuevo.",
+    "resend": "Reenviar enlace"
   },
   "setup": {
     "title": "Crea tu organización",
@@ -158,7 +196,13 @@
     "name": "Nombre de la organización",
     "timezone": "Zona horaria",
     "submit": "Crear organización",
-    "pendingInvites": "¿Te invitaron a una organización existente? Abre el enlace de tu invitación."
+    "pendingInvites": "¿Te invitaron a una organización existente? Abre el enlace de tu invitación.",
+    "domains": "Dominios con acceso",
+    "domainsHelp": "Quien entre con un correo de estos dominios se une a la organización. Sepáralos con comas. Puedes cambiarlos después.",
+    "noAccessTitle": "Aún no tienes acceso",
+    "noAccessBody": "Tu cuenta ({email}) no pertenece a ninguna organización. Pide al administrador que habilite el dominio de tu empresa o te envíe una invitación.",
+    "signOut": "Cerrar sesión",
+    "help": "Centro de ayuda"
   },
   "invite": {
     "title": "Invitación",
@@ -1201,5 +1245,26 @@
     "edit": "Editar",
     "save": "Guardar",
     "expired": "Vencida"
+  },
+  "admin": {
+    "title": "Organizaciones",
+    "subtitle": "Administración de plataforma: empresas, dominios con acceso y entrada a cada instancia.",
+    "newOrg": "Nueva organización",
+    "howItWorks": "Cada empresa es una instancia separada. Solo pueden entrar correos de sus dominios (con el rol inicial que elijas), personas invitadas y administradores de plataforma.",
+    "search": "Buscar organización",
+    "organization": "Organización",
+    "access": "Dominios con acceso · rol inicial",
+    "members": "Miembros",
+    "created": "Creada",
+    "actions": "Acciones",
+    "current": "(actual)",
+    "noDomains": "Sin dominios: solo entran invitados",
+    "enter": "Entrar",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "domainsOf": "Dominios con acceso de {name}",
+    "roleOf": "Rol inicial en {name}",
+    "adminsNote": "Administradores de plataforma (PLATFORM_ADMIN_EMAILS): {list}. Al entrar a una organización quedas como propietario y queda registrado en su auditoría.",
+    "menu": "Administrar organizaciones"
   }
 }

@@ -53,6 +53,18 @@ export function SetupForm() {
           ))}
         </Select>
       </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="allowedDomains">{t('domains')}</Label>
+        <Input
+          id="allowedDomains"
+          name="allowedDomains"
+          placeholder="empresa.cl, empresa.com"
+          aria-describedby="domains-help"
+        />
+        <p id="domains-help" className="text-xs text-muted">
+          {t('domainsHelp')}
+        </p>
+      </div>
       <FieldError id="name-error">{state.error}</FieldError>
       <Button type="submit" size="lg" className="w-full" loading={pending}>
         {t('submit')}

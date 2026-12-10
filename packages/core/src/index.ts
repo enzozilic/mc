@@ -35,6 +35,8 @@ export * from './lib/pdf';
 export * from './services/operations';
 export * from './services/training-public';
 export * from './services/notifications';
+export * from './services/password-auth';
+export * from './services/access';
 export * from './services/control-evidence';
 export * from './integrations/oauth';
 export * from './integrations/connectors';

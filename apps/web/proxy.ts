@@ -4,6 +4,10 @@ import { SESSION_COOKIES } from './lib/session-cookies';
 
 const PUBLIC_PREFIXES = [
   '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
   '/invite',
   '/help',
   '/trust',

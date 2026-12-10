@@ -30,7 +30,13 @@ export async function createOrganization(
       : base;
     const plan = await tx.plan.findUnique({ where: { key: 'starter' } });
     const org = await tx.organization.create({
-      data: { name: input.name, slug, timezone: input.timezone, planId: plan?.id ?? null },
+      data: {
+        name: input.name,
+        slug,
+        timezone: input.timezone,
+        planId: plan?.id ?? null,
+        allowedDomains: input.allowedDomains,
+      },
     });
     await tx.organizationSettings.create({
       data: {
@@ -62,7 +68,7 @@ export async function createOrganization(
         action: 'organization.created',
         entityType: 'Organization',
         entityId: org.id,
-        after: { name: org.name, slug: org.slug },
+        after: { name: org.name, slug: org.slug, allowedDomains: org.allowedDomains },
       },
     });
     return { organization: org, membership };
