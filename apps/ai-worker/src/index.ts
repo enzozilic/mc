@@ -14,6 +14,8 @@ export interface Env {
   MODEL: string;
   GATEWAY_ID: string;
   MAX_TOKENS: string;
+  /** "true" activa el razonamiento de Gemma: mejores respuestas, pero tarda mucho más en empezar. */
+  THINKING?: string;
 }
 
 export type ChatMessage = { role: 'system' | 'user' | 'assistant'; content: string };
@@ -119,7 +121,13 @@ export default {
     try {
       const stream = (await env.AI.run(
         env.MODEL as keyof AiModels,
-        { messages, stream: true, max_tokens: Number(env.MAX_TOKENS) || 1024 } as never,
+        {
+          messages,
+          stream: true,
+          max_completion_tokens: Number(env.MAX_TOKENS) || 1024,
+          // Sin razonamiento la primera palabra llega en ~1 s en vez de decenas de segundos.
+          chat_template_kwargs: { enable_thinking: env.THINKING === 'true' },
+        } as never,
         {
           gateway: {
             id: env.GATEWAY_ID,

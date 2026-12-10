@@ -51,6 +51,14 @@ Navegador ──► Panoptes (Next.js) ──► Worker «panoptes-assistant» �
 6. **Probar:** abre el botón ✦ abajo a la derecha y haz una pregunta. En *AI Gateway → Logs*
    verás la llamada.
 
+## Velocidad y razonamiento
+
+Gemma 4 razona antes de responder si se le permite, y eso puede retrasar la primera palabra
+entre 30 y 60 segundos. Por eso el Worker lo desactiva (`THINKING: "false"` en
+`wrangler.jsonc`, que envía `chat_template_kwargs.enable_thinking: false`). Así la primera
+palabra llega en 0,5–3 s y una respuesta completa tarda ~10 s. Para respuestas más
+elaboradas a costa de esperar más, cambia a `"true"` y vuelve a desplegar.
+
 ## Comprobaciones rápidas
 
 ```bash

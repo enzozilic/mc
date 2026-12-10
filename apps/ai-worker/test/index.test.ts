@@ -62,5 +62,10 @@ describe('worker del asistente', () => {
     expect(await res.text()).toBe('ok');
     expect(call[0]).toBe('@cf/google/gemma-4-26b-a4b-it');
     expect(call[2]).toMatchObject({ gateway: { id: 'panoptes' } });
+    expect(call[1]).toMatchObject({
+      stream: true,
+      max_completion_tokens: 256,
+      chat_template_kwargs: { enable_thinking: false },
+    });
   });
 });

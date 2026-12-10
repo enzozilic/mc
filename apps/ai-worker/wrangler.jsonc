@@ -11,7 +11,9 @@
     "MODEL": "@cf/google/gemma-4-26b-a4b-it",
     // Nombre del gateway creado en Cloudflare → AI → AI Gateway.
     "GATEWAY_ID": "panoptes",
-    "MAX_TOKENS": "1024"
+    "MAX_TOKENS": "1024",
+    // "true" = Gemma razona antes de responder (más lento: la primera palabra puede tardar 30–60 s).
+    "THINKING": "false"
   }
   // Secreto (no va aquí): wrangler secret put ASSISTANT_SECRET
 }
