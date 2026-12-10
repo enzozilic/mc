@@ -1,0 +1,17 @@
+{
+  // Worker del asistente de Panoptes: Workers AI (Gemma) a través de AI Gateway.
+  // Despliegue: ver docs/ASISTENTE_IA.md.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "panoptes-assistant",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "ai": { "binding": "AI" },
+  "vars": {
+    "MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    // Nombre del gateway creado en Cloudflare → AI → AI Gateway.
+    "GATEWAY_ID": "panoptes",
+    "MAX_TOKENS": "1024"
+  }
+  // Secreto (no va aquí): wrangler secret put ASSISTANT_SECRET
+}

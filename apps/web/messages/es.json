@@ -115,8 +115,20 @@
   },
   "floating": {
     "assistant": "Asistente IA",
-    "assistantSoon": "El asistente IA responderá preguntas sobre la norma y tus políticas, con citas a tus documentos. Llega en la fase 7.",
-    "support": "Chat de soporte"
+    "support": "Chat de soporte",
+    "intro": "Pregúntame sobre ISO 27001, NMX o cómo avanzar en tu sistema de gestión. Conozco el estado actual de tu organización.",
+    "s1": "¿Qué debería priorizar esta semana?",
+    "s2": "¿Qué evidencia necesito para el control A.5.15?",
+    "s3": "Explícame cómo calcular el riesgo residual",
+    "placeholder": "Escribe tu pregunta…",
+    "send": "Enviar",
+    "stop": "Detener",
+    "newChat": "Nueva conversación",
+    "you": "Tú",
+    "error": "No pude responder. Intenta de nuevo.",
+    "notConfigured": "El asistente aún no está configurado en este servidor.",
+    "rateLimited": "Demasiadas preguntas seguidas. Espera un minuto.",
+    "disclaimer": "Respuestas generadas por IA (Gemma). Revísalas antes de usarlas en una auditoría."
   },
   "auth": {
     "title": "Inicia sesión",

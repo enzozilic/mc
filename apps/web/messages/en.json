@@ -115,8 +115,20 @@
   },
   "floating": {
     "assistant": "AI assistant",
-    "assistantSoon": "The AI assistant will answer questions about the standard and your policies, citing your documents. Arrives in phase 7.",
-    "support": "Support chat"
+    "support": "Support chat",
+    "intro": "Ask me about ISO 27001, NMX or how to move your management system forward. I know your organization's current status.",
+    "s1": "What should I prioritize this week?",
+    "s2": "What evidence do I need for control A.5.15?",
+    "s3": "Explain how to calculate residual risk",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "stop": "Stop",
+    "newChat": "New conversation",
+    "you": "You",
+    "error": "I couldn't answer. Try again.",
+    "notConfigured": "The assistant is not configured on this server yet.",
+    "rateLimited": "Too many questions in a row. Wait a minute.",
+    "disclaimer": "AI-generated answers (Gemma). Review them before using them in an audit."
   },
   "auth": {
     "title": "Sign in",

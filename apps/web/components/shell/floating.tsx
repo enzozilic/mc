@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MessageCircle, Sparkles, X } from 'lucide-react';
+import { AssistantChat } from '@/components/assistant/chat';
 
-/** Asistente IA (panel; la funcionalidad llega en la Fase 7) y chat de soporte opcional. */
+/** Asistente IA (Workers AI vía el Worker propio) y chat de soporte opcional. */
 export function FloatingActions({
   support,
   supportId,
@@ -42,7 +43,7 @@ export function FloatingActions({
         <div
           role="dialog"
           aria-label={t('assistant')}
-          className="w-80 rounded-lg border border-border bg-surface p-4 shadow-xl"
+          className="w-[min(24rem,calc(100vw-2.5rem))] animate-scale-in rounded-xl border border-border bg-surface p-4 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -58,7 +59,7 @@ export function FloatingActions({
               <X aria-hidden className="size-4" />
             </button>
           </div>
-          <p className="text-sm text-muted">{t('assistantSoon')}</p>
+          <AssistantChat />
         </div>
       )}
       {supportEnabled && (

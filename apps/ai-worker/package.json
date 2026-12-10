@@ -1,0 +1,18 @@
+{
+  "name": "@atalaya/ai-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:cf": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "lint": "eslint src test",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "vitest": "^4.0.0",
+    "wrangler": "^4.0.0"
+  }
+}
