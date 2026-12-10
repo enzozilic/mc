@@ -12,7 +12,7 @@ import {
 import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { CreateTokenForm } from '@/components/monitoring/client';
-import { Disclosure, EntityForm, RowAction } from '@/components/registers/client';
+import { ActionSheet, EntityForm, RowAction } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
@@ -47,40 +47,46 @@ export default async function IncidentsPage() {
   const write = reason('sgsi:write');
   const tz = ctx.organization.timezone;
   return (
-    <ModulePage moduleKey="incidents">
-      <Disclosure summary={t('new')}>
-        <EntityForm
-          fields={[
-            { name: 'title', label: t('title'), type: 'text', required: true },
-            {
-              name: 'severity',
-              label: t('severity'),
-              type: 'select',
-              required: true,
-              options: SEVERITIES.map((s) => ({ value: s, label: tm(`severity.${s}`) })),
-            },
-            { name: 'category', label: t('category'), type: 'text' },
-            {
-              name: 'ownerMembershipId',
-              label: t('owner'),
-              type: 'select',
-              options: members
-                .filter((m) => m.status === 'active')
-                .map((m) => ({ value: m.id, label: m.user.name ?? m.user.email })),
-            },
-            {
-              name: 'assetIds',
-              label: t('assets'),
-              type: 'multiselect',
-              options: assets.map((a) => ({ value: a.id, label: `${a.code} ${a.name}` })),
-            },
-            { name: 'description', label: t('description'), type: 'textarea' },
-          ]}
-          url="/api/v1/incidents"
-          submitLabel={t('new')}
-          disabledReason={write}
-        />
-      </Disclosure>
+    <ModulePage
+      moduleKey="incidents"
+      actions={
+        <>
+          <ActionSheet label={t('new')}>
+            <EntityForm
+              fields={[
+                { name: 'title', label: t('title'), type: 'text', required: true },
+                {
+                  name: 'severity',
+                  label: t('severity'),
+                  type: 'select',
+                  required: true,
+                  options: SEVERITIES.map((s) => ({ value: s, label: tm(`severity.${s}`) })),
+                },
+                { name: 'category', label: t('category'), type: 'text' },
+                {
+                  name: 'ownerMembershipId',
+                  label: t('owner'),
+                  type: 'select',
+                  options: members
+                    .filter((m) => m.status === 'active')
+                    .map((m) => ({ value: m.id, label: m.user.name ?? m.user.email })),
+                },
+                {
+                  name: 'assetIds',
+                  label: t('assets'),
+                  type: 'multiselect',
+                  options: assets.map((a) => ({ value: a.id, label: `${a.code} ${a.name}` })),
+                },
+                { name: 'description', label: t('description'), type: 'textarea' },
+              ]}
+              url="/api/v1/incidents"
+              submitLabel={t('new')}
+              disabledReason={write}
+            />
+          </ActionSheet>
+        </>
+      }
+    >
       {incidents.length === 0 ? (
         <EmptyState icon={<Siren />} title={t('empty')} />
       ) : (

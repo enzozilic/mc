@@ -20,6 +20,7 @@ import {
   MatrixVersions,
   RowAction,
   type FieldSpec,
+  ActionSheet,
 } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
@@ -76,26 +77,32 @@ export default async function AssetsPage() {
     { name: 'description', label: t('f.description'), type: 'textarea' },
   ];
   return (
-    <ModulePage moduleKey="assets">
-      <Disclosure summary={t('newAsset')}>
-        <EntityForm
-          fields={fields}
-          url="/api/v1/assets"
-          submitLabel={t('newAsset')}
-          disabledReason={write}
-        />
-        <AssetTypeGuide types={ASSET_TYPES.filter((a) => settings.assetTypes.includes(a))} />
-      </Disclosure>
-      <Disclosure summary={t('versions')}>
-        <MatrixVersions
-          matrix="assets"
-          disabledReason={write}
-          versions={snapshots.map((s) => ({
-            version: s.version,
-            label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, ctx.organization.timezone)}${s.note ? ` · ${s.note}` : ''}`,
-          }))}
-        />
-      </Disclosure>
+    <ModulePage
+      moduleKey="assets"
+      actions={
+        <>
+          <ActionSheet label={t('versions')} variant="secondary" icon="none">
+            <MatrixVersions
+              matrix="assets"
+              disabledReason={write}
+              versions={snapshots.map((s) => ({
+                version: s.version,
+                label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, ctx.organization.timezone)}${s.note ? ` · ${s.note}` : ''}`,
+              }))}
+            />
+          </ActionSheet>
+          <ActionSheet label={t('newAsset')}>
+            <EntityForm
+              fields={fields}
+              url="/api/v1/assets"
+              submitLabel={t('newAsset')}
+              disabledReason={write}
+            />
+            <AssetTypeGuide types={ASSET_TYPES.filter((a) => settings.assetTypes.includes(a))} />
+          </ActionSheet>
+        </>
+      }
+    >
       {assets.length === 0 ? (
         <EmptyState icon={<Boxes />} title={t('noAssets')} />
       ) : (

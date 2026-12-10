@@ -19,6 +19,7 @@ import {
   MatrixVersions,
   RowAction,
   PromptAction,
+  ActionSheet,
 } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
@@ -157,62 +158,68 @@ export default async function AccessPage() {
   );
 
   return (
-    <ModulePage moduleKey="access">
-      <Disclosure summary={t('addSystem')}>
-        <div className="space-y-4">
-          {eligible.length > 0 ? (
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">{t('includeExisting')}</h3>
-              <ul className="space-y-1">
-                {eligible.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-mono text-xs text-muted">{a.code}</span>
-                    <span>{a.name}</span>
-                    <ToneBadge tone="primary">{t(`assetType.${a.type}`)}</ToneBadge>
-                    <RowAction
-                      url={`/api/v1/assets/${a.id}`}
-                      method="PATCH"
-                      body={{ inAccessMatrix: true }}
-                      label={t('include')}
-                      disabledReason={write}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">{t('createSystem')}</h3>
-            <EntityForm
-              fields={[
-                { name: 'name', label: t('f.name'), type: 'text', required: true },
-                {
-                  name: 'type',
-                  label: t('f.type'),
-                  type: 'select',
-                  required: true,
-                  options: systemTypes.map((v) => ({ value: v, label: t(`assetType.${v}`) })),
-                },
-              ]}
-              url="/api/v1/assets"
-              extraBody={{ inAccessMatrix: true }}
-              submitLabel={t('newAsset')}
+    <ModulePage
+      moduleKey="access"
+      actions={
+        <>
+          <ActionSheet label={t('versions')} variant="secondary" icon="none">
+            <MatrixVersions
+              matrix="access"
               disabledReason={write}
+              versions={snapshots.map((s) => ({
+                version: s.version,
+                label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, tz)}`,
+              }))}
             />
-            <p className="text-xs text-muted">{t('createSystemHelp')}</p>
-          </div>
-        </div>
-      </Disclosure>
-      <Disclosure summary={t('versions')}>
-        <MatrixVersions
-          matrix="access"
-          disabledReason={write}
-          versions={snapshots.map((s) => ({
-            version: s.version,
-            label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, tz)}`,
-          }))}
-        />
-      </Disclosure>
+          </ActionSheet>
+          <ActionSheet label={t('addSystem')}>
+            <div className="space-y-4">
+              {eligible.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-semibold">{t('includeExisting')}</h3>
+                  <ul className="space-y-1">
+                    {eligible.map((a) => (
+                      <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="font-mono text-xs text-muted">{a.code}</span>
+                        <span>{a.name}</span>
+                        <ToneBadge tone="primary">{t(`assetType.${a.type}`)}</ToneBadge>
+                        <RowAction
+                          url={`/api/v1/assets/${a.id}`}
+                          method="PATCH"
+                          body={{ inAccessMatrix: true }}
+                          label={t('include')}
+                          disabledReason={write}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold">{t('createSystem')}</h3>
+                <EntityForm
+                  fields={[
+                    { name: 'name', label: t('f.name'), type: 'text', required: true },
+                    {
+                      name: 'type',
+                      label: t('f.type'),
+                      type: 'select',
+                      required: true,
+                      options: systemTypes.map((v) => ({ value: v, label: t(`assetType.${v}`) })),
+                    },
+                  ]}
+                  url="/api/v1/assets"
+                  extraBody={{ inAccessMatrix: true }}
+                  submitLabel={t('newAsset')}
+                  disabledReason={write}
+                />
+                <p className="text-xs text-muted">{t('createSystemHelp')}</p>
+              </div>
+            </div>
+          </ActionSheet>
+        </>
+      }
+    >
       {systems.length === 0 ? <EmptyState icon={<KeyRound />} title={t('noSystems')} /> : null}
 
       {systems.map((s) => {
@@ -235,7 +242,7 @@ export default async function AccessPage() {
                 {t('activeGrants', { count: withAccess.size })}
               </span>
             </header>
-            <Disclosure summary={t('addPeople')}>
+            <ActionSheet label={t('addPeople')} variant="secondary" size="sm">
               {candidates.length === 0 ? (
                 <p className="text-sm text-muted">{t('everyoneHasAccess')}</p>
               ) : (
@@ -259,7 +266,7 @@ export default async function AccessPage() {
                   disabledReason={write}
                 />
               )}
-            </Disclosure>
+            </ActionSheet>
             {list.length === 0 ? (
               <p className="text-sm text-muted">{t('noGrantsForSystem')}</p>
             ) : (
@@ -282,7 +289,7 @@ export default async function AccessPage() {
         <h2 id="campaigns" className="text-lg font-semibold">
           {t('campaigns')}
         </h2>
-        <Disclosure summary={t('newCampaign')}>
+        <ActionSheet label={t('newCampaign')} variant="secondary" size="sm">
           <EntityForm
             fields={[
               { name: 'name', label: t('f.name'), type: 'text', required: true },
@@ -293,7 +300,7 @@ export default async function AccessPage() {
             submitLabel={t('newCampaign')}
             disabledReason={write}
           />
-        </Disclosure>
+        </ActionSheet>
         <ul className="space-y-2">
           {campaigns.map((c) => {
             const pending = c.items.filter((i) => i.decision === 'pending').length;

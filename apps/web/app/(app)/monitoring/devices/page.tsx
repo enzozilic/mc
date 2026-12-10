@@ -6,7 +6,7 @@ import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { CreateTokenForm } from '@/components/monitoring/client';
 import { OUTCOME_TONE } from '@/components/monitoring/results';
-import { Disclosure, EntityForm, PatchSelect, RowAction } from '@/components/registers/client';
+import { ActionSheet, EntityForm, PatchSelect, RowAction } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
@@ -38,7 +38,29 @@ export default async function DevicesPage() {
     label: v === 'true' ? t('yes') : t('no'),
   }));
   return (
-    <ModulePage moduleKey="devices">
+    <ModulePage
+      moduleKey="devices"
+      actions={
+        <>
+          <ActionSheet label={t('addDevice')}>
+            <ManualDeviceForm
+              tri={tri}
+              disabledReason={manage}
+              labels={{
+                hostname: t('hostname'),
+                os: t('os'),
+                ownerEmail: t('ownerEmail'),
+                disk: t('disk'),
+                av: t('av'),
+                updates: t('updates'),
+                lock: t('lock'),
+                save: t('addDevice'),
+              }}
+            />
+          </ActionSheet>
+        </>
+      }
+    >
       <Card className="space-y-1">
         <h2 className="font-semibold">{t('gzPanel')}</h2>
         <AutoRefresh active={Boolean(gz?.syncing)} />
@@ -135,22 +157,6 @@ export default async function DevicesPage() {
           </tbody>
         </Table>
       )}
-      <Disclosure summary={t('addDevice')}>
-        <ManualDeviceForm
-          tri={tri}
-          disabledReason={manage}
-          labels={{
-            hostname: t('hostname'),
-            os: t('os'),
-            ownerEmail: t('ownerEmail'),
-            disk: t('disk'),
-            av: t('av'),
-            updates: t('updates'),
-            lock: t('lock'),
-            save: t('addDevice'),
-          }}
-        />
-      </Disclosure>
       <Card className="space-y-3">
         <h2 className="font-semibold">
           {t('altIngest')} · {t('tokens')}

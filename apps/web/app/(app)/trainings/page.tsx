@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { can, formatDateOnly, listTrainings, parseRecurrence, RECURRENCES } from '@atalaya/core';
 import { Card } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
-import { Disclosure, EntityForm } from '@/components/registers/client';
+import { ActionSheet, EntityForm } from '@/components/registers/client';
 import { ProgressBar, ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
@@ -42,7 +42,7 @@ export default async function TrainingsPage() {
             </li>
           ))}
         </ul>
-        <Disclosure summary={t('newTraining')}>
+        <ActionSheet label={t('newTraining')} variant="secondary" size="sm">
           <EntityForm
             fields={[
               { name: 'title', label: t('title'), type: 'text', required: true },
@@ -62,14 +62,14 @@ export default async function TrainingsPage() {
             initial={{ passingScore: '80' }}
             disabledReason={write}
           />
-        </Disclosure>
+        </ActionSheet>
       </section>
 
       <section className="space-y-3" aria-labelledby="campaigns">
         <h2 id="campaigns" className="text-lg font-semibold">
           {t('campaigns')}
         </h2>
-        <Disclosure summary={t('newCampaign')}>
+        <ActionSheet label={t('newCampaign')} variant="secondary" size="sm">
           <EntityForm
             fields={[
               {
@@ -98,7 +98,7 @@ export default async function TrainingsPage() {
             submitLabel={t('launch')}
             disabledReason={write}
           />
-        </Disclosure>
+        </ActionSheet>
         {campaigns.length === 0 ? <p className="text-sm text-muted">{t('noCampaigns')}</p> : null}
         <ul className="space-y-2">
           {campaigns.map((c) => {

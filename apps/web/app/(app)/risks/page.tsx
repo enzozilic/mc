@@ -18,6 +18,7 @@ import {
   MatrixVersions,
   RowAction,
   type FieldSpec,
+  ActionSheet,
 } from '@/components/registers/client';
 import { RiskHeatmap } from '@/components/registers/heatmap';
 import { ToneBadge } from '@/components/sgsi/badges';
@@ -98,7 +99,31 @@ export default async function RisksPage() {
     );
 
   return (
-    <ModulePage moduleKey="risks">
+    <ModulePage
+      moduleKey="risks"
+      actions={
+        <>
+          <ActionSheet label={t('versions')} variant="secondary" icon="none">
+            <MatrixVersions
+              matrix="risks"
+              disabledReason={write}
+              versions={snapshots.map((s) => ({
+                version: s.version,
+                label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, ctx.organization.timezone)}`,
+              }))}
+            />
+          </ActionSheet>
+          <ActionSheet label={t('newRisk')}>
+            <EntityForm
+              fields={fields}
+              url="/api/v1/risks"
+              submitLabel={t('newRisk')}
+              disabledReason={write}
+            />
+          </ActionSheet>
+        </>
+      }
+    >
       <p className="text-xs text-muted">{t('scaleHelp')}</p>
       {risks.length > 0 ? (
         <Card className="grid gap-6 md:grid-cols-2">
@@ -123,24 +148,6 @@ export default async function RisksPage() {
           ))}
         </Card>
       ) : null}
-      <Disclosure summary={t('newRisk')}>
-        <EntityForm
-          fields={fields}
-          url="/api/v1/risks"
-          submitLabel={t('newRisk')}
-          disabledReason={write}
-        />
-      </Disclosure>
-      <Disclosure summary={t('versions')}>
-        <MatrixVersions
-          matrix="risks"
-          disabledReason={write}
-          versions={snapshots.map((s) => ({
-            version: s.version,
-            label: `${t('version', { version: s.version })} · ${formatDate(s.createdAt, ctx.organization.timezone)}`,
-          }))}
-        />
-      </Disclosure>
       {risks.length === 0 ? (
         <EmptyState icon={<ShieldAlert />} title={t('noRisks')} />
       ) : (

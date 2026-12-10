@@ -5,10 +5,10 @@ import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import {
   CsvImport,
-  Disclosure,
   EntityForm,
   PromptAction,
   type FieldSpec,
+  ActionSheet,
 } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
@@ -43,30 +43,34 @@ export default async function StaffPage() {
   ).length;
 
   return (
-    <ModulePage moduleKey="staff">
-      <div className="grid gap-3 lg:grid-cols-2">
-        <Disclosure summary={t('newPerson')}>
-          <EntityForm
-            fields={fields}
-            url="/api/v1/staff"
-            submitLabel={t('newPerson')}
-            disabledReason={write}
-          />
-        </Disclosure>
-        <Disclosure summary={t('importCsv')}>
-          <CsvImport url="/api/v1/staff/import" disabledReason={write} />
-        </Disclosure>
-        <Disclosure summary={t('newDepartment')}>
-          <EntityForm
-            fields={[{ name: 'name', label: t('f.name'), type: 'text', required: true }]}
-            url="/api/v1/departments"
-            submitLabel={t('newDepartment')}
-            disabledReason={write}
-          />
-        </Disclosure>
-      </div>
+    <ModulePage
+      moduleKey="staff"
+      actions={
+        <>
+          <ActionSheet label={t('importCsv')} variant="secondary" icon="none">
+            <CsvImport url="/api/v1/staff/import" disabledReason={write} />
+          </ActionSheet>
+          <ActionSheet label={t('newDepartment')} variant="secondary">
+            <EntityForm
+              fields={[{ name: 'name', label: t('f.name'), type: 'text', required: true }]}
+              url="/api/v1/departments"
+              submitLabel={t('newDepartment')}
+              disabledReason={write}
+            />
+          </ActionSheet>
+          <ActionSheet label={t('newPerson')}>
+            <EntityForm
+              fields={fields}
+              url="/api/v1/staff"
+              submitLabel={t('newPerson')}
+              disabledReason={write}
+            />
+          </ActionSheet>
+        </>
+      }
+    >
       {incomplete > 0 ? (
-        <Card className="border-warning/40 text-sm text-warning" role="status">
+        <Card className="border-warning/40 bg-warning-soft text-sm text-fg" role="status">
           {t('incompleteOffboarding', { count: incomplete })}
         </Card>
       ) : null}

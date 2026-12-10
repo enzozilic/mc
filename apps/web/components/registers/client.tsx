@@ -108,7 +108,7 @@ export function EntityForm({
           key={f.name}
           className={
             f.type === 'textarea' || f.type === 'multiselect'
-              ? 'space-y-1.5 sm:col-span-2 lg:col-span-3'
+              ? 'col-span-full space-y-1.5'
               : 'space-y-1.5'
           }
         >
@@ -198,8 +198,8 @@ export function EntityForm({
       <div
         className={
           sheet
-            ? 'flex flex-col-reverse gap-3 border-t border-border pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-end'
-            : 'flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-3'
+            ? 'col-span-full flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-end'
+            : 'col-span-full flex flex-wrap items-center gap-3'
         }
       >
         <FieldError>{error}</FieldError>

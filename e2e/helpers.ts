@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileOutbox } from '../packages/email/src/provider';
 import { MAIL_DIR } from '../playwright.config';
 
@@ -27,4 +27,23 @@ export async function signInWithMagicLink(page: Page, email: string, callbackUrl
   await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
   const link = await waitForEmailLink(email, /enlace de acceso/, startedAt);
   await page.goto(link);
+}
+
+/**
+ * Abre un formulario por su nombre: un panel lateral (botón → diálogo) o, si la
+ * vista aún usa un desplegable, el `<details>` con ese resumen. Devuelve su contenedor.
+ */
+export async function openPanel(page: Page, name: string, scope: Locator | Page = page) {
+  const trigger = scope.getByRole('button', { name, exact: true });
+  if ((await trigger.count()) > 0) {
+    await trigger.first().click();
+    const dialog = page.getByRole('dialog', { name });
+    await dialog.waitFor();
+    return dialog;
+  }
+  const details = scope
+    .locator('details', { has: page.locator(':scope > summary', { hasText: name }) })
+    .first();
+  await details.locator(':scope > summary').click();
+  return details;
 }

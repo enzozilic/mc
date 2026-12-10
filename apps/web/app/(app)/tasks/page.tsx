@@ -12,7 +12,13 @@ import {
 } from '@atalaya/core';
 import { Card, EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
-import { Disclosure, EntityForm, RowAction, type FieldSpec } from '@/components/registers/client';
+import {
+  ActionSheet,
+  Disclosure,
+  EntityForm,
+  RowAction,
+  type FieldSpec,
+} from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
 import { reasonResolver } from '@/lib/reasons';
@@ -87,17 +93,19 @@ export default async function TasksPage({
     <ModulePage
       moduleKey="tasks"
       actions={
-        <RowAction url="/api/v1/tasks/sync" label={t('tasks.sync')} disabledReason={write} />
+        <>
+          <RowAction url="/api/v1/tasks/sync" label={t('tasks.sync')} disabledReason={write} />
+          <ActionSheet label={t('tasks.new')}>
+            <EntityForm
+              fields={fields}
+              url="/api/v1/tasks"
+              submitLabel={t('tasks.new')}
+              disabledReason={write}
+            />
+          </ActionSheet>
+        </>
       }
     >
-      <Disclosure summary={t('tasks.new')}>
-        <EntityForm
-          fields={fields}
-          url="/api/v1/tasks"
-          submitLabel={t('tasks.new')}
-          disabledReason={write}
-        />
-      </Disclosure>
       <nav aria-label={t('tasks.category')} className="flex flex-wrap items-center gap-1">
         {(['pending', 'completed', 'all'] as const).map((s) => (
           <Link

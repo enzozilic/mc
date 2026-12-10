@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInWithMagicLink } from './helpers';
+import { signInWithMagicLink, openPanel } from './helpers';
 
 const run = Date.now();
 const ownerEmail = `reg-owner-${run}@e2e.test`;
@@ -12,8 +12,7 @@ const csv = Buffer.from(
 );
 
 async function fill(page: Page, scope: string, values: Record<string, string>) {
-  const form = page.locator('details', { has: page.getByText(scope, { exact: true }) }).first();
-  await form.locator(':scope > summary').click();
+  const form = await openPanel(page, scope);
   for (const [label, value] of Object.entries(values)) {
     const field = form.getByLabel(label, { exact: true });
     if ((await field.evaluate((el) => el.tagName)) === 'SELECT')
@@ -39,8 +38,8 @@ test.describe.serial('Fase 3: Personal, Activos, Riesgos y Accesos', () => {
     await expect(page).toHaveURL(/\/onboarding/);
 
     await page.goto('/staff');
-    await page.getByText('Importar CSV o Excel', { exact: true }).click();
-    await page
+    const importer = await openPanel(page, 'Importar CSV o Excel');
+    await importer
       .getByLabel('Archivo CSV')
       .setInputFiles({ name: 'personal.csv', mimeType: 'text/csv', buffer: csv });
     await page.getByRole('button', { name: 'Vista previa' }).click();
@@ -105,10 +104,7 @@ test.describe.serial('Fase 3: Personal, Activos, Riesgos y Accesos', () => {
     await page.goto('/access');
     // Alta por sistema: se eligen las personas dentro de la tarjeta del sistema.
     const crm = page.getByRole('region', { name: 'CRM ventas' });
-    const form = crm.locator('details', {
-      has: page.getByText('Agregar personas', { exact: true }),
-    });
-    await form.locator(':scope > summary').click();
+    const form = await openPanel(page, 'Agregar personas', crm);
     await form.getByLabel('Beto Soto').check();
     await form.getByLabel('Rol en el sistema', { exact: true }).fill('Vendedor');
     await form
