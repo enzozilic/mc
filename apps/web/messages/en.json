@@ -1250,7 +1250,7 @@
     "title": "Organizations",
     "subtitle": "Platform administration: companies, domains with access and entry to each instance.",
     "newOrg": "New organization",
-    "howItWorks": "Each company is a separate instance. Only emails from its domains (with the initial role you choose), invited people and platform admins can sign in.",
+    "howItWorks": "Each company is a separate instance. Only emails from its domains, invited people and platform admins can sign in. The first person from the domain to sign in becomes Owner (manages everyone else's permissions); the rest get the initial role.",
     "search": "Search organization",
     "organization": "Organization",
     "access": "Domains with access · initial role",

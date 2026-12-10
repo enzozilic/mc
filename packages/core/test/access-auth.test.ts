@@ -147,6 +147,11 @@ describe('acceso por dominio y administrador de plataforma', () => {
       allowedDomains: '@Acme.cl, acme.com',
       domainRole: 'editor',
     });
+    // La primera persona del dominio queda como propietaria (el admin de plataforma no cuenta).
+    const first = await prisma.user.create({ data: { email: 'jefa@acme.cl' } });
+    expect(await joinOrganizationsByDomain(prisma, first)).toBe(1);
+    expect((await listUserOrganizations(prisma, first.id))[0]?.role).toBe('owner');
+    // Las siguientes, con el rol inicial.
     const user = await prisma.user.create({ data: { email: 'luz@acme.com' } });
     expect(await joinOrganizationsByDomain(prisma, user)).toBe(1);
     expect(await joinOrganizationsByDomain(prisma, user)).toBe(0);

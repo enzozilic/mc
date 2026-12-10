@@ -1250,7 +1250,7 @@
     "title": "Organizaciones",
     "subtitle": "Administración de plataforma: empresas, dominios con acceso y entrada a cada instancia.",
     "newOrg": "Nueva organización",
-    "howItWorks": "Cada empresa es una instancia separada. Solo pueden entrar correos de sus dominios (con el rol inicial que elijas), personas invitadas y administradores de plataforma.",
+    "howItWorks": "Cada empresa es una instancia separada. Solo pueden entrar correos de sus dominios, personas invitadas y administradores de plataforma. La primera persona del dominio en entrar queda como Propietario (gestiona los permisos del resto); las siguientes, con el rol inicial.",
     "search": "Buscar organización",
     "organization": "Organización",
     "access": "Dominios con acceso · rol inicial",

@@ -11,7 +11,7 @@
 | Caso | Entra | Organización |
 | --- | --- | --- |
 | Administrador de plataforma (`PLATFORM_ADMIN_EMAILS`) | Sí | Todas. Desde **Menú de usuario → Administrar organizaciones → Entrar**. Queda como propietario y el ingreso se registra en la auditoría de esa empresa |
-| Correo de un dominio habilitado | Sí | La de ese dominio, con el **rol inicial** configurado |
+| Correo de un dominio habilitado | Sí | La de ese dominio. La **primera persona** del dominio queda como **Propietario** (gestiona miembros y permisos); las siguientes, con el **rol inicial** configurado. Los administradores de plataforma no cuentan como primera persona |
 | Invitado con invitación vigente | Sí | La que lo invitó, con el rol de la invitación |
 | Miembro existente | Sí | Las suyas |
 | Cualquier otro correo | No | Ve el mensaje «Tu correo no tiene acceso» |

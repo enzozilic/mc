@@ -5,7 +5,9 @@
  * - Puede entrar: un administrador de plataforma, quien ya tiene una membresía activa, quien
  *   tiene una invitación pendiente, o quien tiene un correo de un dominio permitido.
  * - La primera vez que entra alguien de un dominio permitido se le crea la membresía con el
- *   rol configurado (`domainRole`).
+ *   rol configurado (`domainRole`). Excepción: si la organización aún no tiene ningún miembro
+ *   activo propio (los administradores de plataforma no cuentan), esa primera persona queda
+ *   como propietaria para que gestione los permisos del resto.
  * - El administrador de plataforma puede entrar a cualquier organización (queda auditado).
  *
  * `AUTH_OPEN_REGISTRATION=true` desactiva la restricción (solo pruebas E2E/desarrollo).
@@ -100,21 +102,27 @@ export async function joinOrganizationsByDomain(
       select: { id: true },
     });
     if (existing) continue;
-    await prisma.$transaction([
-      prisma.membership.create({
-        data: { organizationId: org.id, userId: user.id, role: org.domainRole },
-      }),
-      prisma.auditLog.create({
-        data: {
-          organizationId: org.id,
-          actorUserId: user.id,
-          action: 'membership.joined_by_domain',
-          entityType: 'User',
-          entityId: user.id,
-          after: { email: user.email, role: org.domainRole, domain: emailDomain(user.email) },
-        },
-      }),
-    ]);
+    await prisma.$transaction(
+      async (tx) => {
+        const ownMembers = await tx.membership.count({
+          where: { organizationId: org.id, status: 'active', user: { isPlatformAdmin: false } },
+        });
+        const first = ownMembers === 0;
+        const role = first ? ('owner' as const) : org.domainRole;
+        await tx.membership.create({ data: { organizationId: org.id, userId: user.id, role } });
+        await tx.auditLog.create({
+          data: {
+            organizationId: org.id,
+            actorUserId: user.id,
+            action: 'membership.joined_by_domain',
+            entityType: 'User',
+            entityId: user.id,
+            after: { email: user.email, role, domain: emailDomain(user.email), first },
+          },
+        });
+      },
+      { isolationLevel: 'Serializable' },
+    );
     joined += 1;
   }
   return joined;
