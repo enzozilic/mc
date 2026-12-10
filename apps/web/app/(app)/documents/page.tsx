@@ -11,6 +11,7 @@ export const metadata = { title: 'Documentos' };
 
 export default async function DocumentsPage() {
   const ctx = await getPageContext();
+  const tc = await getTranslations('common');
   if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="documents" />;
   const [docs, t, td] = await Promise.all([
     listDocuments(ctx),
@@ -23,7 +24,7 @@ export default async function DocumentsPage() {
       {docs.length === 0 ? (
         <EmptyState icon={<FileText />} title={t('noDocuments')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('document')}</Th>

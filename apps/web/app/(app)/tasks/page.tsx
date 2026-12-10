@@ -39,6 +39,7 @@ export default async function TasksPage({
   searchParams: Promise<{ status?: string; category?: string; mine?: string }>;
 }) {
   const ctx = await getPageContext();
+  const tc = await getTranslations('common');
   if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="tasks" />;
   const sp = await searchParams;
   const filter = {
@@ -138,7 +139,7 @@ export default async function TasksPage({
       {tasks.length === 0 ? (
         <EmptyState icon={<ListChecks />} title={t('tasks.empty')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('tasks.title')}</Th>

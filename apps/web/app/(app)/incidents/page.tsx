@@ -30,6 +30,7 @@ const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info'] as const;
 
 export default async function IncidentsPage() {
   const ctx = await getPageContext();
+  const tc = await getTranslations('common');
   if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="incidents" />;
   const [incidents, assets, members, tokens, t, tm, reason] = await Promise.all([
     listIncidents(ctx),
@@ -90,7 +91,7 @@ export default async function IncidentsPage() {
       {incidents.length === 0 ? (
         <EmptyState icon={<Siren />} title={t('empty')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('code')}</Th>

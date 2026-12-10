@@ -18,6 +18,7 @@ export const metadata = { title: 'Personal' };
 
 export default async function StaffPage() {
   const ctx = await getPageContext();
+  const tc = await getTranslations('common');
   if (!can(ctx.membership.role, 'sgsi:read')) return <ModulePage moduleKey="staff" />;
   const [[people, departments], t, reason] = await Promise.all([
     listStaff(ctx),
@@ -77,7 +78,7 @@ export default async function StaffPage() {
       {people.length === 0 ? (
         <EmptyState icon={<Users />} title={t('noPeople')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('f.name')}</Th>

@@ -63,11 +63,12 @@ test.describe.serial('Fase 4: Tareas, Primeros pasos, Centro de mando, Empresa y
     await expect(page.getByRole('cell', { name: 'Ana Pérez' })).toBeVisible();
     await page.goto('/assets');
     const asset = page.getByRole('row', { name: /Servidor de archivos/ });
-    await asset.getByText('Editar').click();
-    await asset.getByLabel('Clasificación').selectOption({ label: 'Interna' });
-    await asset.getByLabel('Criticidad').selectOption({ label: 'Media' });
-    await asset.getByLabel('Dueño').selectOption({ label: 'Ana Pérez' });
-    await asset.getByRole('button', { name: 'Guardar' }).click();
+    await asset.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog');
+    await edit.getByLabel('Clasificación').selectOption({ label: 'Interna' });
+    await edit.getByLabel('Criticidad').selectOption({ label: 'Media' });
+    await edit.getByLabel('Dueño').selectOption({ label: 'Ana Pérez' });
+    await edit.getByRole('button', { name: 'Guardar' }).click();
     await expect(asset.getByText('Completa')).toBeVisible();
 
     await page.goto('/tasks');

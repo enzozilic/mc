@@ -281,3 +281,59 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Tablas como tarjetas en móvil: cada fila es una tarjeta y cada celda muestra su encabezado. */
+@media (max-width: 767px) {
+  .table-stack {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .table-stack table,
+  .table-stack tbody {
+    display: block;
+  }
+  .table-stack tbody > tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    padding: 0.25rem 0;
+  }
+  .table-stack tbody > tr[hidden] {
+    display: none;
+  }
+  .table-stack tbody > tr > td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 38%) 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    border-bottom: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+  }
+  .table-stack tbody > tr > td:last-child {
+    border-bottom: 0;
+  }
+  .table-stack tbody > tr > td[colspan] {
+    display: block;
+  }
+  .table-stack tbody > tr > td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .table-stack tbody > tr > td:not([data-label])::before,
+  .table-stack tbody > tr > td[data-label='']::before {
+    content: none;
+  }
+}

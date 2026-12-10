@@ -22,6 +22,7 @@ type SP = Record<string, string | undefined>;
 
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<SP> }) {
   const ctx = await getPageContext();
+  const tc = await getTranslations('common');
   if (!can(ctx.membership.role, 'auditLog:read')) return <ModulePage moduleKey="auditLog" />;
   const sp = await searchParams;
   const filters = {
@@ -78,7 +79,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         <EmptyState icon={<History />} title={t('empty')} />
       ) : (
         <>
-          <Table>
+          <Table searchLabel={tc('searchTable')} sticky>
             <thead>
               <tr>
                 <Th>{t('when')}</Th>

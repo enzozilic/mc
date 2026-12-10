@@ -19,7 +19,12 @@
     "moreActions": "Más acciones",
     "openMenu": "Abrir menú",
     "breadcrumb": "Ruta de navegación",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "searchTable": "Buscar en la tabla…",
+    "theme": "Tema",
+    "themeLight": "Claro",
+    "themeDark": "Oscuro",
+    "themeSystem": "Sistema"
   },
   "nav": {
     "shortcuts": "Accesos directos",

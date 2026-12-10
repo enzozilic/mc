@@ -1,9 +1,9 @@
 'use client';
 
 import { DropdownMenu } from 'radix-ui';
-import { useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, LogOut } from 'lucide-react';
+import { Check, LogOut, Monitor, Moon, Sun } from 'lucide-react';
 import { signOutAction, switchOrganizationAction } from './actions';
 
 interface Props {
@@ -15,6 +15,23 @@ interface Props {
 
 export function UserMenu({ user, role, currentOrgId, organizations }: Props) {
   const t = useTranslations('topbar');
+  const tc = useTranslations('common');
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
+  useEffect(() => {
+    const v = document.documentElement.dataset.theme;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- lee el tema ya aplicado por el servidor
+    if (v === 'light' || v === 'dark') setTheme(v);
+  }, []);
+  const applyTheme = (v: 'light' | 'dark' | 'system') => {
+    setTheme(v);
+    if (v === 'system') {
+      delete document.documentElement.dataset.theme;
+      document.cookie = 'theme=; path=/; max-age=0; samesite=lax';
+    } else {
+      document.documentElement.dataset.theme = v;
+      document.cookie = `theme=${v}; path=/; max-age=31536000; samesite=lax`;
+    }
+  };
   const tr = useTranslations('roles');
   const [pending, startTransition] = useTransition();
   const current = organizations.find((o) => o.organizationId === currentOrgId);
@@ -75,6 +92,33 @@ export function UserMenu({ user, role, currentOrgId, organizations }: Props) {
               ))}
             </>
           )}
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
+          <DropdownMenu.Label className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+            {tc('theme')}
+          </DropdownMenu.Label>
+          <DropdownMenu.RadioGroup
+            value={theme}
+            onValueChange={(v) => applyTheme(v as 'light' | 'dark' | 'system')}
+            className="grid grid-cols-3 gap-1 px-1 pb-1"
+          >
+            {(
+              [
+                ['light', Sun, tc('themeLight')],
+                ['dark', Moon, tc('themeDark')],
+                ['system', Monitor, tc('themeSystem')],
+              ] as const
+            ).map(([v, Icon, label]) => (
+              <DropdownMenu.RadioItem
+                key={v}
+                value={v}
+                onSelect={(e) => e.preventDefault()}
+                className="flex cursor-pointer flex-col items-center gap-1 rounded-md border border-transparent px-2 py-2 text-xs outline-none data-[highlighted]:bg-surface-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary-soft data-[state=checked]:text-primary"
+              >
+                <Icon aria-hidden className="size-4" />
+                {label}
+              </DropdownMenu.RadioItem>
+            ))}
+          </DropdownMenu.RadioGroup>
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
           <DropdownMenu.Item
             onSelect={() => startTransition(() => signOutAction())}

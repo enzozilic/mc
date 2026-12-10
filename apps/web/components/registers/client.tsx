@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import {
   Button,
   type ButtonProps,
@@ -17,6 +17,10 @@ import {
   Select,
   SheetContent,
   Textarea,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from '@atalaya/ui';
 import { useApi } from '@/components/sgsi/client';
 
@@ -615,6 +619,90 @@ export function PatchSelect({
         ))}
       </Select>
       <FieldError>{error}</FieldError>
+    </span>
+  );
+}
+
+type MenuItem = {
+  label: string;
+  url: string;
+  method?: 'POST' | 'DELETE' | 'PATCH';
+  body?: Record<string, unknown>;
+  confirm?: string;
+  destructive?: boolean;
+};
+
+/**
+ * Menú «⋯» de acciones secundarias de una fila. La confirmación vive fuera del menú
+ * para que no se desmonte al cerrarlo.
+ */
+export function RowMenu({
+  items,
+  label,
+  disabledReason,
+}: {
+  items: MenuItem[];
+  /** Nombre accesible del botón, p. ej. «Más acciones para CRM ventas». */
+  label: string;
+  disabledReason: string | null;
+}) {
+  const t = useTranslations('common');
+  const { call, pending, error } = useApi();
+  const [asking, setAsking] = useState<MenuItem | null>(null);
+  const run = (it: MenuItem) =>
+    call(it.method ?? 'POST', it.url, it.body ?? (it.method === 'DELETE' ? undefined : {}));
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            title={disabledReason ?? label}
+            loading={pending}
+            disabled={!!disabledReason}
+          >
+            {pending ? null : <Ellipsis aria-hidden />}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {items.map((it) => (
+            <DropdownMenuItem
+              key={it.label}
+              destructive={it.destructive}
+              onSelect={() => (it.confirm ? setAsking(it) : run(it))}
+            >
+              {it.label}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <FieldError>{error}</FieldError>
+      <Dialog open={!!asking} onOpenChange={(o) => !o && setAsking(null)}>
+        <DialogContent
+          title={asking?.label ?? ''}
+          closeLabel={t('close')}
+          footer={
+            <>
+              <DialogClose asChild>
+                <Button variant="secondary">{t('cancel')}</Button>
+              </DialogClose>
+              <Button
+                variant={asking?.destructive ? 'danger' : 'primary'}
+                onClick={() => {
+                  if (asking) run(asking);
+                  setAsking(null);
+                }}
+              >
+                {asking?.label}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted">{asking?.confirm}</p>
+        </DialogContent>
+      </Dialog>
     </span>
   );
 }

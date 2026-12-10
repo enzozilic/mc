@@ -19,6 +19,7 @@ import {
   RowAction,
   type FieldSpec,
   ActionSheet,
+  RowMenu,
 } from '@/components/registers/client';
 import { RiskHeatmap } from '@/components/registers/heatmap';
 import { ToneBadge } from '@/components/sgsi/badges';
@@ -48,6 +49,7 @@ export default async function RisksPage() {
       listRiskSuggestions(ctx),
     ]);
   const write = reason('sgsi:write');
+  const tc = await getTranslations('common');
   const personOpts = people
     .filter((p) => p.status === 'active')
     .map((p) => ({ value: p.id, label: `${p.firstName} ${p.lastName}` }));
@@ -151,7 +153,7 @@ export default async function RisksPage() {
       {risks.length === 0 ? (
         <EmptyState icon={<ShieldAlert />} title={t('noRisks')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('f.code')}</Th>
@@ -191,43 +193,56 @@ export default async function RisksPage() {
                     </span>
                   )}
                 </Td>
-                <Td className="min-w-72 space-y-2">
-                  <Disclosure summary={t('edit')}>
-                    <EntityForm
-                      fields={fields}
-                      url={`/api/v1/risks/${r.id}`}
-                      method="PATCH"
-                      submitLabel={t('save')}
-                      resetOnSuccess={false}
+                <Td>
+                  <div className="flex items-center justify-end gap-1">
+                    <ActionSheet
+                      label={t('edit')}
+                      title={`${t('edit')} · ${r.name}`}
+                      variant="secondary"
+                      size="sm"
+                      icon="none"
+                    >
+                      <EntityForm
+                        fields={fields}
+                        url={`/api/v1/risks/${r.id}`}
+                        method="PATCH"
+                        submitLabel={t('save')}
+                        resetOnSuccess={false}
+                        disabledReason={write}
+                        initial={{
+                          name: r.name,
+                          ownerPersonId: r.ownerPersonId ?? '',
+                          assetTypes: r.assetTypes,
+                          assetIds: r.assets.map((a) => a.asset.id),
+                          inherentImpact: r.inherentImpact?.toString() ?? '',
+                          inherentProbability: r.inherentProbability?.toString() ?? '',
+                          treatment: r.treatment ?? '',
+                          controlCodes: r.controls
+                            .map((c) => c.requirement.code.replace(/^A\./, ''))
+                            .join(', '),
+                          treatmentResponsibleId: r.treatmentResponsibleId ?? '',
+                          treatmentDueDate: r.treatmentDueDate?.toISOString().slice(0, 10) ?? '',
+                          residualImpact: r.residualImpact?.toString() ?? '',
+                          residualProbability: r.residualProbability?.toString() ?? '',
+                          description: r.description ?? '',
+                          treatmentPlan: r.treatmentPlan ?? '',
+                        }}
+                      />
+                    </ActionSheet>
+                    <RowMenu
+                      label={`${tc('moreActions')}: ${r.name}`}
                       disabledReason={write}
-                      initial={{
-                        name: r.name,
-                        ownerPersonId: r.ownerPersonId ?? '',
-                        assetTypes: r.assetTypes,
-                        assetIds: r.assets.map((a) => a.asset.id),
-                        inherentImpact: r.inherentImpact?.toString() ?? '',
-                        inherentProbability: r.inherentProbability?.toString() ?? '',
-                        treatment: r.treatment ?? '',
-                        controlCodes: r.controls
-                          .map((c) => c.requirement.code.replace(/^A\./, ''))
-                          .join(', '),
-                        treatmentResponsibleId: r.treatmentResponsibleId ?? '',
-                        treatmentDueDate: r.treatmentDueDate?.toISOString().slice(0, 10) ?? '',
-                        residualImpact: r.residualImpact?.toString() ?? '',
-                        residualProbability: r.residualProbability?.toString() ?? '',
-                        description: r.description ?? '',
-                        treatmentPlan: r.treatmentPlan ?? '',
-                      }}
+                      items={[
+                        {
+                          label: t('delete'),
+                          url: `/api/v1/risks/${r.id}`,
+                          method: 'DELETE',
+                          confirm: t('confirmDelete'),
+                          destructive: true,
+                        },
+                      ]}
                     />
-                  </Disclosure>
-                  <RowAction
-                    url={`/api/v1/risks/${r.id}`}
-                    method="DELETE"
-                    label={t('delete')}
-                    confirm={t('confirmDelete')}
-                    variant="danger"
-                    disabledReason={write}
-                  />
+                  </div>
                 </Td>
               </tr>
             ))}

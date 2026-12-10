@@ -19,7 +19,12 @@
     "moreActions": "More actions",
     "openMenu": "Open menu",
     "breadcrumb": "Breadcrumb",
-    "retry": "Try again"
+    "retry": "Try again",
+    "searchTable": "Search table…",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
   },
   "nav": {
     "shortcuts": "Shortcuts",

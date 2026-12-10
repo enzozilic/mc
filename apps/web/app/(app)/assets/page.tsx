@@ -15,12 +15,11 @@ import { EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { AssetTypeGuide } from '@/components/registers/asset-type-guide';
 import { ModulePage } from '@/components/module-page';
 import {
-  Disclosure,
   EntityForm,
   MatrixVersions,
-  RowAction,
   type FieldSpec,
   ActionSheet,
+  RowMenu,
 } from '@/components/registers/client';
 import { ToneBadge } from '@/components/sgsi/badges';
 import { getPageContext } from '@/lib/context';
@@ -39,6 +38,7 @@ export default async function AssetsPage() {
     getTranslations('registers'),
     reasonResolver(ctx),
   ]);
+  const tc = await getTranslations('common');
   const write = reason('sgsi:write');
   const opts = (values: readonly string[], ns: string) =>
     values.map((v) => ({ value: v, label: t(`${ns}.${v}` as 'f.name') }));
@@ -106,7 +106,7 @@ export default async function AssetsPage() {
       {assets.length === 0 ? (
         <EmptyState icon={<Boxes />} title={t('noAssets')} />
       ) : (
-        <Table>
+        <Table searchLabel={tc('searchTable')} sticky>
           <thead>
             <tr>
               <Th>{t('f.code')}</Th>
@@ -137,33 +137,46 @@ export default async function AssetsPage() {
                     </span>
                   )}
                 </Td>
-                <Td className="min-w-72 space-y-2">
-                  <Disclosure summary={t('edit')}>
-                    <EntityForm
-                      fields={fields}
-                      url={`/api/v1/assets/${a.id}`}
-                      method="PATCH"
-                      submitLabel={t('save')}
-                      resetOnSuccess={false}
+                <Td>
+                  <div className="flex items-center justify-end gap-1">
+                    <ActionSheet
+                      label={t('edit')}
+                      title={`${t('edit')} · ${a.name}`}
+                      variant="secondary"
+                      size="sm"
+                      icon="none"
+                    >
+                      <EntityForm
+                        fields={fields}
+                        url={`/api/v1/assets/${a.id}`}
+                        method="PATCH"
+                        submitLabel={t('save')}
+                        resetOnSuccess={false}
+                        disabledReason={write}
+                        initial={{
+                          name: a.name,
+                          type: a.type,
+                          classification: a.classification ?? '',
+                          criticality: a.criticality ?? '',
+                          ownerPersonId: a.ownerPersonId ?? '',
+                          description: a.description ?? '',
+                        }}
+                      />
+                    </ActionSheet>
+                    <RowMenu
+                      label={`${tc('moreActions')}: ${a.name}`}
                       disabledReason={write}
-                      initial={{
-                        name: a.name,
-                        type: a.type,
-                        classification: a.classification ?? '',
-                        criticality: a.criticality ?? '',
-                        ownerPersonId: a.ownerPersonId ?? '',
-                        description: a.description ?? '',
-                      }}
+                      items={[
+                        {
+                          label: t('delete'),
+                          url: `/api/v1/assets/${a.id}`,
+                          method: 'DELETE',
+                          confirm: t('confirmDelete'),
+                          destructive: true,
+                        },
+                      ]}
                     />
-                  </Disclosure>
-                  <RowAction
-                    url={`/api/v1/assets/${a.id}`}
-                    method="DELETE"
-                    label={t('delete')}
-                    confirm={t('confirmDelete')}
-                    variant="danger"
-                    disabledReason={write}
-                  />
+                  </div>
                 </Td>
               </tr>
             ))}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
+import { cookies } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { Toaster } from '@atalaya/ui';
@@ -17,9 +18,16 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('common')]);
+  const [locale, t, jar] = await Promise.all([getLocale(), getTranslations('common'), cookies()]);
+  // Tema elegido en el menú de usuario; sin cookie se sigue al sistema.
+  const theme = jar.get('theme')?.value;
   return (
-    <html lang={locale} suppressHydrationWarning className={`${inter.variable} ${mono.variable}`}>
+    <html
+      lang={locale}
+      data-theme={theme === 'light' || theme === 'dark' ? theme : undefined}
+      suppressHydrationWarning
+      className={`${inter.variable} ${mono.variable}`}
+    >
       <body className="min-h-screen">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <Toaster closeLabel={t('close')} />

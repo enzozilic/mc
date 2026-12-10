@@ -65,11 +65,12 @@ test.describe.serial('Fase 3: Personal, Activos, Riesgos y Accesos', () => {
     await expect(row.getByText(`A1-${new Date().getFullYear()}`)).toBeVisible();
     await expect(row.getByText('sin clasificación, sin criticidad, sin dueño')).toBeVisible();
 
-    await row.getByText('Editar').click();
-    await row.getByLabel('Clasificación').selectOption({ label: 'Confidencial' });
-    await row.getByLabel('Criticidad').selectOption({ label: 'Alta' });
-    await row.getByLabel('Dueño').selectOption({ label: 'Ana Pérez' });
-    await row.getByRole('button', { name: 'Guardar' }).click();
+    await row.getByRole('button', { name: 'Editar' }).click();
+    const edit = page.getByRole('dialog');
+    await edit.getByLabel('Clasificación').selectOption({ label: 'Confidencial' });
+    await edit.getByLabel('Criticidad').selectOption({ label: 'Alta' });
+    await edit.getByLabel('Dueño').selectOption({ label: 'Ana Pérez' });
+    await edit.getByRole('button', { name: 'Guardar' }).click();
     await expect(row.getByText('Completa')).toBeVisible();
 
     await page.goto('/settings/access');
