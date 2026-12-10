@@ -30,13 +30,37 @@ export function redisConnection(raw = process.env.REDIS_URL ?? 'redis://localhos
   };
 }
 
+/**
+ * Prefijo de las colas por base de datos: así dos workers que comparten Redis
+ * (p. ej. desarrollo y E2E en local) no se roban eventos de otra base.
+ * QUEUE_PREFIX lo fija explícitamente.
+ */
+export function queuePrefix(
+  explicit = process.env.QUEUE_PREFIX,
+  databaseUrl = process.env.DATABASE_URL,
+): string {
+  if (explicit) return explicit;
+  let db = '';
+  try {
+    db = databaseUrl ? new URL(databaseUrl).pathname.replace(/^\//, '') : '';
+  } catch {
+    db = '';
+  }
+  return db ? `bull:${db}` : 'bull';
+}
+
 async function main() {
   const prisma = getSystemPrisma();
   const connection = redisConnection();
-  const queue = new Queue<ClaimedEvent>(QUEUE, { connection });
-  const compliance = new Queue<{ organizationId: string }>(COMPLIANCE_QUEUE, { connection });
+  const prefix = queuePrefix();
+  const queue = new Queue<ClaimedEvent>(QUEUE, { connection, prefix });
+  const compliance = new Queue<{ organizationId: string }>(COMPLIANCE_QUEUE, {
+    connection,
+    prefix,
+  });
   const scans = new Queue<{ organizationId: string; domainId: string }>(SCANS_QUEUE, {
     connection,
+    prefix,
   });
   const deps = {
     scheduleDomainScan: async (organizationId: string, domainId: string) => {
@@ -73,6 +97,7 @@ async function main() {
 
   const worker = new Worker<ClaimedEvent>(QUEUE, async (job) => handleDomainEvent(job.data, deps), {
     connection,
+    prefix,
     concurrency: 5,
   });
   worker.on('failed', async (job, err) => {
@@ -105,7 +130,7 @@ async function main() {
 
   // Jobs diarios (vencimiento de documentos + recálculo completo de cumplimiento).
   // Programados con BullMQ para que solo un worker los ejecute aunque haya varios.
-  const jobs = new Queue(JOBS_QUEUE, { connection });
+  const jobs = new Queue(JOBS_QUEUE, { connection, prefix });
   await jobs.upsertJobScheduler(
     'daily',
     { pattern: process.env.DAILY_JOBS_CRON ?? '0 6 * * *' },
@@ -118,15 +143,18 @@ async function main() {
       await recomputeCompliance(db, job.data.organizationId);
       await syncAutomatedTasks(db, job.data.organizationId);
     },
-    { connection, concurrency: 2 },
+    { connection, prefix, concurrency: 2 },
   );
   const scansWorker = new Worker<{ organizationId: string; domainId: string }>(
     SCANS_QUEUE,
     async (job) =>
       scanDomain(forTenant({ organizationId: job.data.organizationId }, prisma), job.data.domainId),
-    { connection, concurrency: 3 },
+    { connection, prefix, concurrency: 3 },
   );
-  const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), { connection });
+  const jobsWorker = new Worker(JOBS_QUEUE, async () => runDailyJobs(prisma), {
+    connection,
+    prefix,
+  });
   console.log(`[worker] escuchando outbox cada ${POLL_MS} ms (cola ${QUEUE})`);
 
   const shutdown = async () => {

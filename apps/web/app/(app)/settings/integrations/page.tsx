@@ -175,7 +175,7 @@ export default async function IntegrationsPage({
                   </a>
                 )
               ) : (
-                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
+                <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-foreground">
                   {t('appMissing', { env: APP_ENV[i.provider] ?? '' })}{' '}
                   <Link href="/help/integraciones" className="underline">
                     {t('setupGuide')}
@@ -184,7 +184,7 @@ export default async function IntegrationsPage({
               )
             ) : i.auth === 'iam_role' ? (
               !i.configured ? (
-                <p className="rounded-md bg-warning/10 p-2 text-xs text-warning">
+                <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-foreground">
                   {t('awsPlatformMissing')}{' '}
                   <Link href="/help/integraciones" className="underline">
                     {t('setupGuide')}
