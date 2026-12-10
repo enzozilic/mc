@@ -44,10 +44,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     : [];
   const current = doc.versions.find((v) => v.id === doc.currentVersionId);
   return (
-    <ModulePage moduleKey="documents">
-      <Link href="/documents" className="text-sm text-primary hover:underline">
-        ← {t('back')}
-      </Link>
+    <ModulePage moduleKey="documents" trail={[{ label: doc.name }]}>
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import {
@@ -53,10 +52,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         ? t('created')
         : t('note');
   return (
-    <ModulePage moduleKey="incidents">
-      <Link href="/incidents" className="text-sm text-primary hover:underline">
-        ← {t('back')}
-      </Link>
+    <ModulePage moduleKey="incidents" trail={[{ label: `${inc.code} ${inc.title}` }]}>
       <Card className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>

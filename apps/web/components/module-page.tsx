@@ -55,7 +55,7 @@ export async function ModulePage({ moduleKey, children, actions, trail = [] }: P
   ];
 
   return (
-    <div className="mx-auto max-w-7xl animate-page-in space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <header className="space-y-3">
         <Breadcrumb items={crumbs} label={tc('breadcrumb')} LinkComponent={Link} />
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">

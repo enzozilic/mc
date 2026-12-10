@@ -138,6 +138,12 @@ export default async function RisksPage() {
                 impact: t('heatmap.impact'),
                 probability: t('heatmap.probability'),
                 unrated: (count) => t('heatmap.unrated', { count }),
+                levels: {
+                  low: t('level.low'),
+                  medium: t('level.medium'),
+                  high: t('level.high'),
+                  critical: t('level.critical'),
+                },
               }}
               risks={risks.map((r) => ({
                 id: r.id,

@@ -337,3 +337,29 @@
     content: none;
   }
 }
+
+/* Transición entre vistas (View Transitions): la vista saliente se desvanece y la nueva
+   entra con un desplazamiento corto. Con movimiento reducido no se anima. */
+::view-transition-old(page) {
+  animation: 120ms var(--ease-out) both vt-out;
+}
+::view-transition-new(page) {
+  animation: 220ms var(--ease-out) both vt-in;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(page),
+  ::view-transition-new(page) {
+    animation: none;
+  }
+}

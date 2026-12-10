@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { can, DomainError, formatDateTime, getTrainingCampaign } from '@atalaya/core';
@@ -28,10 +27,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   const [t, reason] = await Promise.all([getTranslations('ops.trainings'), reasonResolver(ctx)]);
   const write = reason('sgsi:write');
   return (
-    <ModulePage moduleKey="trainings">
-      <Link href="/trainings" className="text-sm text-primary hover:underline">
-        ← {t('back')}
-      </Link>
+    <ModulePage moduleKey="trainings" trail={[{ label: c.name }]}>
       <h2 className="text-xl font-semibold">
         {c.name} <span className="text-sm font-normal text-muted">· {c.training.title}</span>
       </h2>

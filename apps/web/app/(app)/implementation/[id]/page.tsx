@@ -51,10 +51,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const tpl = activity.activityTemplate;
 
   return (
-    <ModulePage moduleKey="implementation">
-      <Link href="/implementation" className="text-sm text-primary hover:underline">
-        ← {t('back')}
-      </Link>
+    <ModulePage moduleKey="implementation" trail={[{ label: tpl.title }]}>
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

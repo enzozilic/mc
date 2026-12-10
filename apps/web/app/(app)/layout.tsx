@@ -1,3 +1,4 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { cookies, headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
@@ -86,7 +87,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           tabIndex={-1}
           className="flex-1 px-4 pt-5 pb-24 focus:outline-none sm:px-6 sm:pt-6 lg:px-8"
         >
-          {children}
+          <ViewTransition name="page">{children}</ViewTransition>
         </main>
       </div>
       <FloatingActions

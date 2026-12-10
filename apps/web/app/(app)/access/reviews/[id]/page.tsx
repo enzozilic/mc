@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { can, DomainError, formatDateOnly, getAccessReview } from '@atalaya/core';
@@ -22,10 +21,7 @@ export default async function AccessReviewPage({ params }: { params: Promise<{ i
   const open = c.status === 'open';
   const pending = c.items.filter((i) => i.decision === 'pending').length;
   return (
-    <ModulePage moduleKey="access">
-      <Link href="/access" className="text-sm text-primary hover:underline">
-        ← {t('back')}
-      </Link>
+    <ModulePage moduleKey="access" trail={[{ label: c.name }]}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">
           {c.name}{' '}
