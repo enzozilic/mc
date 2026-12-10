@@ -25,6 +25,7 @@ export const DEMO_USERS = [
   { email: 'demo@atalaya.local', name: 'Daniela Demo', role: 'owner' as const },
   { email: 'consultor@atalaya.local', name: 'Carlos Consultor', role: 'consultant' as const },
   { email: 'ventas@atalaya.local', name: 'Valentina Ventas', role: 'sales' as const },
+  { email: 'usuario@atalaya.local', name: 'Usuario Demo', role: 'editor' as const },
 ];
 
 export async function seedPlatform(prisma: SystemPrisma) {
