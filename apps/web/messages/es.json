@@ -690,7 +690,18 @@
       "active": "Activa",
       "certified": "Certificada",
       "note": "100 % de actividades terminadas no equivale a 100 % de controles cumplidos: un control cumple cuando todas sus evidencias están vigentes.",
-      "open": "Abrir"
+      "open": "Abrir {name}",
+      "nextStep": "Siguiente paso",
+      "next": {
+        "overdue": "{count, plural, one {Tienes # tarea vencida} other {Tienes # tareas vencidas}}",
+        "expired": "{count, plural, one {# documento está vencido} other {# documentos están vencidos}}",
+        "implementation": "{count, plural, one {Queda # actividad de implementación} other {Quedan # actividades de implementación}}"
+      },
+      "nextCta": {
+        "overdue": "Ver tareas",
+        "expired": "Revisar documentos",
+        "implementation": "Continuar implementación"
+      }
     },
     "company": {
       "profile": "Perfil",

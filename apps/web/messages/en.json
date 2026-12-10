@@ -690,7 +690,18 @@
       "active": "Active",
       "certified": "Certified",
       "note": "100% of activities done is not 100% of controls met: a control is met when all its evidence is current.",
-      "open": "Open"
+      "open": "Open {name}",
+      "nextStep": "Next step",
+      "next": {
+        "overdue": "{count, plural, one {You have # overdue task} other {You have # overdue tasks}}",
+        "expired": "{count, plural, one {# document has expired} other {# documents have expired}}",
+        "implementation": "{count, plural, one {# implementation activity left} other {# implementation activities left}}"
+      },
+      "nextCta": {
+        "overdue": "View tasks",
+        "expired": "Review documents",
+        "implementation": "Continue implementation"
+      }
     },
     "company": {
       "profile": "Profile",
