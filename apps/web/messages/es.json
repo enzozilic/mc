@@ -126,6 +126,13 @@
       "Verification": "El enlace venció o ya fue usado. Solicita uno nuevo.",
       "default": "No pudimos iniciar sesión. Inténtalo de nuevo.",
       "rate_limited": "Demasiados intentos. Espera unos minutos."
+    },
+    "brand": {
+      "headline": "Tu sistema de gestión de seguridad, en orden y listo para auditar.",
+      "p1": "ISO 27001 y NMX guiadas paso a paso, con evidencias en un solo lugar.",
+      "p2": "Documentos, riesgos y accesos siempre actualizados y con versiones.",
+      "p3": "Alertas cuando algo vence o deja de cumplir.",
+      "footer": "Gestión de cumplimiento y ciberseguridad para pymes."
     }
   },
   "setup": {

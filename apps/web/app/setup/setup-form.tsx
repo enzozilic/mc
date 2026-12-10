@@ -54,7 +54,7 @@ export function SetupForm() {
         </Select>
       </div>
       <FieldError id="name-error">{state.error}</FieldError>
-      <Button type="submit" className="w-full" disabled={pending}>
+      <Button type="submit" size="lg" className="w-full" loading={pending}>
         {t('submit')}
       </Button>
     </form>

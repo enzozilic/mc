@@ -126,6 +126,13 @@
       "Verification": "The link expired or was already used. Request a new one.",
       "default": "We could not sign you in. Try again.",
       "rate_limited": "Too many attempts. Wait a few minutes."
+    },
+    "brand": {
+      "headline": "Your security management system, organized and audit-ready.",
+      "p1": "ISO 27001 and NMX guided step by step, with evidence in one place.",
+      "p2": "Documents, risks and access always up to date and versioned.",
+      "p3": "Alerts when something expires or falls out of compliance.",
+      "footer": "Compliance and cybersecurity management for SMBs."
     }
   },
   "setup": {
