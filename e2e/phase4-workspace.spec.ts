@@ -107,9 +107,8 @@ test.describe.serial('Fase 4: Tareas, Primeros pasos, Centro de mando, Empresa y
     await expect(page.getByText('Activos: 0 de 1 incompletos')).toBeVisible();
 
     await page.goto('/settings/plan');
-    const pci = page.getByRole('row', { name: /PCI DSS/ });
-    await expect(pci.getByText('No contratada')).toBeVisible();
-    await pci.getByRole('button', { name: 'Contáctanos' }).click();
-    await expect(pci.getByText('Solicitud enviada')).toBeVisible();
+    // Por ahora solo se muestra la norma principal.
+    await expect(page.getByRole('row', { name: /ISO\/IEC 27001:2022/ })).toBeVisible();
+    await expect(page.getByRole('row', { name: /PCI DSS/ })).toHaveCount(0);
   });
 });

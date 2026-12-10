@@ -15,4 +15,4 @@ Implementación organiza el trabajo en fases y actividades (Alcance del SGSI, Po
 6. Subir el documento final
 7. Comunicar
 
-Al terminar, el documento final pasa a **Documentos** para su mantención. Cada actividad muestra las cláusulas y controles de la NMX-I-27001-NYCE-2022 que cubre.
+Al terminar, el documento final pasa a **Documentos** para su mantención. Cada actividad muestra las cláusulas y controles de la ISO/IEC 27001:2022 que cubre.

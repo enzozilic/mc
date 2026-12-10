@@ -27,11 +27,11 @@ test.describe.serial('Fase 6: Reporte de cumplimiento y Auditoría', () => {
     await page.getByRole('button', { name: 'Guardar' }).click();
     await page
       .getByRole('listitem')
-      .filter({ hasText: 'NMX-I-27001' })
+      .filter({ hasText: 'ISO/IEC 27001' })
       .getByRole('button', { name: 'Mostrar' })
       .click();
     await expect(
-      page.getByRole('listitem').filter({ hasText: 'NMX-I-27001' }).getByText('Visible'),
+      page.getByRole('listitem').filter({ hasText: 'ISO/IEC 27001' }).getByText('Visible'),
     ).toBeVisible();
 
     const measures = page

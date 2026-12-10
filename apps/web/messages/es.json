@@ -116,7 +116,7 @@
   "floating": {
     "assistant": "Asistente IA",
     "support": "Chat de soporte",
-    "intro": "Pregúntame sobre ISO 27001, NMX o cómo avanzar en tu sistema de gestión. Conozco el estado actual de tu organización.",
+    "intro": "Pregúntame sobre ISO 27001 o cómo avanzar en tu sistema de gestión. Conozco el estado actual de tu organización.",
     "s1": "¿Qué debería priorizar esta semana?",
     "s2": "¿Qué evidencia necesito para el control A.5.15?",
     "s3": "Explícame cómo calcular el riesgo residual",
@@ -146,7 +146,7 @@
     },
     "brand": {
       "headline": "Tu sistema de gestión de seguridad, en orden y listo para auditar.",
-      "p1": "ISO 27001 y NMX guiadas paso a paso, con evidencias en un solo lugar.",
+      "p1": "ISO 27001 guiada paso a paso, con evidencias en un solo lugar.",
       "p2": "Documentos, riesgos y accesos siempre actualizados y con versiones.",
       "p3": "Alertas cuando algo vence o deja de cumplir.",
       "footer": "Gestión de cumplimiento y ciberseguridad para pymes."
@@ -691,7 +691,7 @@
       }
     },
     "cc": {
-      "compliance": "Cumplimiento NMX",
+      "compliance": "Cumplimiento ISO 27001",
       "controls": "Controles",
       "clauses": "Cláusulas",
       "implementation": "Implementación",

@@ -36,7 +36,10 @@ export async function getTrustEditor(ctx: RequestContext) {
       await inSequence([
         tx.trustReportFramework.findMany({ select: { orgFrameworkId: true } }),
         tx.orgFramework.findMany({
-          where: { status: { not: 'locked' } },
+          where: {
+            status: { not: 'locked' },
+            frameworkVersion: { framework: { isPrimary: true } },
+          },
           include: { frameworkVersion: { include: { framework: true } } },
         }),
         tx.trustReportDocument.findMany({ select: { documentId: true, visibility: true } }),

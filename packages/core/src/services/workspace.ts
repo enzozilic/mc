@@ -640,7 +640,11 @@ export async function getCommandCenter(ctx: RequestContext) {
       }),
       tx.person.groupBy({ by: ['status'], _count: true }),
       tx.membership.count({ where: { status: 'active' } }),
-      tx.orgFramework.findMany({ include: { frameworkVersion: { include: { framework: true } } } }),
+      // Por ahora solo se muestra la norma principal (ISO/IEC 27001); las demás quedan ocultas.
+      tx.orgFramework.findMany({
+        where: { frameworkVersion: { framework: { isPrimary: true } } },
+        include: { frameworkVersion: { include: { framework: true } } },
+      }),
       tx.monitoredDomain.count(),
       tx.device.count(),
       tx.organizationSettings.findFirst(),
@@ -839,7 +843,11 @@ export async function getPlanOverview(ctx: RequestContext) {
         where: { id: ctx.organization.id },
         include: { plan: true },
       }),
-      tx.orgFramework.findMany({ include: { frameworkVersion: { include: { framework: true } } } }),
+      // Por ahora solo se muestra la norma principal (ISO/IEC 27001); las demás quedan ocultas.
+      tx.orgFramework.findMany({
+        where: { frameworkVersion: { framework: { isPrimary: true } } },
+        include: { frameworkVersion: { include: { framework: true } } },
+      }),
       tx.monitoredDomain.count(),
       tx.integration.count(),
       tx.lead.findMany({ select: { frameworkId: true } }),

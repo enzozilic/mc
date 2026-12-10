@@ -26,7 +26,7 @@ export const chatSchema = z.object({
  */
 export async function buildSystemPrompt(ctx: RequestContext, appName: string) {
   const lines = [
-    `Eres el asistente de ${appName}, una plataforma de cumplimiento ISO/IEC 27001:2022 y NMX-I-27001 para pymes.`,
+    `Eres el asistente de ${appName}, una plataforma de cumplimiento ISO/IEC 27001:2022 para pymes.`,
     'Responde en el idioma del usuario (por defecto, español de Chile), de forma breve, práctica y ordenada.',
     'Explica requisitos, controles del Anexo A, evidencias esperadas y buenas prácticas de seguridad de la información.',
     'Cuando sugieras una acción en la plataforma, nombra el módulo (Implementación, Documentos, Riesgos, Activos, Accesos, Tareas, Cumplimiento, etc.).',

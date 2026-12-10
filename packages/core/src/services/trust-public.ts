@@ -159,7 +159,11 @@ export async function getPublicTrustReport(
       select: { name: true, logoFileId: true },
     }),
     prisma.trustReportFramework.findMany({
-      where: { organizationId, trustReportId: report.id },
+      where: {
+        organizationId,
+        trustReportId: report.id,
+        orgFramework: { frameworkVersion: { framework: { isPrimary: true } } },
+      },
       include: {
         orgFramework: { include: { frameworkVersion: { include: { framework: true } } } },
       },

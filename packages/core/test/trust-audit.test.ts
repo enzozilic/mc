@@ -137,7 +137,7 @@ describe('Reporte de cumplimiento', () => {
     await expect(updateTrustProfile(sales, { name: 'X' })).rejects.toMatchObject({
       code: 'forbidden',
     });
-    const nmx = ed.frameworks.find((f) => f.name.startsWith('NMX'))!;
+    const nmx = ed.frameworks.find((f) => f.name.startsWith('ISO/IEC 27001'))!;
     await setTrustFramework(owner, { orgFrameworkId: nmx.orgFrameworkId, included: true });
 
     for (const [name, vis] of [

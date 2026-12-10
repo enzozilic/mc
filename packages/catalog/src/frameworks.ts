@@ -36,8 +36,8 @@ export const PCI_DSS_VARIANTS = [
 export const FRAMEWORKS: FrameworkDef[] = [
   {
     key: PRIMARY_FRAMEWORK_KEY,
-    name: 'NMX-I-27001-NYCE-2022',
-    displayName: 'NMX-I-27001-NYCE-2022 (equivalente a ISO/IEC 27001:2022)',
+    name: 'ISO/IEC 27001:2022',
+    displayName: 'ISO/IEC 27001:2022',
     isPrimary: true,
     sortOrder: 0,
     versions: [

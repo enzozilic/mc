@@ -259,10 +259,8 @@ describe('Primeros pasos, Centro de mando, Empresa y Plan', () => {
     expect(cc.tasks).toEqual(expect.objectContaining({ pending: 1, urgent: 1 }));
     expect(cc.matrices.access.withIssues).toBe(1);
     expect(cc.team).toEqual({ members: 2, activeStaff: 0, inactiveStaff: 1 });
-    expect(cc.frameworks.map((f) => f.key)).toEqual(
-      expect.arrayContaining(['nmx-27001', 'pci-dss', 'soc2']),
-    );
-    expect(cc.frameworks.find((f) => f.key === 'pci-dss')?.status).toBe('locked');
+    // Por ahora solo se muestra la norma principal (ISO/IEC 27001).
+    expect(cc.frameworks.map((f) => f.key)).toEqual(['nmx-27001']);
   });
 
   it('empresa: zona horaria válida, comité solo con personas activas', async () => {
@@ -290,16 +288,14 @@ describe('Primeros pasos, Centro de mando, Empresa y Plan', () => {
     ).toBe(true);
   });
 
-  it('plan: límites, normas agrupadas y «Contáctanos»', async () => {
+  it('plan: límites, solo la norma principal visible y «Contáctanos» sigue registrando', async () => {
     const p = await getPlanOverview(owner);
     expect(p.plan?.key).toBe('starter');
     expect(p.limits.domains).toEqual({ used: 0, max: 1 });
-    const pci = p.frameworks.find((f) => f.key === 'pci-dss')!;
-    expect(pci.versions).toHaveLength(9);
-    expect(pci.requested).toBe(false);
+    expect(p.frameworks.map((f) => f.key)).toEqual(['nmx-27001']);
+    // Las normas ocultas siguen existiendo; la solicitud de contacto se registra igual.
+    const pci = await prisma.framework.findUniqueOrThrow({ where: { key: 'pci-dss' } });
     await requestFramework(viewer, { frameworkId: pci.id, message: 'Nos interesa PCI' });
-    expect(
-      (await getPlanOverview(owner)).frameworks.find((f) => f.key === 'pci-dss')?.requested,
-    ).toBe(true);
+    expect(await prisma.lead.count({ where: { frameworkId: pci.id } })).toBe(1);
   });
 });
