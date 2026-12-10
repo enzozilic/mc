@@ -38,15 +38,21 @@ export function Label({
   children,
   ...props
 }: React.LabelHTMLAttributes<HTMLLabelElement> & { required?: boolean }) {
-  return (
+  const label = (
     <label className={cn('text-[13px] font-medium text-fg', className)} {...props}>
       {children}
-      {required ? (
-        <span aria-hidden className="ml-0.5 text-danger">
-          *
-        </span>
-      ) : null}
     </label>
+  );
+  if (!required) return label;
+  // El asterisco va fuera de la etiqueta: no altera el nombre accesible del campo
+  // (el campo ya expone `required`).
+  return (
+    <span className="inline-flex items-baseline gap-0.5">
+      {label}
+      <span aria-hidden className="text-[13px] text-danger">
+        *
+      </span>
+    </span>
   );
 }
 

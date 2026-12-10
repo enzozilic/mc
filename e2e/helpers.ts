@@ -35,6 +35,9 @@ export async function signInWithMagicLink(page: Page, email: string, callbackUrl
  */
 export async function openPanel(page: Page, name: string, scope: Locator | Page = page) {
   const trigger = scope.getByRole('button', { name, exact: true });
+  const summary = scope.locator('details > summary', { hasText: name });
+  // Espera a que la vista muestre el botón o el desplegable antes de decidir.
+  await trigger.or(summary).first().waitFor();
   if ((await trigger.count()) > 0) {
     await trigger.first().click();
     const dialog = page.getByRole('dialog', { name });

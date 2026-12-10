@@ -43,7 +43,8 @@ export function useApi() {
         const base = t.has(code) ? t(code) : (zodMsg ?? tc('error'));
         const message = causeText ? `${base} ${causeText}` : base;
         setError(message);
-        toast(tc('toastError'), { tone: 'error', description: message });
+        // El detalle ya se muestra junto al formulario; el toast solo avisa.
+        toast(tc('toastError'), { tone: 'error' });
         return;
       }
       if (method !== 'GET') toast(tc('toastSaved'));

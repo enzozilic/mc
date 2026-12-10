@@ -42,6 +42,15 @@ test.describe('Fase 8: accesibilidad (axe, WCAG 2.1 AA)', () => {
   for (const path of PAGES) {
     test(`${path} sin violaciones graves`, async () => {
       await page.goto(path);
+      // Las animaciones de entrada (opacidad) se miden ya terminadas, como las ve el usuario.
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished),
+        ),
+      );
       const r = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
         .analyze();
