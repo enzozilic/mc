@@ -7,6 +7,8 @@ import {
   Button,
   type ButtonProps,
   Dialog,
+  DialogClose,
+  DialogContent,
   DialogTrigger,
   ExplainedButton,
   FieldError,
@@ -227,24 +229,50 @@ export function RowAction({
   body?: Record<string, unknown>;
   confirm?: string;
   disabledReason: string | null;
-  variant?: 'outline' | 'danger' | 'primary';
+  variant?: 'outline' | 'danger' | 'primary' | 'secondary' | 'ghost';
 }) {
   const { call, pending, error } = useApi();
+  const t = useTranslations('common');
+  const [asking, setAsking] = useState(false);
+  const run = () => call(method, url, body ?? (method === 'DELETE' ? undefined : {}));
   return (
     <span className="inline-flex flex-col gap-1">
       <ExplainedButton
         size="sm"
         variant={variant}
-        disabled={pending}
+        loading={pending}
         disabledReason={disabledReason}
-        onClick={() => {
-          if (confirm && !window.confirm(confirm)) return;
-          call(method, url, body ?? (method === 'DELETE' ? undefined : {}));
-        }}
+        onClick={() => (confirm ? setAsking(true) : run())}
       >
         {label}
       </ExplainedButton>
       <FieldError>{error}</FieldError>
+      {confirm ? (
+        <Dialog open={asking} onOpenChange={setAsking}>
+          <DialogContent
+            title={label}
+            closeLabel={t('close')}
+            footer={
+              <>
+                <DialogClose asChild>
+                  <Button variant="secondary">{t('cancel')}</Button>
+                </DialogClose>
+                <Button
+                  variant={variant === 'danger' ? 'danger' : 'primary'}
+                  onClick={() => {
+                    setAsking(false);
+                    run();
+                  }}
+                >
+                  {label}
+                </Button>
+              </>
+            }
+          >
+            <p className="text-sm text-muted">{confirm}</p>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </span>
   );
 }
