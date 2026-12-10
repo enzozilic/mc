@@ -17,7 +17,7 @@ export function BrandMark({ className = 'size-7' }: { className?: string }) {
           cx={p.x.toFixed(2)}
           cy={p.y.toFixed(2)}
           r="2.6"
-          fill="#34d399"
+          fill="var(--brand-dots, #34d399)"
           opacity={i % 2 ? 0.55 : 1}
         />
       ))}

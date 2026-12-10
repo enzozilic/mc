@@ -136,6 +136,8 @@
   --info-soft: #e6edfd;
   --ring: #10a06e;
   --overlay: rgb(8 20 25 / 0.45);
+  --brand-bg: #047857;
+  --brand-dots: #a7f3d0;
   --sidebar: #f9fafa;
   --sidebar-fg: #2b3337;
   --sidebar-muted: #5f6b70;
@@ -180,7 +182,11 @@
     --info-soft: #16213f;
     --ring: #34d399;
     --overlay: rgb(0 0 0 / 0.6);
-    --sidebar: #0a0c0d;
+    --brand-bg: #1b2022;
+    --brand-dots: #34d399;
+    --brand-bg: #1b2022;
+  --brand-dots: #34d399;
+  --sidebar: #0a0c0d;
     --sidebar-fg: #eceff0;
     --sidebar-muted: #a4adb1;
     --sidebar-active: #1b2022;
@@ -220,6 +226,8 @@
   --info-soft: #16213f;
   --ring: #34d399;
   --overlay: rgb(0 0 0 / 0.6);
+  --brand-bg: #1b2022;
+  --brand-dots: #34d399;
   --sidebar: #0a0c0d;
   --sidebar-fg: #eceff0;
   --sidebar-muted: #a4adb1;
