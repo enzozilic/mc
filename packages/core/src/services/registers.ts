@@ -801,6 +801,66 @@ export async function grantAccess(ctx: RequestContext, raw: unknown) {
   });
 }
 
+/**
+ * Da acceso a un sistema a varias personas con el mismo rol (alta por sistema).
+ * Omite a quien ya tiene un acceso vigente al sistema y a las personas inactivas.
+ */
+export async function grantAccessToPeople(
+  ctx: RequestContext,
+  systemAssetId: string,
+  raw: unknown,
+) {
+  requirePermission(ctx, 'sgsi:write');
+  const input = z
+    .object({
+      personIds: z.array(z.string().min(1)).min(1).max(500),
+      role: z.string().trim().min(1).max(120),
+      grantedAt: optionalDate,
+      evidenceUrl,
+    })
+    .parse(raw);
+  return ctx.db.run(async (tx) => {
+    const system = await tx.asset.findFirst({
+      where: { id: systemAssetId, inAccessMatrix: true, deletedAt: null },
+    });
+    if (!system) throw new DomainError('validation', 'system_not_in_access_matrix');
+    const ids = [...new Set(input.personIds)];
+    const people = await tx.person.findMany({ where: { id: { in: ids } } });
+    if (people.length !== ids.length) throw new DomainError('validation', 'person_not_found');
+    const active = await tx.accessGrant.findMany({
+      where: { systemAssetId, personId: { in: ids }, revokedAt: null },
+      select: { personId: true },
+    });
+    const already = new Set(active.map((g) => g.personId));
+    const created = [];
+    const skipped: string[] = [];
+    for (const person of people) {
+      if (person.status === 'inactive' || already.has(person.id)) {
+        skipped.push(person.id);
+        continue;
+      }
+      const g = await tx.accessGrant.create({
+        data: {
+          organizationId: ctx.organization.id,
+          personId: person.id,
+          systemAssetId,
+          role: input.role,
+          grantedAt: input.grantedAt ?? new Date(),
+          evidenceUrl: input.evidenceUrl,
+        },
+      });
+      await changed(tx, ctx, 'access', {
+        action: 'access.granted',
+        entityType: 'AccessGrant',
+        entityId: g.id,
+        after: g,
+      });
+      created.push(g);
+    }
+    return { created, skipped };
+  });
+}
+
 export async function revokeAccess(ctx: RequestContext, id: string, raw: unknown) {
   requirePermission(ctx, 'sgsi:write');
   const input = z

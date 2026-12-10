@@ -13,7 +13,7 @@ const csv = Buffer.from(
 
 async function fill(page: Page, scope: string, values: Record<string, string>) {
   const form = page.locator('details', { has: page.getByText(scope, { exact: true }) }).first();
-  await form.locator('summary').click();
+  await form.locator(':scope > summary').click();
   for (const [label, value] of Object.entries(values)) {
     const field = form.getByLabel(label, { exact: true });
     if ((await field.evaluate((el) => el.tagName)) === 'SELECT')
@@ -103,13 +103,18 @@ test.describe.serial('Fase 3: Personal, Activos, Riesgos y Accesos', () => {
 
   test('accesos: baja incompleta al dar de baja a la persona, revocación y campaña', async () => {
     await page.goto('/access');
-    const form = await fill(page, 'Registrar acceso', {
-      Persona: 'Beto Soto',
-      Sistema: `A1-${new Date().getFullYear()} CRM ventas`,
-      'Rol en el sistema': 'Vendedor',
-      'Evidencia de alta (URL)': 'https://tickets.example.com/101',
+    // Alta por sistema: se eligen las personas dentro de la tarjeta del sistema.
+    const crm = page.getByRole('region', { name: 'CRM ventas' });
+    const form = crm.locator('details', {
+      has: page.getByText('Agregar personas', { exact: true }),
     });
-    await form.getByRole('button', { name: 'Registrar acceso' }).click();
+    await form.locator(':scope > summary').click();
+    await form.getByLabel('Beto Soto').check();
+    await form.getByLabel('Rol en el sistema', { exact: true }).fill('Vendedor');
+    await form
+      .getByLabel('Evidencia de alta (URL)', { exact: true })
+      .fill('https://tickets.example.com/101');
+    await form.getByRole('button', { name: 'Dar acceso' }).click();
     await expect(page.getByRole('row', { name: /Beto Soto/ }).getByText('Completa')).toBeVisible();
 
     // Campaña con el acceso activo; no se puede cerrar con pendientes.

@@ -18,6 +18,7 @@ import {
   getAccessReview,
   getComplianceOverview,
   grantAccess,
+  grantAccessToPeople,
   importStaff,
   listRiskSuggestions,
   adoptRiskSuggestion,
@@ -406,5 +407,30 @@ describe('Personal, Activos, Riesgos y Accesos', () => {
     });
     expect((await listRiskSuggestions(viewer)).find((x) => x.key === sg.key)?.adopted).toBe(true);
     await expect(adoptRiskSuggestion(viewer, { key: sg.key })).rejects.toThrow();
+  });
+  it('accesos por sistema: varias personas con un rol, sin duplicar ni a inactivos', async () => {
+    const aws = await createAsset(owner, {
+      name: 'AWS prod',
+      type: 'service',
+      inAccessMatrix: true,
+    });
+    const beto = await prisma.person.findFirstOrThrow({ where: { email: 'beto@acme.cl' } });
+    const caro = await prisma.person.findFirstOrThrow({ where: { email: 'caro@acme.cl' } });
+    const res = await grantAccessToPeople(owner, aws.id, {
+      personIds: [beto.id, caro.id, ana.id],
+      role: 'ReadOnly',
+    });
+    // ana fue terminada en un test anterior: se omite.
+    expect(res.created.map((g) => g.personId).sort()).toEqual([beto.id, caro.id].sort());
+    expect(res.skipped).toEqual([ana.id]);
+    const again = await grantAccessToPeople(owner, aws.id, { personIds: [beto.id], role: 'Admin' });
+    expect(again.created).toHaveLength(0);
+    await expect(
+      grantAccessToPeople(viewer, aws.id, { personIds: [beto.id], role: 'x' }),
+    ).rejects.toThrow();
+    const laptop = await createAsset(owner, { name: 'Notebook', type: 'hardware' });
+    await expect(
+      grantAccessToPeople(owner, laptop.id, { personIds: [beto.id], role: 'x' }),
+    ).rejects.toMatchObject({ message: 'system_not_in_access_matrix' });
   });
 });

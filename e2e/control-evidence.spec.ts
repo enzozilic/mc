@@ -32,7 +32,7 @@ test.describe.serial('Evidencias por control', () => {
       .locator('details')
       .filter({ has: page.locator('summary', { hasText: 'Captura de la fuente de inteligencia' }) })
       .first();
-    await suggestion.locator('summary').click();
+    await suggestion.locator(':scope > summary').click();
     await suggestion
       .getByLabel('Cumple la evidencia requerida (opcional)')
       .selectOption({ index: 1 });

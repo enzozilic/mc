@@ -488,7 +488,8 @@
       "size": "Tamaño de la escala",
       "low": "Bajo hasta",
       "medium": "Medio hasta",
-      "high": "Alto hasta"
+      "high": "Alto hasta",
+      "people": "Personas"
     },
     "newPerson": "Agregar persona",
     "importCsv": "Importar CSV o Excel",
@@ -506,7 +507,7 @@
     "newDepartment": "Agregar departamento",
     "newAsset": "Agregar activo",
     "newRisk": "Agregar riesgo",
-    "grant": "Registrar acceso",
+    "grant": "Dar acceso",
     "revoke": "Revocar",
     "addEvidence": "Agregar evidencia",
     "newCampaign": "Nueva campaña de revisión",
@@ -524,7 +525,7 @@
     "noPeople": "Aún no hay personal registrado.",
     "noAssets": "Aún no hay activos.",
     "noRisks": "Aún no hay riesgos.",
-    "noSystems": "Ningún sistema está en la matriz de accesos. Márcalos en Configuración → Accesos.",
+    "noSystems": "Ningún sistema está en la matriz de accesos. Usa «Agregar activo» para sumar uno.",
     "noGrants": "Aún no hay accesos registrados.",
     "campaigns": "Campañas de revisión",
     "matrix": "Matriz",
@@ -563,7 +564,16 @@
       "application": "Sistemas donde las personas tienen cuenta y permisos: Google Workspace, Slack, CRM, desarrollos propios.",
       "other": "Información y otros activos: bases de datos, contratos, datos personales."
     },
-    "assetTypeGuide": "¿Qué tipo elegir?"
+    "assetTypeGuide": "¿Qué tipo elegir?",
+    "addPeople": "Agregar personas",
+    "everyoneHasAccess": "Todas las personas activas ya tienen acceso a este sistema.",
+    "noGrantsForSystem": "Nadie tiene acceso registrado a este sistema.",
+    "activeGrants": "{count, plural, =0 {sin accesos vigentes} one {# acceso vigente} other {# accesos vigentes}}",
+    "otherSystems": "Sistemas fuera de la matriz",
+    "addSystem": "Agregar activo",
+    "includeExisting": "Incluir un activo existente",
+    "createSystem": "Crear un activo nuevo",
+    "createSystemHelp": "Se crea en el inventario de activos y entra directo a la matriz de accesos. Completa su clasificación y dueño en Activos."
   },
   "workspace": {
     "category": {

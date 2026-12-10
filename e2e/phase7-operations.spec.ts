@@ -36,7 +36,7 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
 
     await page.goto('/staff');
     const person = section(page, 'Agregar persona');
-    await person.locator('summary').click();
+    await person.locator(':scope > summary').click();
     await person.getByLabel('Nombre', { exact: true }).fill('Ana');
     await person.getByLabel('Apellido', { exact: true }).fill('Pérez');
     await person.getByLabel('Correo', { exact: true }).fill(staffEmail);
@@ -51,7 +51,7 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
     ).toBeVisible();
     const before = new Date(Date.now() - 1000);
     const camp = section(page, 'Lanzar campaña');
-    await camp.locator('summary').click();
+    await camp.locator(':scope > summary').click();
     await camp
       .getByLabel('Capacitación')
       .selectOption({ label: 'Concientización en seguridad de la información' });
@@ -96,7 +96,7 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
   test('incidente: línea de tiempo y cierre con lecciones aprendidas', async () => {
     await page.goto('/incidents');
     const form = section(page, 'Registrar incidente');
-    await form.locator('summary').click();
+    await form.locator(':scope > summary').click();
     await form.getByLabel('Título').fill('Phishing a finanzas');
     await form.getByLabel('Severidad').selectOption({ label: 'Alta' });
     await form.getByRole('button', { name: 'Registrar incidente' }).click();
@@ -118,12 +118,12 @@ test.describe.serial('Fase 7: Capacitaciones, Incidentes y Pentesting', () => {
   test('pentest: hallazgo con CVSS crítico y remediación', async () => {
     await page.goto('/pentesting');
     const form = section(page, 'Nuevo proyecto de pentest');
-    await form.locator('summary').click();
+    await form.locator(':scope > summary').click();
     await form.getByLabel('Nombre').fill('Pentest externo 2026');
     await form.getByRole('button', { name: 'Nuevo proyecto de pentest' }).click();
     await expect(page.getByRole('heading', { name: 'Pentest externo 2026' })).toBeVisible();
     const finding = section(page, 'Agregar hallazgo');
-    await finding.locator('summary').click();
+    await finding.locator(':scope > summary').click();
     await finding.getByLabel('Título').fill('SQLi en login');
     await finding.getByLabel('CVSS (0–10)').fill('9.8');
     await finding.getByRole('button', { name: 'Agregar hallazgo' }).click();

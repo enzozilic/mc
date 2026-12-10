@@ -488,7 +488,8 @@
       "size": "Scale size",
       "low": "Low up to",
       "medium": "Medium up to",
-      "high": "High up to"
+      "high": "High up to",
+      "people": "People"
     },
     "newPerson": "Add person",
     "importCsv": "Import CSV or Excel",
@@ -506,7 +507,7 @@
     "newDepartment": "Add department",
     "newAsset": "Add asset",
     "newRisk": "Add risk",
-    "grant": "Record access",
+    "grant": "Grant access",
     "revoke": "Revoke",
     "addEvidence": "Add evidence",
     "newCampaign": "New review campaign",
@@ -524,7 +525,7 @@
     "noPeople": "No staff yet.",
     "noAssets": "No assets yet.",
     "noRisks": "No risks yet.",
-    "noSystems": "No system is in the access matrix. Mark them in Settings → Access.",
+    "noSystems": "No systems are in the access matrix yet. Use “Add asset” to add one.",
     "noGrants": "No access recorded yet.",
     "campaigns": "Review campaigns",
     "matrix": "Matrix",
@@ -563,7 +564,16 @@
       "application": "Systems where people have accounts and permissions: Google Workspace, Slack, CRM, in-house apps.",
       "other": "Information and other assets: databases, contracts, personal data."
     },
-    "assetTypeGuide": "Which type should I choose?"
+    "assetTypeGuide": "Which type should I choose?",
+    "addPeople": "Add people",
+    "everyoneHasAccess": "All active people already have access to this system.",
+    "noGrantsForSystem": "No one has recorded access to this system.",
+    "activeGrants": "{count, plural, =0 {no active grants} one {# active grant} other {# active grants}}",
+    "otherSystems": "Systems outside the matrix",
+    "addSystem": "Add asset",
+    "includeExisting": "Include an existing asset",
+    "createSystem": "Create a new asset",
+    "createSystemHelp": "It is added to the asset inventory and goes straight into the access matrix. Complete its classification and owner in Assets."
   },
   "workspace": {
     "category": {

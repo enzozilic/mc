@@ -26,7 +26,7 @@ test.describe.serial('Fase 4: Tareas, Primeros pasos, Centro de mando, Empresa y
 
     await page.goto('/tasks');
     const newTask = section(page, 'Nueva tarea');
-    await newTask.locator('summary').click();
+    await newTask.locator(':scope > summary').click();
     await newTask.getByLabel('Título', { exact: true }).fill('Renovar seguro de ciberriesgos');
     await newTask.getByLabel('Prioridad', { exact: true }).selectOption({ label: 'Alta' });
     await newTask.getByRole('button', { name: 'Nueva tarea' }).click();
@@ -41,7 +41,7 @@ test.describe.serial('Fase 4: Tareas, Primeros pasos, Centro de mando, Empresa y
   test('tarea automática: la crea un activo incompleto y se cierra sola al completarlo', async () => {
     await page.goto('/assets');
     const newAsset = section(page, 'Agregar activo');
-    await newAsset.locator('summary').click();
+    await newAsset.locator(':scope > summary').click();
     await newAsset.getByLabel('Nombre', { exact: true }).fill('Servidor de archivos');
     await newAsset.getByLabel('Tipo', { exact: true }).selectOption({ label: 'Hardware' });
     await newAsset.getByRole('button', { name: 'Agregar activo' }).click();
@@ -60,7 +60,7 @@ test.describe.serial('Fase 4: Tareas, Primeros pasos, Centro de mando, Empresa y
     // Completar el activo: la tarea se cierra sola.
     await page.goto('/staff');
     const newPerson = section(page, 'Agregar persona');
-    await newPerson.locator('summary').click();
+    await newPerson.locator(':scope > summary').click();
     await newPerson.getByLabel('Nombre', { exact: true }).fill('Ana');
     await newPerson.getByLabel('Apellido', { exact: true }).fill('Pérez');
     await newPerson.getByLabel('Correo', { exact: true }).fill(`ana-${run}@acme.test`);

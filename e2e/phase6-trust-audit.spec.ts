@@ -37,7 +37,7 @@ test.describe.serial('Fase 6: Reporte de cumplimiento y Auditoría', () => {
     const measures = page
       .locator('details', { has: page.locator('summary', { hasText: 'Agregar' }) })
       .first();
-    await measures.locator('summary').click();
+    await measures.locator(':scope > summary').click();
     await measures.getByLabel('Categoría').fill('Cifrado');
     await measures.getByLabel('Título').fill('TLS 1.2 o superior');
     await measures.getByRole('button', { name: 'Agregar' }).click();
