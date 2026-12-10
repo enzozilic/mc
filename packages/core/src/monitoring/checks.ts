@@ -107,7 +107,7 @@ export async function runGithubChecks(
         Authorization: `Bearer ${creds.token}`,
         Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        'User-Agent': 'Atalaya',
+        'User-Agent': 'Panoptes',
       },
     });
     if (res.status === 401) throw new Error('github_unauthorized');

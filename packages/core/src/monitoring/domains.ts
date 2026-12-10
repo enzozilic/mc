@@ -327,7 +327,7 @@ export async function nodeScanDeps(timeoutMs = 8000): Promise<ScanDeps> {
             port: 443,
             method: 'GET',
             path: '/',
-            headers: { Host: hostname, 'User-Agent': 'AtalayaScanner/1.0' },
+            headers: { Host: hostname, 'User-Agent': 'PanoptesScanner/1.0' },
             rejectUnauthorized: false, // la validez del certificado la mide tlsProbe
             timeout: timeoutMs,
           },

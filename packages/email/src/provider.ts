@@ -92,7 +92,7 @@ export async function readFileOutbox(
 }
 
 export function createMailProvider(env: NodeJS.ProcessEnv = process.env): MailProvider {
-  const from = env.MAIL_FROM ?? 'Atalaya <no-reply@atalaya.local>';
+  const from = env.MAIL_FROM ?? 'Panoptes <no-reply@panoptes.local>';
   switch (env.MAIL_PROVIDER ?? 'smtp') {
     case 'resend':
       if (!env.RESEND_API_KEY) throw new Error('RESEND_API_KEY no está definida');

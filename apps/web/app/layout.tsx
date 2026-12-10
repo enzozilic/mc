@@ -8,7 +8,7 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
-const appName = process.env.APP_NAME ?? 'Atalaya';
+const appName = process.env.APP_NAME ?? 'Panoptes';
 
 export const metadata: Metadata = {
   title: { default: appName, template: `%s · ${appName}` },

@@ -35,7 +35,7 @@ export function platformAwsAccount(env: NodeJS.ProcessEnv = process.env) {
 }
 
 /** Nombre fijo del rol que crea la plantilla: así basta con el número de cuenta. */
-export const AWS_ROLE_NAME = 'AtalayaSecurityAudit';
+export const AWS_ROLE_NAME = 'PanoptesSecurityAudit';
 
 export function roleArnFor(accountId: string) {
   return `arn:aws:iam::${accountId}:role/${AWS_ROLE_NAME}`;
@@ -59,7 +59,7 @@ export function awsCloudFormationTemplate(defaults?: {
 }) {
   const def = (v?: string) => (v ? `\n    Default: '${v}'` : '');
   return `AWSTemplateFormatVersion: '2010-09-09'
-Description: Rol de solo lectura para la auditoría de seguridad de Atalaya (SecurityAudit).
+Description: Rol de solo lectura para la auditoría de seguridad de Panoptes (SecurityAudit).
 Parameters:
   PlatformAccountId:
     Type: String
@@ -74,7 +74,7 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: ${AWS_ROLE_NAME}
-      Description: Solo lectura para Atalaya (auditoría de configuración de seguridad).
+      Description: Solo lectura para Panoptes (auditoría de configuración de seguridad).
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'
@@ -107,7 +107,7 @@ export function awsQuickCreateUrl(
 ) {
   const q = new URLSearchParams({
     templateURL: templateUrl,
-    stackName: 'AtalayaSecurityAudit',
+    stackName: 'PanoptesSecurityAudit',
     param_PlatformAccountId: platformAccountId,
     param_ExternalId: externalId,
   });

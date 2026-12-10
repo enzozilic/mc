@@ -33,7 +33,7 @@ class MemoryMail implements MailProvider {
 let owner: RequestContext;
 let editor: RequestContext;
 const mail = new MemoryMail();
-const deps = () => ({ prisma, mail, appUrl: 'http://app.test', appName: 'Atalaya' });
+const deps = () => ({ prisma, mail, appUrl: 'http://app.test', appName: 'Panoptes' });
 
 /** Procesa el outbox sin colas (tests): cada evento por su manejador. */
 async function drain() {

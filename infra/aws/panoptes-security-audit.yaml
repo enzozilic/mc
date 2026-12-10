@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Rol de solo lectura para la auditoría de seguridad de Atalaya (SecurityAudit).
+Description: Rol de solo lectura para la auditoría de seguridad de Panoptes (SecurityAudit).
 Parameters:
   PlatformAccountId:
     Type: String
@@ -13,8 +13,8 @@ Resources:
   AuditRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: AtalayaSecurityAudit
-      Description: Solo lectura para Atalaya (auditoría de configuración de seguridad).
+      RoleName: PanoptesSecurityAudit
+      Description: Solo lectura para Panoptes (auditoría de configuración de seguridad).
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: '2012-10-17'

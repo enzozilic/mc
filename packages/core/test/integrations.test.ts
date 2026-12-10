@@ -304,7 +304,7 @@ describe('conectores (respuestas con la forma de cada API)', () => {
       platformAccountId: '111122223333',
       externalId: 'atl-abc',
     });
-    expect(tpl).toContain('RoleName: AtalayaSecurityAudit');
+    expect(tpl).toContain('RoleName: PanoptesSecurityAudit');
     expect(tpl).toContain("Default: '111122223333'");
     expect(tpl).toContain('sts:ExternalId: !Ref ExternalId');
     expect(tpl).toContain('arn:aws:iam::aws:policy/SecurityAudit');
@@ -327,7 +327,7 @@ describe('conectores (respuestas con la forma de cada API)', () => {
       awsTemplateUrl({ AWS_CFN_TEMPLATE_URL: 'https://b.s3.us-east-1.amazonaws.com/t.yaml' }),
     ).not.toBeNull();
     expect(normalizeRoleInput('1234-5678-9012')).toBe(
-      'arn:aws:iam::123456789012:role/AtalayaSecurityAudit',
+      'arn:aws:iam::123456789012:role/PanoptesSecurityAudit',
     );
     expect(normalizeRoleInput('arn:aws:iam::123456789012:role/Otro')).toBe(
       'arn:aws:iam::123456789012:role/Otro',
@@ -336,7 +336,7 @@ describe('conectores (respuestas con la forma de cada API)', () => {
   });
 
   it('AWS: rol con ExternalId y chequeos', async () => {
-    expect(parseRoleArn('arn:aws:iam::123456789012:role/AtalayaAudit')).toEqual({
+    expect(parseRoleArn('arn:aws:iam::123456789012:role/PanoptesAudit')).toEqual({
       accountId: '123456789012',
     });
     expect(parseRoleArn('arn:aws:iam::12:role/x')).toBeNull();
@@ -545,7 +545,7 @@ describe('flujo completo de conexión', () => {
     });
     await connectAws(
       owner,
-      { roleArn: 'arn:aws:iam::123456789012:role/AtalayaAudit' },
+      { roleArn: 'arn:aws:iam::123456789012:role/PanoptesAudit' },
       {
         awsReader: {
           accountSummary: async () => ({ AccountMFAEnabled: 1 }),

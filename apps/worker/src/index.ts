@@ -92,7 +92,7 @@ async function main() {
     prisma,
     mail: createMailProvider(),
     appUrl: process.env.APP_URL ?? 'http://localhost:3000',
-    appName: process.env.APP_NAME ?? 'Atalaya',
+    appName: process.env.APP_NAME ?? 'Panoptes',
   };
 
   const worker = new Worker<ClaimedEvent>(QUEUE, async (job) => handleDomainEvent(job.data, deps), {

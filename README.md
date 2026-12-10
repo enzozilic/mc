@@ -1,4 +1,4 @@
-# Atalaya
+# Panoptes
 
 Plataforma SaaS multi-tenant de gestión de cumplimiento y ciberseguridad (GRC) para pymes.
 Norma principal: **NMX-I-27001-NYCE-2022 (equivalente a ISO/IEC 27001:2022)**.

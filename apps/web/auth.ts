@@ -5,7 +5,7 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { getSystemPrisma } from '@atalaya/db/unsafe';
 import { createMailProvider, magicLinkEmail } from '@atalaya/email';
 
-const appName = process.env.APP_NAME ?? 'Atalaya';
+const appName = process.env.APP_NAME ?? 'Panoptes';
 
 /** Enlace mágico enviado con el proveedor de correo abstraído (@atalaya/email). */
 const MagicLink: EmailConfig = {

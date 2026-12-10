@@ -1,4 +1,4 @@
-// Atalaya — modelo de datos completo (ver docs/ARCHITECTURE.md §7).
+// Panoptes — modelo de datos completo (ver docs/ARCHITECTURE.md §7).
 //
 // Convención de tenant: todo modelo con un campo `organizationId` es de tenant.
 // - Se registra automáticamente en TENANT_MODELS (test lo verifica).

@@ -9,7 +9,7 @@ export const GET = withContext<{ provider: string }>(
     return new Response(await awsTemplateForOrganization(ctx), {
       headers: {
         'Content-Type': 'application/x-yaml; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="atalaya-security-audit.yaml"',
+        'Content-Disposition': 'attachment; filename="panoptes-security-audit.yaml"',
         'Cache-Control': 'private, no-store',
       },
     });

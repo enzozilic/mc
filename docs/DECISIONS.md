@@ -172,7 +172,7 @@ Decisión del propietario: todas las integraciones quedan activas y se conectan 
 
 ## D-41 · AWS en un clic con CloudFormation
 
-AWS no tiene OAuth, así que la conexión más simple es una plantilla de CloudFormation (`infra/aws/atalaya-security-audit.yaml`) que crea el rol `AtalayaSecurityAudit` con la política `SecurityAudit` y la confianza en la cuenta de la plataforma con el ExternalId de la organización. El botón «Crear rol en AWS (1 clic)» abre la consola con la plantilla y los parámetros prellenados (_quick-create_); AWS exige que la plantilla esté en S3 (`AWS_CFN_TEMPLATE_URL`, se valida que sea una URL de S3). Como el rol tiene nombre fijo, el cliente solo escribe su número de cuenta (también acepta un ARN). Sin la URL, se descarga la plantilla ya prellenada.
+AWS no tiene OAuth, así que la conexión más simple es una plantilla de CloudFormation (`infra/aws/panoptes-security-audit.yaml`) que crea el rol `PanoptesSecurityAudit` con la política `SecurityAudit` y la confianza en la cuenta de la plataforma con el ExternalId de la organización. El botón «Crear rol en AWS (1 clic)» abre la consola con la plantilla y los parámetros prellenados (_quick-create_); AWS exige que la plantilla esté en S3 (`AWS_CFN_TEMPLATE_URL`, se valida que sea una URL de S3). Como el rol tiene nombre fijo, el cliente solo escribe su número de cuenta (también acepta un ARN). Sin la URL, se descarga la plantilla ya prellenada.
 
 ## D-40 · Chequeos de fuentes no conectadas no cuentan
 

@@ -441,7 +441,7 @@ export async function runGithubOAuth(
 ): Promise<ConnectorRun> {
   const get = client(token, fetchImpl, {
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'Atalaya',
+    'User-Agent': 'Panoptes',
   });
   let login = org ?? null;
   if (!login) {

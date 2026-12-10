@@ -43,7 +43,7 @@ describe('outbox → correo de invitación', () => {
       prisma,
       mail,
       appUrl: 'http://app.test',
-      appName: 'Atalaya',
+      appName: 'Panoptes',
     });
     expect(mail.sent).toHaveLength(1);
     expect(mail.sent[0]!.to).toBe('nuevo@acme.cl');

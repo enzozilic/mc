@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { BellRing, FileCheck2, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '@/components/brand';
 
-const appName = process.env.APP_NAME ?? 'Atalaya';
+const appName = process.env.APP_NAME ?? 'Panoptes';
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const t = await getTranslations('auth.brand');

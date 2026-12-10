@@ -1,4 +1,4 @@
-# Sistema de diseño de Atalaya
+# Sistema de diseño de Panoptes
 
 Guía breve para mantener la interfaz consistente. Los tokens viven en
 `packages/ui/src/styles.css` y los componentes base en `packages/ui/src/components`.

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { BrandMark } from '@/components/brand';
 
-const appName = process.env.APP_NAME ?? 'Atalaya';
+const appName = process.env.APP_NAME ?? 'Panoptes';
 
 /** El centro de ayuda es público: se puede enlazar desde correos y el reporte. */
 export default function HelpLayout({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,7 @@
 import 'server-only';
 
 export const env = {
-  appName: process.env.APP_NAME ?? 'Atalaya',
+  appName: process.env.APP_NAME ?? 'Panoptes',
   appUrl: process.env.APP_URL ?? 'http://localhost:3000',
   googleEnabled: Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET),
   redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',

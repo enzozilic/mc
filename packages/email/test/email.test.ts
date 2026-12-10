@@ -21,7 +21,7 @@ describe('email', () => {
 
   it('la plantilla de invitación escapa HTML', () => {
     const m = invitationEmail({
-      appName: 'Atalaya',
+      appName: 'Panoptes',
       to: 'a@x.cl',
       url: 'http://x/i/t',
       organizationName: '<script>',
