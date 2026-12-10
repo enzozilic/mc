@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import {
+  REVIEW_PERIOD_OPTIONS,
   can,
   check,
   DomainError,
@@ -15,6 +16,7 @@ import { ModulePage } from '@/components/module-page';
 import { DOC_TONE, ToneBadge } from '@/components/sgsi/badges';
 import { PostButton, UploadForm } from '@/components/sgsi/client';
 import { PatchSelect } from '@/components/registers/client';
+import { ExpiryCell } from '@/components/sgsi/expiry';
 import { CommentsSection } from '@/components/sgsi/comments-section';
 import { getPageContext } from '@/lib/context';
 
@@ -64,7 +66,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           </div>
           <ToneBadge tone={DOC_TONE[doc.status]!}>{td(doc.status)}</ToneBadge>
         </div>
-        <div className="flex items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted">{t('owner')}:</span>
           <PatchSelect
             url={`/api/v1/documents/${doc.id}/owner`}
@@ -74,6 +76,17 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             emptyLabel={t('noOwner')}
             disabledReason={reasonFor('sgsi:write')}
             options={members.map((m) => ({ value: m.id, label: m.user.name ?? m.user.email }))}
+          />
+          <span className="ml-3 text-muted">{t('reviewPeriod')}:</span>
+          <PatchSelect
+            url={`/api/v1/documents/${doc.id}/review-period`}
+            field="reviewPeriodMonths"
+            value={String(doc.reviewPeriodMonths)}
+            label={t('reviewPeriod')}
+            disabledReason={reasonFor('sgsi:write')}
+            options={[...new Set([...REVIEW_PERIOD_OPTIONS, doc.reviewPeriodMonths])]
+              .sort((a, b) => a - b)
+              .map((m) => ({ value: String(m), label: t('reviewEvery', { months: m }) }))}
           />
         </div>
         <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
@@ -87,7 +100,14 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           </div>
           <div>
             <dt className="text-muted">{t('expires')}</dt>
-            <dd>{formatDate(doc.expiresAt, tz)}</dd>
+            <dd>
+              <ExpiryCell
+                expiresAt={doc.expiresAt}
+                approvedAt={doc.approvedAt}
+                reviewPeriodMonths={doc.reviewPeriodMonths}
+                tz={tz}
+              />
+            </dd>
           </div>
           <div>
             <dt className="text-muted">{t('requirements')}</dt>

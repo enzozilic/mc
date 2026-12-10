@@ -10,6 +10,7 @@ import {
   getComplianceOverview,
   getImplementationOverview,
   maintainDocument,
+  setDocumentReviewPeriod,
   recomputeCompliance,
   refreshDocumentStatuses,
   setControlApplicability,
@@ -185,6 +186,40 @@ describe('Documentos y vigencia', () => {
     await expect(approveDocument(consultant, d.id)).rejects.toMatchObject({ code: 'forbidden' });
     const ok = await approveDocument(owner, d.id);
     expect(ok.status).toBe('approved');
+  });
+
+  it('período de revisión: recalcula el vencimiento desde la última aprobación', async () => {
+    const d = await createDocument(owner, { name: 'Política de claves', kind: 'custom' });
+    await uploadDocumentVersion(owner, d.id, file('claves.pdf'));
+    const approvedAt = new Date('2026-01-15T00:00:00Z');
+    await approveDocument(owner, d.id, approvedAt);
+    let doc = await prisma.document.findUniqueOrThrow({ where: { id: d.id } });
+    expect(doc.reviewPeriodMonths).toBe(12);
+    expect(doc.expiresAt?.toISOString().slice(0, 10)).toBe('2027-01-15');
+
+    await expect(
+      setDocumentReviewPeriod(viewer, d.id, { reviewPeriodMonths: 6 }),
+    ).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(setDocumentReviewPeriod(owner, d.id, { reviewPeriodMonths: 0 })).rejects.toThrow();
+
+    // Mismo punto de partida (aprobación), nuevo plazo: 6 meses.
+    const now = new Date('2026-03-01T00:00:00Z');
+    doc = await setDocumentReviewPeriod(owner, d.id, { reviewPeriodMonths: '6' }, now);
+    expect(doc.reviewPeriodMonths).toBe(6);
+    expect(doc.expiresAt?.toISOString().slice(0, 10)).toBe('2026-07-15');
+    expect(doc.status).toBe('approved');
+
+    // Acortar a 1 mes lo deja vencido respecto de hoy.
+    doc = await setDocumentReviewPeriod(owner, d.id, { reviewPeriodMonths: 1 }, now);
+    expect(doc.expiresAt?.toISOString().slice(0, 10)).toBe('2026-02-15');
+    expect(doc.status).toBe('expired');
+  });
+
+  it('borrador: el período se guarda y vence recién al aprobar', async () => {
+    const d = await createDocument(owner, { name: 'Plan de continuidad', kind: 'custom' });
+    const doc = await setDocumentReviewPeriod(owner, d.id, { reviewPeriodMonths: 24 });
+    expect(doc.reviewPeriodMonths).toBe(24);
+    expect(doc.expiresAt).toBeNull();
   });
 });
 

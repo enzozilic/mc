@@ -209,25 +209,31 @@ async function onIncidentCreated(event: ClaimedEvent, deps: HandlerDeps) {
 
 async function onDocumentStatusChanged(event: ClaimedEvent, deps: HandlerDeps) {
   const p = event.payload as { documentId: string; to: string };
-  if (p.to !== 'expired') return;
+  if (p.to !== 'expired' && p.to !== 'expiring') return;
   const doc = await deps.prisma.document.findUnique({
     where: { id: p.documentId },
-    select: { name: true, owner: { select: { userId: true } } },
+    select: { name: true, expiresAt: true, owner: { select: { userId: true } } },
   });
   if (!doc) return;
   const users = [
     ...(await managersOf(deps.prisma, event.organizationId)),
     ...(doc.owner ? [doc.owner.userId] : []),
   ];
+  const expiring = p.to === 'expiring';
   await notify(
     event,
     deps,
     users,
-    'document.expired',
-    {
-      title: `Documento vencido: ${doc.name}`,
-      body: 'Sube una nueva versión o usa «Mantener documentación».',
-    },
+    expiring ? 'document.expiring' : 'document.expired',
+    expiring
+      ? {
+          title: `Documento por vencer: ${doc.name}`,
+          body: `Vence el ${doc.expiresAt?.toISOString().slice(0, 10) ?? '—'}. Revísalo y usa «Mantener documentación» o sube una nueva versión.`,
+        }
+      : {
+          title: `Documento vencido: ${doc.name}`,
+          body: 'Sube una nueva versión o usa «Mantener documentación».',
+        },
     `/documents/${p.documentId}`,
   );
 }

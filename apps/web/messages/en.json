@@ -408,7 +408,13 @@
       "newComment": "New comment",
       "addComment": "Comment",
       "deleteComment": "Delete",
-      "downloadSoa": "Download Statement of Applicability (Excel)"
+      "downloadSoa": "Download Statement of Applicability (Excel)",
+      "reviewPeriod": "Review",
+      "reviewEvery": "{months, plural, one {Every month} other {Every # months}}",
+      "expiresOnApproval": "Expires once approved",
+      "expiresIn": "{count, plural, one {in # day} other {in # days}}",
+      "expiresToday": "expires today",
+      "expiredAgo": "{count, plural, one {expired # day ago} other {expired # days ago}}"
     }
   },
   "registers": {
@@ -1153,6 +1159,7 @@
     "types": {
       "task_assigned": "A task is assigned to you",
       "incident_created": "Critical or high incident",
+      "document_expiring": "Document expiring (30 days before)",
       "document_expired": "Document expired",
       "integration_failed": "Integration failure",
       "comment_created": "Someone comments on something you own",

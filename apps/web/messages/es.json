@@ -408,7 +408,13 @@
       "newComment": "Nuevo comentario",
       "addComment": "Comentar",
       "deleteComment": "Eliminar",
-      "downloadSoa": "Descargar Declaración de Aplicabilidad (Excel)"
+      "downloadSoa": "Descargar Declaración de Aplicabilidad (Excel)",
+      "reviewPeriod": "Revisión",
+      "reviewEvery": "{months, plural, one {Cada mes} other {Cada # meses}}",
+      "expiresOnApproval": "Vence al aprobarse",
+      "expiresIn": "{count, plural, one {en # día} other {en # días}}",
+      "expiresToday": "vence hoy",
+      "expiredAgo": "{count, plural, one {vencido hace # día} other {vencido hace # días}}"
     }
   },
   "registers": {
@@ -1153,6 +1159,7 @@
     "types": {
       "task_assigned": "Te asignan una tarea",
       "incident_created": "Incidente crítico o alto",
+      "document_expiring": "Documento por vencer (30 días antes)",
       "document_expired": "Documento vencido",
       "integration_failed": "Falla de una integración",
       "comment_created": "Comentan en algo que tienes a cargo",

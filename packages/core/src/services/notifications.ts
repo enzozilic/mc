@@ -9,6 +9,7 @@ import { inSequence } from '../lib/sequence';
 export const NOTIFICATION_TYPES = [
   'task.assigned',
   'incident.created',
+  'document.expiring',
   'document.expired',
   'integration.failed',
   'comment.created',

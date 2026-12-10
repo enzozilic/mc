@@ -5,6 +5,7 @@ import { requirePermission } from '../context';
 import { audit, emitEvent } from '../audit';
 import { DomainError } from '../lib/errors';
 import {
+  addMonthsUtc,
   computeExpiry,
   DEFAULT_REVIEW_PERIOD_MONTHS,
   documentStatus,
@@ -231,6 +232,61 @@ export async function maintainDocument(
       after: { expiresAt: newExpiresAt, status: updated.status, note },
     });
     await emitEvent(tx, ctx, 'document.maintained', { documentId });
+    return updated;
+  });
+}
+
+/** Períodos de revisión ofrecidos en la interfaz (meses). */
+export const REVIEW_PERIOD_OPTIONS = [3, 6, 12, 24, 36] as const;
+
+export const reviewPeriodSchema = z.object({
+  reviewPeriodMonths: z.coerce.number().int().min(1).max(60),
+});
+
+/**
+ * Cambia cada cuánto se revisa un documento. Si está aprobado, el vencimiento se
+ * recalcula desde la última aprobación o revisión (no desde hoy), para no regalar
+ * ni quitar vigencia al cambiar el período.
+ */
+export async function setDocumentReviewPeriod(
+  ctx: RequestContext,
+  documentId: string,
+  raw: unknown,
+  now = new Date(),
+) {
+  requirePermission(ctx, 'sgsi:write');
+  const { reviewPeriodMonths } = reviewPeriodSchema.parse(raw);
+  return ctx.db.run(async (tx) => {
+    const doc = await tx.document.findFirst({ where: { id: documentId, deletedAt: null } });
+    if (!doc) throw new DomainError('not_found');
+    let expiresAt = doc.expiresAt;
+    if (doc.approvedAt) {
+      const lastRenewal = doc.expiresAt
+        ? addMonthsUtc(doc.expiresAt, -doc.reviewPeriodMonths)
+        : doc.approvedAt;
+      expiresAt = computeExpiry(lastRenewal, reviewPeriodMonths);
+    }
+    const updated = await tx.document.update({
+      where: { id: documentId },
+      data: {
+        reviewPeriodMonths,
+        expiresAt,
+        status: documentStatus({ approvedAt: doc.approvedAt, expiresAt }, now),
+      },
+    });
+    await audit(tx, ctx, {
+      action: 'document.review_period_changed',
+      entityType: 'Document',
+      entityId: documentId,
+      before: { reviewPeriodMonths: doc.reviewPeriodMonths, expiresAt: doc.expiresAt },
+      after: { reviewPeriodMonths, expiresAt },
+    });
+    if (updated.status !== doc.status)
+      await emitEvent(tx, ctx, 'document.status_changed', {
+        documentId,
+        from: doc.status,
+        to: updated.status,
+      });
     return updated;
   });
 }

@@ -597,7 +597,8 @@ export function PatchSelect({
   value: string | null;
   options: { value: string; label: string }[];
   label: string;
-  emptyLabel: string;
+  /** Sin `emptyLabel` no se ofrece la opción vacía (valor obligatorio). */
+  emptyLabel?: string;
   disabledReason: string | null;
 }) {
   const { call, pending, error } = useApi();
@@ -611,7 +612,7 @@ export function PatchSelect({
         title={disabledReason ?? undefined}
         onChange={(e) => call('PATCH', url, { [field]: e.target.value || null })}
       >
-        <option value="">{emptyLabel}</option>
+        {emptyLabel !== undefined ? <option value="">{emptyLabel}</option> : null}
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

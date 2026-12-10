@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { can, formatDate, listDocuments } from '@atalaya/core';
+import { ExpiryCell } from '@/components/sgsi/expiry';
 import { EmptyState, Table, Td, Th } from '@atalaya/ui';
 import { ModulePage } from '@/components/module-page';
 import { DOC_TONE, ToneBadge } from '@/components/sgsi/badges';
@@ -53,7 +54,14 @@ export default async function DocumentsPage() {
                 <Td>{d.currentVersion?.versionLabel ?? '—'}</Td>
                 <Td>{d.owner?.user.name ?? d.owner?.user.email ?? t('noOwner')}</Td>
                 <Td>{formatDate(d.approvedAt, tz)}</Td>
-                <Td>{formatDate(d.expiresAt, tz)}</Td>
+                <Td>
+                  <ExpiryCell
+                    expiresAt={d.expiresAt}
+                    approvedAt={d.approvedAt}
+                    reviewPeriodMonths={d.reviewPeriodMonths}
+                    tz={tz}
+                  />
+                </Td>
                 <Td className="max-w-64 truncate text-xs text-muted">
                   {[...new Set(d.requirements.map((r) => r.requirement.code))].join(', ')}
                 </Td>
