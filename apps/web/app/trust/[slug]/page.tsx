@@ -74,7 +74,7 @@ export default async function PublicTrustPage({ params, searchParams }: Props) {
         </div>
       </header>
       {report.access === 'link' ? (
-        <p role="status" className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">
+        <p role="status" className="rounded-md bg-primary-soft px-3 py-2 text-sm text-primary">
           {t('sharedNote')}
         </p>
       ) : null}

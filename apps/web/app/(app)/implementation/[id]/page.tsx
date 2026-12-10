@@ -87,7 +87,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                   status === 'done'
                     ? 'border-success/40 bg-success/10'
                     : status === 'current'
-                      ? 'border-primary bg-primary/10 font-medium'
+                      ? 'border-primary bg-primary-soft font-medium'
                       : 'border-border text-muted'
                 }`}
               >

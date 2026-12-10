@@ -78,7 +78,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
             <li
               key={s}
               aria-current={s === inc.status ? 'step' : undefined}
-              className={`rounded-md border px-2 py-1 ${i <= idx ? 'border-primary bg-primary/10' : 'border-border text-muted'}`}
+              className={`rounded-md border px-2 py-1 ${i <= idx ? 'border-primary bg-primary-soft' : 'border-border text-muted'}`}
             >
               {t(`status.${s}`)}
             </li>

@@ -88,7 +88,7 @@ export default async function TasksPage({
     return `/tasks?${q.toString()}`;
   };
   const tab = (active: boolean) =>
-    `rounded-md px-3 py-1 text-sm ${active ? 'bg-primary/15 font-medium text-primary' : 'text-muted hover:bg-surface-2'}`;
+    `rounded-md px-3 py-1 text-sm ${active ? 'bg-primary-soft font-medium text-primary' : 'text-muted hover:bg-surface-2'}`;
 
   return (
     <ModulePage
